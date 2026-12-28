@@ -6,26 +6,37 @@ using static PAP.EditorTools.LowPolyMesh;
 
 namespace PAP.EditorTools
 {
-    /// <summary>붓질, 물결, 포말, UI 아이콘처럼 이어 붙여도 티 나지 않는 텍스처를 계산으로 만든다.</summary>
+    /// <summary>나뭇잎, 물결, 포말, UI 아이콘에 쓰는 텍스처를 계산으로 만든다.</summary>
     public static class TextureFactory
     {
         private const int Size = 512;
 
-        /// <summary>R = 붓질 명암, G = 바위 결, BA = 붓질의 기울기.</summary>
-        public static Texture2D Brush(string path)
+        /// <summary>줄기 하나에 잎이 어긋나게 달린 잔가지. RGB = 잎맥과 잎마다 다른 밝기, A = 잎 모양.</summary>
+        public static Texture2D Sprig(string path)
         {
-            var random = new System.Random(3);
-            float[] paint = Filled(0.5f);
-            Strokes(paint, random, 900, 30f, 70f, 7f, 14f, 0.55f, 0f, 6.28f);
-            Strokes(paint, random, 3200, 12f, 34f, 2.5f, 6f, 0.4f, 0f, 6.28f);
-            float[] strata = Filled(0.5f);
-            Strokes(strata, random, 700, 60f, 150f, 3f, 11f, 0.6f, -0.14f, 0.14f);
-            Strokes(strata, random, 500, 14f, 50f, 1.2f, 2.6f, 0.7f, 1.2f, 1.9f);
-
+            const int leaves = 13;
             return Save(path, false, true, (x, y) =>
             {
-                float dx = At(paint, x + 1, y) - At(paint, x - 1, y), dy = At(paint, x, y + 1) - At(paint, x, y - 1);
-                return new Color(At(paint, x, y), At(strata, x, y), 0.5f - dx * 2f, 0.5f - dy * 2f);
+                var p = new Vector2((x + 0.5f) / Size, (y + 0.5f) / Size);
+                float shape = Mathf.Abs(p.x - 0.5f) < 0.009f && p.y < 0.86f ? 1f : 0f, tone = 0.42f;
+                for (int i = 0; i < leaves; i++)
+                {
+                    bool isTip = i == leaves - 1;
+                    float t = i / (leaves - 1f), side = i % 2 == 0 ? -1f : 1f;
+                    float angle = isTip ? 0f : side * Mathf.Lerp(1.15f, 0.55f, t), length = Mathf.Lerp(0.44f, 0.24f, t), wide = length * 0.24f;
+                    var along = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+                    Vector2 offset = p - new Vector2(0.5f, 0.04f + t * 0.7f);
+                    float s = Vector2.Dot(offset, along) / length, w = offset.x * along.y - offset.y * along.x;
+                    if (s <= 0f || s >= 1f) continue;
+                    float half = wide * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(s, 0.75f)), 0.8f);
+                    float inside = Mathf.Clamp01((half - Mathf.Abs(w)) * Size * 0.5f);
+                    if (inside < 0.5f) continue;
+                    shape = 1f;
+                    float vein = Mathf.Clamp01(1f - Mathf.Abs(w) * Size * 0.4f), ribs = Mathf.Abs(Mathf.Sin((s * 9f - Mathf.Abs(w) / wide * 2f) * Mathf.PI));
+                    tone = 0.6f + 0.13f * Mathf.Sin(i * 2.7f) + (w > 0f ? 0.06f : -0.05f) + vein * 0.16f - (1f - ribs) * 0.05f - (1f - Mathf.Clamp01(s * 4f)) * 0.18f;
+                }
+
+                return new Color(tone, tone, tone, shape);
             });
         }
 
@@ -150,21 +161,30 @@ namespace PAP.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        /// <summary>항아리 아이콘. 꾸밈 없이 항아리 모양 하나다.</summary>
-        public static Sprite JarIcon(string path) => Shape(path, (u, v) =>
+        /// <summary>
+        /// 화면 밖의 항아리를 알리는 그림. 진짜 항아리로 착각하지 않게 입체감 없는 흰색 한 가지로 그리고,
+        /// 밝은 땅 위에서도 보이도록 가는 어두운 테만 두른다.
+        /// </summary>
+        public static Sprite JarMark(string path) => Mark(path, (u, v) => Mathf.Max(
+            Oval(u, v, 0f, -0.2f, 0.6f, 0.52f, 0f), Bar(u, v, 0.3f, -0.76f, -0.4f), Bar(u, v, 0.25f, 0f, 0.6f), Bar(u, v, 0.42f, 0.42f, 0.68f)));
+
+        /// <summary>항아리 쪽을 가리키는, 위를 향한 화살촉.</summary>
+        public static Sprite ArrowMark(string path) => Mark(path, (u, v) => Mathf.Min(v + 0.45f, (0.62f - v - Mathf.Abs(u) * 1.4f) / 1.72f));
+
+        private static Sprite Mark(string path, Func<float, float, float> inside)
         {
-            float jar = Oval(u, v, 0f, -0.16f, 0.56f, 0.6f, 0f);
-            // 평평한 바닥, 목, 벌어진 주둥이
-            jar = Mathf.Min(jar, v + 0.68f);
-            jar = Mathf.Max(jar, Mathf.Min(0.27f - Mathf.Abs(u), 0.26f - Mathf.Abs(v - 0.42f)));
-            jar = Mathf.Max(jar, Mathf.Min(0.4f - Mathf.Abs(u), 0.075f - Mathf.Abs(v - 0.7f)));
-            // 양쪽 손잡이
-            jar = Mathf.Max(jar, 0.06f - Mathf.Abs(new Vector2(Mathf.Abs(u) - 0.44f, v - 0.32f).magnitude - 0.2f));
-            const float outline = 0.08f;
-            Color color = Color.Lerp(Hex("FFF3DC"), v > -0.12f && v < 0f ? Hex("E8D3A6") : Hex("C47C52"), Soft(jar));
-            color.a = 1f;
-            return (jar + outline, color);
-        });
+            const float rim = 0.07f, rimAlpha = 0.6f;
+            Save(path, true, false, (x, y) =>
+            {
+                float depth = inside((x + 0.5f) / Size * 2f - 1f, (y + 0.5f) / Size * 2f - 1f), fill = Soft(depth);
+                float alpha = Mathf.Max(fill, Soft(depth + rim) * rimAlpha), white = Mathf.Lerp(0.06f, 1f, fill);
+                return new Color(white, white, white, alpha);
+            });
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        // 가운데에 선 네모. 안쪽이면 양수
+        private static float Bar(float u, float v, float half, float bottom, float top) => Mathf.Min(half - Mathf.Abs(u), v - bottom, top - v);
 
         private static Sprite Shape(string path, Func<float, float, (float Inside, Color Color)> shape)
         {
@@ -194,32 +214,6 @@ namespace PAP.EditorTools
         }
 
         private static float At(float[] values, int x, int y) => values[((y % Size + Size) % Size) * Size + (x % Size + Size) % Size];
-
-        // 양 끝이 가늘고 결이 있는 붓 자국을 겹겹이 찍는다
-        private static void Strokes(float[] values, System.Random random, int count, float minLength, float maxLength, float minWidth, float maxWidth, float opacity, float minAngle, float maxAngle)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                float cx = Range(random, 0f, Size), cy = Range(random, 0f, Size), angle = Range(random, minAngle, maxAngle);
-                float length = Range(random, minLength, maxLength), width = Range(random, minWidth, maxWidth), tone = Range(random, 0.08f, 0.92f);
-                float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle), bend = Range(random, -0.25f, 0.25f);
-                int reach = Mathf.CeilToInt(length + width);
-                for (int dy = -reach; dy <= reach; dy++)
-                {
-                    for (int dx = -reach; dx <= reach; dx++)
-                    {
-                        float along = (dx * cos + dy * sin) / length;
-                        if (Mathf.Abs(along) > 1f) continue;
-                        float across = (-dx * sin + dy * cos - bend * length * along * along) / width;
-                        float edge = 1f - along * along - across * across;
-                        if (edge <= 0f) continue;
-                        float bristle = 0.8f + 0.2f * Mathf.Sin(across * 9f + i);
-                        int index = ((((int)cy + dy) % Size + Size) % Size) * Size + (((int)cx + dx) % Size + Size) % Size;
-                        values[index] = Mathf.Lerp(values[index], tone, Mathf.Clamp01(edge * 2.5f) * opacity * bristle);
-                    }
-                }
-            }
-        }
 
         private static Vector2[] Cells(int count, int seed)
         {

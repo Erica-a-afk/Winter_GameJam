@@ -15,7 +15,7 @@ namespace PAP
 
         public bool Accepts(JarContent content) => !IsLit && content == JarContent.Lava;
 
-        public void Pour()
+        public void Pour(JarContent content)
         {
             IsLit = true;
             flame.SetActive(true);

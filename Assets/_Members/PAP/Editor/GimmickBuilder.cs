@@ -177,49 +177,12 @@ namespace PAP.EditorTools
         {
             float size = Mathf.Ceil(radius) + 0.5f;
             GameObject sheet = site.Pool(site.Root, "Ice", new Rect(center.x - size, center.y - size, size * 2f, size * 2f), IslandPlans.Ground - 0.03f, BuildKit.IceMaterial, p => Vector2.Distance(p, center) < radius);
-            PaintIce(sheet.GetComponent<MeshFilter>().sharedMesh);
+            // 물가 쪽에 눈이 쌓이도록 호수의 자리를 셰이더에 알린다
+            Vector2 middle = site.Plan.Center + center;
+            BuildKit.IceMaterial.SetVector("_Center", new Vector4(middle.x, middle.y, radius, 0f));
             sheet.AddComponent<MeshCollider>().sharedMaterial = BuildKit.IceSlide;
             sheet.AddComponent<IceSurface>();
             return sheet;
         }
-
-        // 얼음 속으로 번진 흰 금
-        private static void CreateIceCracks(IslandSite site, Transform lake)
-        {
-            var mesh = new LowPolyMesh();
-            var random = new System.Random(12);
-            float level = IslandPlans.Ground - 0.02f;
-            for (int i = 0; i < 16; i++)
-            {
-                float angle = Range(random, 0f, 6.28f);
-                Vector2 at = FrozenLake + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Range(random, 0.5f, 5f);
-                float heading = Range(random, 0f, 6.28f), width = Range(random, 0.03f, 0.075f);
-                for (int k = 0; k < 9; k++)
-                {
-                    heading += Range(random, -0.55f, 0.55f);
-                    Vector2 way = new Vector2(Mathf.Cos(heading), Mathf.Sin(heading)), next = at + way * Range(random, 0.4f, 0.9f), side = Vector2.Perpendicular(way) * width * (1f - k / 10f);
-                    if (Vector2.Distance(next, FrozenLake) > 7f) break;
-                    mesh.Quad(new Vector3(at.x + side.x, level, at.y + side.y), new Vector3(next.x + side.x, level, next.y + side.y), new Vector3(next.x - side.x, level, next.y - side.y), new Vector3(at.x - side.x, level, at.y - side.y), Hex("DCEBF1"));
-                    at = next;
-                }
-            }
-
-            BuildKit.NoShadow(BuildKit.Part(lake, "Cracks", BuildKit.SaveMesh(site.MeshName("Cracks"), mesh.ToMesh()), BuildKit.Toon));
-        }
-
-        private static void PaintIce(Mesh mesh)
-        {
-            Vector3[] points = mesh.vertices;
-            var colors = new Color[points.Length];
-            for (int i = 0; i < points.Length; i++)
-            {
-                float deep = Mathf.PerlinNoise(points[i].x * 0.35f + 40f, points[i].z * 0.35f + 40f);
-                colors[i] = Color.Lerp(Hex("33698A"), Hex("86B2C6"), deep * deep + 0.12f);
-            }
-
-            mesh.colors = colors;
-            UnityEditor.EditorUtility.SetDirty(mesh);
-        }
-
     }
 }

@@ -38,6 +38,7 @@ Material:
     - _Front: 100000
     - _Height: 0.07
     - _Rush: 0
+    - _Shore: 1
     - _Speed: 0.7
     - _World: 0
     m_Colors:

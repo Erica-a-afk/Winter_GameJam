@@ -93,16 +93,18 @@ namespace PAP.EditorTools
         {
             return CreateItem<Jar>("Jar", m =>
             {
-                Color dark = Hex("8C4F36"), clay = Hex("C47C52"), band = Hex("E8D3A6");
-                m.Tube(new Vector3(0f, -JarHeight, 0f), new Vector3(0f, -0.06f, 0f), 0.17f, 0.32f, 12, dark, clay);
-                m.Tube(new Vector3(0f, -0.06f, 0f), new Vector3(0f, 0.02f, 0f), 0.335f, 0.335f, 12, band, band);
-                m.Tube(new Vector3(0f, 0.02f, 0f), new Vector3(0f, 0.22f, 0f), 0.32f, 0.2f, 12, clay, clay);
-                m.Tube(new Vector3(0f, 0.22f, 0f), new Vector3(0f, 0.3f, 0f), 0.2f, 0.27f, 12, dark, band);
-                m.Tube(new Vector3(0f, 0.295f, 0f), new Vector3(0f, 0.305f, 0f), 0.2f, 0.2f, 12, Hex("2B1B16"), Hex("2B1B16"));
+                Color dark = Hex("8C4F36"), clay = Hex("B5623C"), light = Hex("C47C52");
+                // 물레로 빚은 둥근 배, 좁은 목, 바깥으로 말린 입. 안쪽까지 한 번에 이어진다
+                m.Turned(Vector3.zero, Vector3.up, clay, 32,
+                    new Vector2(0.15f, -JarHeight), new Vector2(0.165f, -JarHeight + 0.015f), new Vector2(0.21f, -0.225f), new Vector2(0.275f, -0.14f), new Vector2(0.315f, -0.05f), new Vector2(0.325f, 0.02f), new Vector2(0.31f, 0.085f), new Vector2(0.265f, 0.145f), new Vector2(0.215f, 0.185f), new Vector2(0.193f, 0.215f), new Vector2(0.195f, 0.245f),
+                    new Vector2(0.225f, 0.272f), new Vector2(0.252f, 0.282f), new Vector2(0.262f, 0.295f), new Vector2(0.252f, 0.309f), new Vector2(0.222f, 0.31f), new Vector2(0.18f, 0.285f), new Vector2(0.165f, 0.23f), new Vector2(0.22f, 0.12f), new Vector2(0f, 0.1f));
+                // 어깨에 눌러 두른 두 줄 띠
+                foreach (float y in new[] { 0.052f, 0.098f }) m.Turned(Vector3.up * y, Vector3.up, light, 32, new Vector2(0.29f, -0.013f), new Vector2(0.327f - (y - 0.052f) * 0.45f, -0.008f), new Vector2(0.327f - (y - 0.052f) * 0.55f, 0.006f), new Vector2(0.28f, 0.012f));
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    m.Tube(new Vector3(s * 0.21f, 0.24f, 0f), new Vector3(s * 0.4f, 0.16f, 0f), 0.04f, 0.04f, 6, dark, clay);
-                    m.Tube(new Vector3(s * 0.4f, 0.16f, 0f), new Vector3(s * 0.31f, -0.02f, 0f), 0.04f, 0.04f, 6, clay, dark);
+                    var handle = new List<Vector3>();
+                    foreach (Vector2 p in new[] { new Vector2(0.19f, 0.225f), new Vector2(0.27f, 0.25f), new Vector2(0.35f, 0.235f), new Vector2(0.395f, 0.175f), new Vector2(0.39f, 0.1f), new Vector2(0.345f, 0.04f), new Vector2(0.295f, 0.015f) }) handle.Add(new Vector3(s * p.x, p.y, 0f));
+                    m.Bar(handle, t => Mathf.Lerp(0.034f, 0.04f, Mathf.Abs(t - 0.5f) * 2f), dark, 10);
                 }
             }, (root, model) =>
             {
@@ -113,6 +115,7 @@ namespace PAP.EditorTools
                     m.Rock(new Vector3(0.1f, 0.12f, 0.05f), new Vector3(0.1f, 0.17f, 0.1f), Glow(Hex("D5F0F8"), 0.25f), 9, 13, 30f, 2);
                 });
                 GameObject lava = BuildKit.Model(model, "Lava", "Jar_Lava", Vector3.up * 0.3f, 0f, m => m.Blob(Vector3.zero, new Vector3(0.21f, 0.08f, 0.21f), Glow(Hex("E0481A"), 1f), Glow(Hex("FFB545"), 1f), 6, 0.15f, 3));
+                lava.GetComponent<Renderer>().sharedMaterial = BuildKit.JarLava;
                 ParticleSystem steam = BuildKit.CreateBurst(root, "Steam", new Color(0.95f, 0.97f, 1f, 0.3f), 34, 1.4f);
                 BuildKit.SetFields(root.GetComponent<Jar>(), ("water", water), ("ice", ice), ("lava", lava), ("steam", steam));
                 ice.SetActive(false);
@@ -142,7 +145,30 @@ namespace PAP.EditorTools
             BuildKit.SetNumber(item, "restHeight", -model.GetComponent<MeshFilter>().sharedMesh.bounds.min.y);
             extra?.Invoke(root.transform, model.transform);
             BuildKit.ShowWhenHidden(root);
+
+            // 평소에는 꺼 두는 흰 외곽선
+            var outline = BuildKit.Part(model.transform, "Outline", BuildKit.SaveMesh(name + "_Outline", Weld(model.GetComponent<MeshFilter>().sharedMesh)), BuildKit.Outline).GetComponent<Renderer>();
+            outline.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            outline.enabled = false;
+            BuildKit.SetFields(item, ("outline", outline));
             return BuildKit.SavePrefab(root, name);
+        }
+
+        // 부풀렸을 때 모서리가 벌어지지 않게, 같은 자리의 점은 법선을 하나로 모은다
+        private static Mesh Weld(Mesh source)
+        {
+            Vector3[] points = source.vertices, normals = source.normals;
+            var sums = new Dictionary<Vector3Int, Vector3>();
+            for (int i = 0; i < points.Length; i++)
+            {
+                sums.TryGetValue(Key(points[i]), out Vector3 sum);
+                sums[Key(points[i])] = sum + normals[i];
+            }
+
+            for (int i = 0; i < points.Length; i++) normals[i] = sums[Key(points[i])].normalized;
+            return new Mesh { indexFormat = source.indexFormat, vertices = points, normals = normals, triangles = source.triangles };
+
+            static Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 2000f);
         }
     }
 }

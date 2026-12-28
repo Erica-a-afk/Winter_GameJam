@@ -32,13 +32,18 @@ namespace PAP
         }
 
         /// <summary>그 자리에 거북이나 물건이 있는지.</summary>
-        public static bool HasWeight(BoxCollider area)
+        public static bool HasWeight(BoxCollider area) => Has(area, true);
+
+        /// <summary>그 자리에 거북이가 있는지. 항아리는 치지 않는다.</summary>
+        public static bool HasTurtle(BoxCollider area) => Has(area, false);
+
+        private static bool Has(BoxCollider area, bool countsItems)
         {
             Transform box = area.transform;
             int count = Physics.OverlapBoxNonAlloc(box.TransformPoint(area.center), area.size * 0.5f, Found, box.rotation);
             for (int i = 0; i < count; i++)
             {
-                if (Found[i].TryGetComponent(out Turtle _) || Found[i].TryGetComponent(out Carryable _)) return true;
+                if (Found[i].TryGetComponent(out Turtle _) || (countsItems && Found[i].TryGetComponent(out Carryable _))) return true;
             }
 
             return false;

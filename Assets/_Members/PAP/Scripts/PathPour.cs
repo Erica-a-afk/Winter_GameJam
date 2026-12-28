@@ -13,7 +13,7 @@ namespace PAP
 
         public bool Accepts(JarContent content) => !isDone && content == needed;
 
-        public void Pour()
+        public void Pour(JarContent content)
         {
             isDone = true;
             StartCoroutine(cutscene.Play(path.Rise()));

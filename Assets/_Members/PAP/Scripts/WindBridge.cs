@@ -4,15 +4,24 @@ using UnityEngine;
 
 namespace PAP
 {
-    /// <summary>건너편에 서 있는 바람개비로 내리는 도개교. 바람개비를 맞히면 줄이 풀리며 다리가 내려오고, 다시 올라가지 않는다.</summary>
+    /// <summary>
+    /// 건너편 바람개비가 도는 동안만 내려와 있는 도개교. 바람이 그치면 도로 올라간다.
+    /// 그 안에 건너가 걸쇠 발판을 밟으면 다리가 고정되어 지름길로 남는다.
+    /// </summary>
     public class WindBridge : MonoBehaviour, IHittable
     {
+        private const float SpinTime = 8f;
+        private const float SlowTime = 2f;
         private const float FullSpeed = 620f;
+        private const float SlowSpeed = 150f;
         private const float StartTime = 0.35f;
-        private const float LowerDelay = 0.7f;
-        private const float LowerTime = 2.1f;
-        private const float StopTime = 1.6f;
+        private const float StopTime = 1.2f;
+        private const float LowerDelay = 0.4f;
+        private const float LowerTime = 1.6f;
+        private const float RaiseTime = 1.3f;
         private const float DrumRatio = 0.6f;
+        private const float PressDepth = 0.11f;
+        private const float PressTime = 0.18f;
 
         [SerializeField] private Transform blades;
         [Tooltip("문틀 위에서 줄을 푸는 통")]
@@ -25,25 +34,39 @@ namespace PAP
         [SerializeField] private Transform[] ropeEnds;
         [SerializeField] private Collider deck;
         [SerializeField] private Collider gapBlocker;
+        [Tooltip("다리 위. 거북이가 여기 있으면 올리지 않는다")]
+        [SerializeField] private BoxCollider onBridge;
+        [Tooltip("건너편 걸쇠 발판의 감지 구역과 눌리는 판")]
+        [SerializeField] private BoxCollider latch;
+        [SerializeField] private Transform latchPlate;
         [Tooltip("다리 건너편 구역")]
         [SerializeField] private WalkZone zone;
         [SerializeField] private ParticleSystem dust;
 
+        private Quaternion raised;
         private float speed;
-        private bool isDone;
+        private bool isLocked;
+        private Coroutine moving;
 
+        private void Awake() => raised = bridge.localRotation;
+
+        /// <summary>도는 중에 다시 맞히면 처음부터 다시 센다.</summary>
         public void Hit(Vector3 from)
         {
-            if (isDone) return;
-            isDone = true;
-            // 건너편에 떨어진 항아리가 다리가 내려오기도 전에 되돌아오지 않게 먼저 연다
+            if (!isLocked) Run(Swing());
+        }
+
+        private void FixedUpdate()
+        {
+            if (isLocked || !PressurePlate.HasTurtle(latch)) return;
+            isLocked = true;
             zone.SetOpen(true);
-            StartCoroutine(Lower());
+            latchPlate.DOLocalMoveY(-PressDepth, PressTime).SetLink(gameObject);
+            Run(Lock());
         }
 
         private void LateUpdate()
         {
-            if (speed <= 0f) return;
             blades.Rotate(0f, 0f, -speed * Time.deltaTime, Space.Self);
             drum.Rotate(0f, 0f, speed * DrumRatio * Time.deltaTime, Space.Self);
             for (int i = 0; i < ropes.Length; i++)
@@ -54,15 +77,47 @@ namespace PAP
             }
         }
 
+        private void Run(IEnumerator motion)
+        {
+            if (moving != null) StopCoroutine(moving);
+            moving = StartCoroutine(motion);
+        }
+
+        private IEnumerator Swing()
+        {
+            float start = Time.time;
+            SetSpeed(FullSpeed, StartTime);
+            // 건너편에 떨어진 항아리가 다리가 내려오기도 전에 되돌아오지 않게 먼저 연다
+            zone.SetWindy(true);
+            yield return new WaitForSeconds(LowerDelay);
+            yield return Lower();
+            yield return new WaitForSeconds(start + SpinTime - SlowTime - Time.time);
+            SetSpeed(SlowSpeed, SlowTime);
+            yield return new WaitForSeconds(SlowTime);
+            yield return new WaitWhile(() => PressurePlate.HasTurtle(onBridge));
+
+            zone.SetWindy(false);
+            deck.enabled = false;
+            gapBlocker.enabled = true;
+            SetSpeed(0f, StopTime);
+            bridge.DOKill();
+            yield return bridge.DOLocalRotateQuaternion(raised, RaiseTime).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
+        }
+
+        private IEnumerator Lock()
+        {
+            yield return Lower();
+            SetSpeed(0f, StopTime);
+        }
+
         private IEnumerator Lower()
         {
-            SetSpeed(FullSpeed, StartTime);
-            yield return new WaitForSeconds(LowerDelay);
+            if (deck.enabled) yield break;
+            bridge.DOKill();
             yield return bridge.DOLocalRotateQuaternion(Quaternion.identity, LowerTime).SetEase(Ease.OutBounce).SetLink(gameObject).WaitForCompletion();
             dust.Play();
             deck.enabled = true;
             gapBlocker.enabled = false;
-            SetSpeed(0f, StopTime);
         }
 
         private void SetSpeed(float target, float duration)

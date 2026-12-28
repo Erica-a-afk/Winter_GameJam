@@ -20,7 +20,7 @@ namespace PAP
 
         public bool Accepts(JarContent content) => content == JarContent.Water;
 
-        public void Pour()
+        public void Pour(JarContent content)
         {
             water.DOKill();
             DOTween.Sequence()

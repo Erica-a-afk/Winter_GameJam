@@ -141,7 +141,7 @@ namespace PAP.EditorTools
                 if (plan.InPassage(foot) || plan.InRamp(foot) || plan.InWaterway(foot) || plan.TrailDistance(foot) < 0.5f) return;
                 mesh.Slab(plan.OnGround(foot, size * 0.2f), new Vector3(size * 1.5f, size, size * 1.2f), yaw + Range(random, -40f, 40f), color, ++seed, 0.14f, 0.12f);
             });
-            BuildKit.Part(root, "Cliffs", BuildKit.SaveMesh(plan.Name + "_Cliffs", mesh.ToMesh()), BuildKit.Toon);
+            BuildKit.Part(root, "Cliffs", BuildKit.SaveMesh(plan.Name + "_Cliffs", mesh.ToMesh()), BuildKit.Solid);
         }
 
         private void BuildPaths()
@@ -176,12 +176,12 @@ namespace PAP.EditorTools
                 var steps = new LowPolyMesh();
                 Vector2 way = ramp.B - ramp.A;
                 Structures.Steps(steps, way.magnitude, ramp.HeightB - ramp.HeightA, ramp.HalfWidth, Color.Lerp(plan.Colors.Path, plan.Colors.RockLight, 0.5f), random.Next());
-                GameObject part = BuildKit.Part(root, "Steps", BuildKit.SaveMesh($"{plan.Name}_Steps_{plan.Ramps.IndexOf(ramp)}", steps.ToMesh()), BuildKit.Toon);
+                GameObject part = BuildKit.Part(root, "Steps", BuildKit.SaveMesh($"{plan.Name}_Steps_{plan.Ramps.IndexOf(ramp)}", steps.ToMesh()), BuildKit.Solid);
                 part.transform.localPosition = new Vector3(ramp.A.x, ramp.HeightA, ramp.A.y);
                 part.transform.localRotation = Quaternion.Euler(0f, Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg, 0f);
             }
 
-            GameObject stones = BuildKit.Part(root, "PathStones", BuildKit.SaveMesh(plan.Name + "_Paths", mesh.ToMesh()), BuildKit.Toon);
+            GameObject stones = BuildKit.Part(root, "PathStones", BuildKit.SaveMesh(plan.Name + "_Paths", mesh.ToMesh()), BuildKit.Solid);
             BuildKit.NoShadow(stones);
         }
 

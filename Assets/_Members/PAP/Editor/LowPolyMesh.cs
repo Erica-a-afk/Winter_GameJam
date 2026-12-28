@@ -11,9 +11,38 @@ namespace PAP.EditorTools
         private readonly List<Vector3> normals = new List<Vector3>();
         private readonly List<Color> colors = new List<Color>();
         private readonly List<Vector2> uvs = new List<Vector2>();
+        // 재질 번호와, 결을 입히는 좌표. 뜻은 PAPSurface 셰이더에 적혀 있다
+        private readonly List<Vector4> surfaces = new List<Vector4>();
         private readonly List<int> triangles = new List<int>();
 
         private LowPolyMesh leaves;
+
+        // 지금 만드는 모양의 재질과 결의 방향. 결이 없으면(zero) 세 방향에서 입힌다
+        private Surface usual = Surface.Stone;
+        private Vector3 grain;
+        private Vector3 grainOrigin;
+        private Vector2 grainShift;
+
+        public void BeginGrain(Vector3 along, Vector3 origin, int seed)
+        {
+            grain = along;
+            grainOrigin = origin;
+            // 돌과 판자마다 무늬가 다르게 보이도록 사진의 다른 자리를 쓴다
+            grainShift = new Vector2(seed * 0.377f % 7f, seed * 0.619f % 7f);
+        }
+
+        public void EndGrain() => grain = Vector3.zero;
+
+        private Vector4 SurfaceAt(Vector3 position, Vector3 normal, Color color)
+        {
+            float id = (float)Surfaces.Of(color, usual);
+            if (grain == Vector3.zero) return new Vector4(id, 0f, 0f, 0f);
+            Vector3 offset = position - grainOrigin;
+            // 잘린 단면에서는 결이 아니라 아무 가로 방향이나 쓴다
+            bool isEnd = Mathf.Abs(Vector3.Dot(normal, grain)) > 0.8f;
+            Vector3 along = isEnd ? Vector3.Cross(grain, Mathf.Abs(grain.y) > 0.9f ? Vector3.right : Vector3.up).normalized : grain;
+            return new Vector4(id, 1f, Vector3.Dot(offset, Vector3.Cross(normal, along)) + grainShift.x, Vector3.Dot(offset, along) + grainShift.y);
+        }
 
         /// <summary>바람에 흔들리는 잎 부분. 다른 재질로 그린다.</summary>
         public LowPolyMesh Leaves => leaves ??= new LowPolyMesh();
@@ -41,6 +70,7 @@ namespace PAP.EditorTools
             mesh.SetNormals(normals);
             mesh.SetColors(colors.ConvertAll(color => (Color32)color)); // 큰 지형 파일 용량을 줄인다
             if (uvs.Exists(uv => uv != Vector2.zero)) mesh.SetUVs(0, uvs);
+            if (surfaces.Exists(surface => surface != Vector4.zero)) mesh.SetUVs(1, surfaces);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
@@ -59,7 +89,7 @@ namespace PAP.EditorTools
                 {
                     index = kept++;
                     known.Add(key, index);
-                    (vertices[index], normals[index], colors[index], uvs[index]) = (vertices[i], normals[i], colors[i], uvs[i]);
+                    (vertices[index], normals[index], colors[index], uvs[index], surfaces[index]) = (vertices[i], normals[i], colors[i], uvs[i], surfaces[i]);
                 }
 
                 moved[i] = index;
@@ -70,6 +100,7 @@ namespace PAP.EditorTools
             normals.RemoveRange(kept, extra);
             colors.RemoveRange(kept, extra);
             uvs.RemoveRange(kept, extra);
+            surfaces.RemoveRange(kept, extra);
             for (int i = 0; i < triangles.Count; i++) triangles[i] = moved[triangles[i]];
         }
 
@@ -77,7 +108,7 @@ namespace PAP.EditorTools
         public void Append(LowPolyMesh other, Vector3 position, Quaternion rotation)
         {
             int first = vertices.Count;
-            for (int i = 0; i < other.vertices.Count; i++) Vertex(position + rotation * other.vertices[i], rotation * other.normals[i], other.colors[i], other.uvs[i]);
+            for (int i = 0; i < other.vertices.Count; i++) Vertex(position + rotation * other.vertices[i], rotation * other.normals[i], other.colors[i], other.uvs[i], other.surfaces[i]);
             foreach (int index in other.triangles) triangles.Add(first + index);
         }
 
@@ -89,9 +120,10 @@ namespace PAP.EditorTools
             // 아주 작은 면은 외적이 너무 작아 normalized가 0을 준다. 법선이 0이면 화면에 깨진 픽셀이 생기므로 먼저 키워서 구한다
             Vector3 normal = Vector3.Cross((b - a) * 1000f, (c - a) * 1000f).normalized;
             if (normal == Vector3.zero) return;
-            Vertex(a, normal, ca, Vector2.zero);
-            Vertex(b, normal, cb, Vector2.zero);
-            Vertex(c, normal, cc, Vector2.zero);
+            // 재질은 면마다 하나여야 하므로 첫 꼭짓점의 색으로 정한다
+            Vertex(a, normal, ca, Vector2.zero, SurfaceAt(a, normal, ca));
+            Vertex(b, normal, cb, Vector2.zero, SurfaceAt(b, normal, ca));
+            Vertex(c, normal, cc, Vector2.zero, SurfaceAt(c, normal, ca));
             AddLastTriangle();
         }
 
@@ -103,7 +135,20 @@ namespace PAP.EditorTools
 
         public void SmoothTri(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc)
         {
-            SmoothTri(a, b, c, na, nb, nc, ca, cb, cc, Vector2.zero, Vector2.zero, Vector2.zero);
+            Vector3 facing = (na + nb + nc).normalized;
+            Vertex(a, na, ca, Vector2.zero, SurfaceAt(a, facing, ca));
+            Vertex(b, nb, cb, Vector2.zero, SurfaceAt(b, facing, ca));
+            Vertex(c, nc, cc, Vector2.zero, SurfaceAt(c, facing, ca));
+            AddLastTriangle();
+        }
+
+        /// <summary>지형의 면. cover는 (흙길, 모래)의 양.</summary>
+        public void GroundTri(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc, float greenA, float greenB, float greenC, Vector2 coverA, Vector2 coverB, Vector2 coverC)
+        {
+            Vertex(a, na, ca, new Vector2(greenA, 0f), coverA);
+            Vertex(b, nb, cb, new Vector2(greenB, 0f), coverB);
+            Vertex(c, nc, cc, new Vector2(greenC, 0f), coverC);
+            AddLastTriangle();
         }
 
         public void SmoothTri(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc, Vector2 ua, Vector2 ub, Vector2 uc)
@@ -145,12 +190,15 @@ namespace PAP.EditorTools
         /// <summary>잎 한 장. 면은 제멋대로 향해도 법선은 덩어리 모양을 따라가서 부드럽게 보인다.</summary>
         public void Leaf(Vector3 at, Vector3 along, Vector3 across, Vector3 normal, Color root, Color tip)
         {
-            Vector3 a = at - along, b = at + across, c = at + along, d = at - across;
-            Color middle = Color.Lerp(root, tip, 0.5f);
-            middle.a = Mathf.Lerp(root.a, tip.a, 0.5f);
-            SmoothTri(a, b, c, normal, normal, normal, root, middle, tip);
-            SmoothTri(a, c, d, normal, normal, normal, root, tip, middle);
+            // 잎 여러 장이 달린 잔가지 그림을 붙일 네모. UV에 2를 더해 풀잎과 구별한다
+            along *= SprigScale;
+            across *= SprigScale * 1.5f;
+            Vector3 a = at - along - across, b = at - along + across, c = at + along + across, d = at + along - across;
+            SmoothTri(a, c, b, normal, normal, normal, root, tip, root, new Vector2(2f, 2f), new Vector2(3f, 3f), new Vector2(3f, 2f));
+            SmoothTri(a, d, c, normal, normal, normal, root, tip, tip, new Vector2(2f, 2f), new Vector2(2f, 3f), new Vector2(3f, 3f));
         }
+
+        private const float SprigScale = 1.35f;
 
         /// <summary>잎 수백 장으로 채운 덩어리.</summary>
         public void LeafCluster(Vector3 center, Vector3 radius, Color dark, Color light, int count, float size, int seed, float sway)
@@ -198,8 +246,9 @@ namespace PAP.EditorTools
             AddLastTriangle();
         }
 
-        private void Vertex(Vector3 position, Vector3 normal, Color color, Vector2 uv)
+        private void Vertex(Vector3 position, Vector3 normal, Color color, Vector2 uv, Vector4 surface = default)
         {
+            surfaces.Add(surface);
             vertices.Add(position);
             normals.Add(normal);
             colors.Add(color);
@@ -221,6 +270,7 @@ namespace PAP.EditorTools
             var planes = new Vector3[cuts];
             var offsets = new float[cuts];
             var shades = new float[cuts];
+            usual = Surface.Rock;
             for (int i = 0; i < cuts; i++)
             {
                 // 고르게 퍼진 방향에 흔들림을 준다
@@ -258,11 +308,15 @@ namespace PAP.EditorTools
                 shade *= Mathf.Lerp(0.72f, 1.08f, height * 0.5f + 0.5f);
                 Tri(points[0], points[1], points[2], Shade(color, shade));
             }
+
+            usual = Surface.Stone;
         }
 
         /// <summary>나뭇잎 뭉치. 부드러운 법선에 아래는 어둡고 위는 밝다.</summary>
         public void Blob(Vector3 center, Vector3 radius, Color dark, Color light, int seed, float bump = 0.13f, int detail = 2)
         {
+            // 여러 색이 섞이는 덩어리는 어두운 쪽 색으로 재질을 정한다
+            usual = Surfaces.Of(dark, Surface.Plain);
             foreach (Vector3[] face in Icosphere(detail))
             {
                 var p = new Vector3[3];
@@ -279,6 +333,8 @@ namespace PAP.EditorTools
 
                 SmoothTri(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2]);
             }
+
+            usual = Surface.Stone;
         }
 
         /// <summary>양끝 굵기가 다른 기둥. 끝 굵기가 0이면 뿔이 된다.</summary>
@@ -287,22 +343,30 @@ namespace PAP.EditorTools
             Vector3 axis = (to - from).normalized;
             Vector3 right = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
             Vector3 forward = Vector3.Cross(right, axis);
+            // 이웃한 면끼리 무늬가 이어지도록 둘레를 따라 한 변씩 밀어 입힌다
+            float side = 2f * Mathf.Max(radiusFrom, radiusTo) * Mathf.Sin(Mathf.PI / sides), start = Mathf.Abs(from.x * 1.7f + from.z * 2.9f);
+            BeginGrain(axis, from, sides);
             for (int i = 0; i < sides; i++)
             {
+                grainShift = new Vector2(start + i * side, start);
                 Vector3 d0 = Direction(i, 0f), d1 = Direction(i + 1, 0f);
                 Vector3 e0 = Direction(i, twist), e1 = Direction(i + 1, twist);
                 Vector3 a = from + d0 * radiusFrom, b = from + d1 * radiusFrom;
                 Vector3 c = to + e1 * radiusTo, d = to + e0 * radiusTo;
-                float shade = 0.95f + 0.1f * (i % 2);
-                OutwardTri(a, b, c, from, axis, Shade(colorFrom, shade), Shade(colorFrom, shade), Shade(colorTo, shade));
+                // 가는 봉과 줄기는 둥글게, 육각기둥과 넓은 판은 각지게
+                bool isRound = sides != 6 && Mathf.Max(radiusFrom, radiusTo) < 0.9f;
+                float shade = isRound ? 1f : 0.95f + 0.1f * (i % 2);
+                OutwardTri(a, b, c, from, axis, Shade(colorFrom, shade), Shade(colorFrom, shade), Shade(colorTo, shade), isRound);
                 if (radiusTo > 0.001f)
                 {
-                    OutwardTri(a, c, d, from, axis, Shade(colorFrom, shade), Shade(colorTo, shade), Shade(colorTo, shade));
+                    OutwardTri(a, c, d, from, axis, Shade(colorFrom, shade), Shade(colorTo, shade), Shade(colorTo, shade), isRound);
                     CapTri(to, d, c, axis, colorTo);
                 }
 
                 if (radiusFrom > 0.001f) CapTri(from, a, b, -axis, colorFrom);
             }
+
+            EndGrain();
 
             Vector3 Direction(int i, float offset)
             {
@@ -311,12 +375,21 @@ namespace PAP.EditorTools
             }
         }
 
-        private void OutwardTri(Vector3 a, Vector3 b, Vector3 c, Vector3 origin, Vector3 axis, Color ca, Color cb, Color cc)
+        private void OutwardTri(Vector3 a, Vector3 b, Vector3 c, Vector3 origin, Vector3 axis, Color ca, Color cb, Color cc, bool isRound)
         {
             Vector3 middle = (a + b + c) / 3f - origin;
             Vector3 outward = middle - axis * Vector3.Dot(middle, axis);
-            if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) >= 0f) Tri(a, b, c, ca, cb, cc);
-            else Tri(a, c, b, ca, cc, cb);
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0f) (b, c, cb, cc) = (c, b, cc, cb);
+            if (isRound && Vector3.Cross((b - a) * 1000f, (c - a) * 1000f).sqrMagnitude > 1e-6f) SmoothTri(a, b, c, Out(a), Out(b), Out(c), ca, cb, cc);
+            else Tri(a, b, c, ca, cb, cc);
+
+            // 축 위의 점(뿔의 끝)은 면의 방향을 쓴다
+            Vector3 Out(Vector3 p)
+            {
+                Vector3 offset = p - origin;
+                offset -= axis * Vector3.Dot(offset, axis);
+                return (offset.sqrMagnitude > 1e-8f ? offset : outward).normalized;
+            }
         }
 
         private void CapTri(Vector3 a, Vector3 b, Vector3 c, Vector3 facing, Color color)
@@ -346,6 +419,9 @@ namespace PAP.EditorTools
             Color sideColor = Shade(color, shade * 0.72f);
             float top = size.y * 0.5f;
             Vector3 middle = Point(Vector2.zero, top);
+            // 결은 가장 긴 쪽을 따라간다
+            Vector3 longest = size.x >= size.y && size.x >= size.z ? Vector3.right : size.y >= size.z ? Vector3.up : Vector3.forward;
+            BeginGrain(rotation * longest, center, Mathf.Abs(seed % 997));
             for (int i = 0; i < outline.Length; i++)
             {
                 Vector2 a = outline[i], b = outline[(i + 1) % outline.Length];
@@ -354,6 +430,8 @@ namespace PAP.EditorTools
                 Quad(Point(a, top - bevel), Point(b, top - bevel), Point(ib, top), Point(ia, top), edgeColor);
                 Quad(Point(a, -top), Point(b, -top), Point(b, top - bevel), Point(a, top - bevel), sideColor);
             }
+
+            EndGrain();
 
             Vector3 Point(Vector2 p, float y) => center + rotation * new Vector3(p.x, y, p.y);
         }

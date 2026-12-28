@@ -83,6 +83,7 @@ namespace PAP
         private Vector3 dryPosition;
         private Quaternion dryRotation;
         private Carryable held;
+        private Carryable marked;
         private Island island;
         private bool canControl;
         private bool waitForRelease;
@@ -233,6 +234,7 @@ namespace PAP
             body.StandOn(controller.enabled && (controller.isGrounded || airTime < StepTime));
             if (!controller.enabled)
             {
+                MarkReachable();
                 body.Animate(SwimPace, IsCarrying);
                 return;
             }
@@ -240,6 +242,7 @@ namespace PAP
             Move(new Vector3(input.x, 0f, input.y));
             body.Animate(new Vector2(velocity.x, velocity.z).magnitude / MoveSpeed, IsCarrying);
             if (canControl && Keyboard.current.spaceKey.wasPressedThisFrame) UseHands();
+            MarkReachable();
             if (controller.isGrounded && transform.position.y > DryHeight) RememberDryPlace();
         }
 
@@ -319,6 +322,17 @@ namespace PAP
             item.PickUp(holdPoint, island);
             held = item;
             body.Grab();
+        }
+
+        // 지금 스페이스를 누르면 집히는 물건에만 흰 선을 두른다
+        private void MarkReachable()
+        {
+            bool canReach = canControl && controller.enabled && held == null;
+            Carryable item = canReach ? FindNearest<Carryable>(candidate => candidate.CanPickUp) : null;
+            if (item == marked) return;
+            if (marked != null) marked.SetHighlighted(false);
+            marked = item;
+            if (marked != null) marked.SetHighlighted(true);
         }
 
         private T FindNearest<T>(System.Predicate<T> isUsable) where T : Component

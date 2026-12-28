@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using static PAP.EditorTools.LowPolyMesh;
+using Object = UnityEngine.Object;
 
 namespace PAP.EditorTools
 {
@@ -19,7 +21,7 @@ namespace PAP.EditorTools
         // ---------------------------------------------------------------- 그림 비석
 
         /// <summary>뒤로 비스듬히 누워 위에서 내려다보는 화면에서도 읽히는 비석. 그림 좌표는 가운데 아래가 (0, 0).</summary>
-        private static void Tablet(IslandSite site, string name, Vector2 at, float yaw, float width, float height, Color stone, Action<LowPolyMesh, Color> picture)
+        private static (GameObject Slab, GameObject Foot) Tablet(IslandSite site, string name, Vector2 at, float yaw, float width, float height, Color stone, Action<LowPolyMesh, Color> picture)
         {
             GameObject tablet = site.Place(name, at.x, at.y, yaw, m =>
             {
@@ -41,6 +43,55 @@ namespace PAP.EditorTools
                 for (int s = -1; s <= 1; s += 2) m.Rock(new Vector3(s * width * 0.32f, 0.5f, 0.72f), new Vector3(0.45f, 0.75f, 0.4f), Shade(stone, 0.72f), 15 + s, 11, 30f, 2);
             });
             site.Block(foot, new Vector3(0f, height * 0.45f, 0.35f), new Vector3(width + 0.2f, height * 0.9f, 1.3f));
+            return (tablet, foot);
+        }
+
+        /// <summary>
+        /// 지도처럼 놓인 다섯 섬 가운데 네 섬에 봉화가 타오르는 그림. 화산에는 용암을 담은 항아리가 있다.
+        /// 봉화가 켜지면 빛날 불꽃은 강, 평지, 사막, 얼음 차례로 돌려준다.
+        /// </summary>
+        public static (GameObject Slab, GameObject Foot, List<Object> Flames) BeaconTale(IslandSite site, Vector2 at, float yaw, Vector2 size, Color stone)
+        {
+            // 실제 바다에 놓인 자리를 줄인 것
+            Vector2 middle = new Vector2(0f, size.y * 0.48f), volcano = middle + new Vector2(-1.68f, -0.92f);
+            Vector2[] isles = { middle + new Vector2(-0.95f, 0.12f), middle + new Vector2(0.42f, 0.86f), middle + new Vector2(1.72f, 0.06f), middle + new Vector2(0.36f, -1.0f) };
+            Color[] lands = { Hex("5E8C7E"), Hex("6F8C4A"), Hex("C39A5C"), Hex("B9D0DC") };
+            var beaconTop = new Vector2(0f, 0.62f);
+
+            (GameObject slab, GameObject foot) = Tablet(site, "BeaconTale", at, yaw, size.x, size.y, stone, (m, ink) =>
+            {
+                float x = size.x * 0.5f - 0.3f, low = 0.28f, high = size.y - 0.28f;
+                Structures.Flat(m, At(Vector2.zero, -0.004f), Quaternion.identity, 1f, Shade(stone, 0.92f), new Vector2(-x, low), new Vector2(-x, high), new Vector2(x, high), new Vector2(x, low));
+                foreach (Vector2 p in new[] { new Vector2(-1.95f, 1.1f), new Vector2(1.75f, -0.95f), new Vector2(-0.62f, -0.62f), new Vector2(1.6f, 1.12f) }) Waves(m, middle + p, 0.7f);
+                for (int i = 0; i < isles.Length; i++)
+                {
+                    Land(m, isles[i], 0.56f, lands[i], ink);
+                    Vector2 basin = isles[i] + new Vector2(0f, 0.34f);
+                    Structures.Flat(m, At(basin, 0.02f), Quaternion.identity, 0.2f, Pale, new Vector2(-0.45f, -1f), new Vector2(-0.35f, 0f), new Vector2(-1f, 0.55f), new Vector2(1f, 0.55f), new Vector2(0.35f, 0f), new Vector2(0.45f, -1f));
+                    Flame(m, isles[i] + beaconTop, 0.27f, Hex("5E3A30"), Hex("86584A"));
+                }
+
+                Land(m, volcano, 0.56f, Hex("4A4044"), ink);
+                Structures.Flat(m, At(volcano + new Vector2(-0.12f, 0.12f), 0.015f), Quaternion.identity, 0.52f, Hex("2A2326"), new Vector2(-0.9f, 0f), new Vector2(-0.26f, 0.98f), new Vector2(0.26f, 0.98f), new Vector2(0.9f, 0f));
+                Structures.Flat(m, At(volcano + new Vector2(-0.12f, 0.12f), 0.025f), Quaternion.identity, 0.42f, Hex("D2572A"), new Vector2(-0.3f, 1.1f), new Vector2(0.3f, 1.1f), new Vector2(0.16f, 0.7f), new Vector2(0.24f, 0.25f), new Vector2(0f, 0.55f), new Vector2(-0.14f, 0.36f));
+                // 윗변과 발치에 쌓인 눈
+                for (int i = 0; i < 6; i++) m.Rock(new Vector3((i - 2.5f) * size.x * 0.17f + i % 2 * 0.2f, size.y + 0.06f, 0.02f), new Vector3(0.62f, 0.12f + i * 3 % 4 * 0.03f, 0.3f), Hex("DDE6EC"), 40 + i, 9, i * 37f, 2);
+                // 용암을 담아 첫 섬으로 나르는 항아리
+                var jar = volcano + new Vector2(0.44f, 0.36f);
+                Jar(m, jar, 0.2f, 10f);
+                Structures.Flat(m, At(jar + new Vector2(0.03f, 0.21f), 0.02f), Quaternion.identity, 0.1f, Hex("E0632C"), new Vector2(-0.9f, 0f), new Vector2(-0.4f, 0.6f), new Vector2(0.4f, 0.6f), new Vector2(0.9f, 0f));
+            });
+
+            var flames = new List<Object>();
+            for (int i = 0; i < isles.Length; i++)
+            {
+                GameObject flame = BuildKit.Model(slab.transform, "TabletFlame", site.MeshName("TabletFlame"), Vector3.zero, 0f, m =>
+                    Flame(m, isles[i] + beaconTop, 0.31f, Glow(Hex("E2531F"), 0.7f), Glow(Hex("FFC257"), 0.9f), 0.045f));
+                flame.SetActive(false);
+                flames.Add(flame);
+            }
+
+            return (slab, foot, flames);
         }
 
         /// <summary>항아리를 바다 건너로 던져 금 간 벽을 깨는 그림.</summary>
@@ -56,6 +107,19 @@ namespace PAP.EditorTools
         });
 
         // ---------------------------------------------------------------- 그림 조각
+
+        private static void Flame(LowPolyMesh m, Vector2 at, float size, Color outer, Color inner, float lift = 0.025f)
+        {
+            Structures.Flat(m, At(at, lift), Quaternion.identity, size, outer, new Vector2(0f, 1.1f), new Vector2(-0.42f, 0.18f), new Vector2(-0.56f, -0.34f), new Vector2(-0.3f, -0.8f), new Vector2(0.3f, -0.8f), new Vector2(0.56f, -0.34f), new Vector2(0.46f, 0.3f), new Vector2(0.24f, 0.05f));
+            Structures.Flat(m, At(at, lift + 0.01f), Quaternion.identity, size * 0.5f, inner, new Vector2(0f, 0.62f), new Vector2(-0.45f, -0.5f), new Vector2(-0.25f, -1.3f), new Vector2(0.25f, -1.3f), new Vector2(0.45f, -0.5f));
+        }
+
+        // 색이 있는 섬. 아래쪽은 바위 벼랑
+        private static void Land(LowPolyMesh m, Vector2 at, float half, Color land, Color ink)
+        {
+            Structures.Flat(m, At(at), Quaternion.identity, half, ink, new Vector2(-1f, 0.12f), new Vector2(1f, 0.12f), new Vector2(0.72f, -0.36f), new Vector2(0.2f, -0.5f), new Vector2(-0.3f, -0.4f), new Vector2(-0.74f, -0.42f));
+            Structures.Flat(m, At(at, 0.01f), Quaternion.identity, half, land, new Vector2(-1.04f, 0.1f), new Vector2(-0.66f, 0.32f), new Vector2(0.1f, 0.38f), new Vector2(0.7f, 0.3f), new Vector2(1.04f, 0.1f), new Vector2(0.5f, 0f), new Vector2(-0.4f, -0.03f));
+        }
 
         private static Vector3 At(Vector2 p, float lift = 0f) => new Vector3(p.x, p.y, Front - lift);
 

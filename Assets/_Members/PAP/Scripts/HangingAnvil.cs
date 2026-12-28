@@ -30,22 +30,29 @@ namespace PAP
         [SerializeField] private ParticleSystem dust;
         [SerializeField] private HeavyPlate plate;
         [SerializeField] private Cutscene cutscene;
+        [Tooltip("화로로 용암을 흘려보내는 물길의 마개. 항아리로 직접 붓는 화로는 비워 둔다")]
+        [SerializeField] private LavaPlug plug;
 
         private bool isBurnt;
 
         /// <summary>한 번 붙은 화로는 꺼지지 않는다.</summary>
         public bool IsLit => isBurnt;
 
-        public bool Accepts(JarContent content) => !isBurnt && content == JarContent.Lava;
+        // 용암 물길에 이어진 화로는 항아리로 부을 수 없다. 화산의 용암을 화산에서 쓰지 않게 한다
+        public bool Accepts(JarContent content) => !isBurnt && plug == null && content == JarContent.Lava;
 
-        public void Pour()
+        public void Pour(JarContent content) => Burn(null);
+
+        /// <summary>밧줄에 불을 붙인다. lead가 있으면 그 동작이 끝난 뒤에 붙는다.</summary>
+        public void Burn(IEnumerator lead)
         {
             isBurnt = true;
-            StartCoroutine(cutscene.Play(Drop()));
+            StartCoroutine(cutscene.Play(Drop(lead)));
         }
 
-        private IEnumerator Drop()
+        private IEnumerator Drop(IEnumerator lead)
         {
+            if (lead != null) yield return lead;
             flame.SetActive(true);
             yield return new WaitForSeconds(BurnTime);
 
