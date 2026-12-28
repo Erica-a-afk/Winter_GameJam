@@ -16,6 +16,8 @@ namespace PAP.EditorTools
         private const string Source = BuildKit.Root + "/TurtleAnimation.fbx";
         private const string BodyPath = "Armature/Root/Body";
         private const float Size = 0.45f;
+        // 원본은 발바닥이 원점보다 이만큼 위에 있다
+        private const float FootGap = 0.045f;
         // 걷는 속도에 비해 보폭이 짧아 미끄러져 보이지 않게 발의 움직임을 키운다
         private const float StrideScale = 1.45f;
         private const float ShellTop = 0.7f;
@@ -26,6 +28,7 @@ namespace PAP.EditorTools
             var rig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Source), parent);
             rig.name = "Rig";
             rig.transform.localScale = Vector3.one * Size;
+            rig.transform.localPosition = Vector3.down * FootGap;
             var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>();
             skin.sharedMesh = BakeColors(skin.sharedMesh, skin.sharedMaterials);
             skin.updateWhenOffscreen = true;
@@ -143,6 +146,9 @@ namespace PAP.EditorTools
                 AnimationCurve curve = AnimationUtility.GetEditorCurve(original, binding);
                 // 실제로 나아가는 것은 스크립트의 몫이라 뼈대는 제자리에 둔다
                 if (isPosition && binding.path == "Armature/Root") curve = AnimationCurve.Constant(0f, original.length, 0f);
+                if (isPosition && binding.path == BodyPath && binding.propertyName.EndsWith("z")) curve = AnimationCurve.Constant(0f, original.length, 0f);
+                // 잠수할 때 가라앉는 것도 스크립트가 한다
+                if (isPosition && binding.path == BodyPath && binding.propertyName.EndsWith("y") && name == "Dive") curve = AnimationCurve.Constant(0f, original.length, curve.Evaluate(0f));
                 if (isPosition && isLeg && legScale != 1f && !binding.propertyName.EndsWith("x")) curve = Widen(curve, legScale);
                 if (start > 0f) curve = CutStart(curve, start, original.length);
                 AnimationUtility.SetEditorCurve(copy, binding, curve);

@@ -298,7 +298,7 @@ namespace PAP.EditorTools
             {
                 Structures.PyramidRoof(m, half + Vector2.one * 0.5f, wallHeight - 0.2f);
                 m.Slab(new Vector3(0f, wallHeight - 0.1f, -half.y - 0.35f), new Vector3(6.6f, 1.5f, 1.5f), 0f, Shade(sand, 1.06f), 5, 0.12f, 0.03f);
-                Structures.Symbol(m, 3, new Vector3(0f, wallHeight - 0.05f, -half.y - 1.16f), 0.56f, Quaternion.identity);
+                Structures.Symbol(m, 1, new Vector3(0f, wallHeight - 0.05f, -half.y - 1.16f), 0.56f, Quaternion.identity);
             });
             BoxCollider inside = site.Trigger(root, "Inside", new Vector3(0f, 1.2f, 0.2f), new Vector3(half.x * 2f - 0.8f, 2.6f, half.y * 2f - 0.6f));
             BuildKit.SetFields(inside.gameObject.AddComponent<RoofReveal>(), ("roof", roof.GetComponent<Renderer>()));

@@ -367,7 +367,7 @@ namespace PAP.EditorTools
                 BeachIn = V(8f, -17f), BeachOut = V(10f, -32f), BeachHalfWidth = 5f,
                 Colors = new Palette
                 {
-                    SandDry = Hex("C6B48E"), SandWet = Hex("84745C"), Rock = Hex("4A5258"), RockLight = Hex("868B84"),
+                    SandDry = Hex("C6B48E"), SandWet = Hex("84745C"), Mud = Hex("8F7650"), Rock = Hex("4A5258"), RockLight = Hex("868B84"),
                     GroundA = Hex("37593A"), GroundB = Hex("4E7040"), GroundC = Hex("7B8D4E"), Path = Hex("8E7F62"), GrassDark = Hex("2F5134"), GrassLight = Hex("86A05A")
                 }
             };

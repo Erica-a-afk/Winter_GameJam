@@ -142,7 +142,7 @@ namespace PAP
             float pull = Mathf.Sin(climbPhase) * climb, wobble = FloatWobble * airborne;
             float bob = Mathf.Sin(Time.time * SwimBobSpeed) * SwimBob * swim + Mathf.Abs(pull) * ClimbHeave;
             var pose = Quaternion.Euler(SwimTilt * swim + DivePitch - slope * climb + Mathf.Cos(Time.time * FloatWobbleSpeed) * wobble, pull * ClimbYaw, pull * ClimbRoll + shake + Mathf.Sin(Time.time * FloatWobbleSpeed) * wobble);
-            transform.localRotation = FitGround() * pose;
+            transform.localRotation = FitGround(1f - Mathf.Exp(-GroundBlend * Time.deltaTime)) * pose;
             transform.localPosition = Vector3.up * (bob + groundOffset);
         }
 
@@ -162,7 +162,7 @@ namespace PAP
         }
 
         // 네 발 밑 땅에 맞춘 기울기. 높이 차이는 groundOffset에 남긴다
-        private Quaternion FitGround()
+        private Quaternion FitGround(float blend)
         {
             Transform root = transform.parent;
             Vector3 normal = Vector3.up;
@@ -178,7 +178,6 @@ namespace PAP
                 float Foot(Vector3 reach) => Probe(root.position + reach, out float height) && Mathf.Abs(height - center) < MaxFootDrop ? height : center;
             }
 
-            float blend = 1f - Mathf.Exp(-GroundBlend * Time.deltaTime);
             groundNormal = Vector3.Slerp(groundNormal, normal, blend).normalized;
             groundOffset = Mathf.Lerp(groundOffset, offset, blend);
             return Quaternion.FromToRotation(Vector3.up, root.InverseTransformDirection(groundNormal));
