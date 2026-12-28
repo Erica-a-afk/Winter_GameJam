@@ -1,0 +1,3 @@
+재질 사진 출처: Poly Haven (https://polyhaven.com), CC0 - 저작자 표시 없이 자유롭게 쓸 수 있음
+Rock = rock_boulder_dry, Stone = rock_08, Wood = rough_wood, Metal = rust_coarse_01, Grass = leafy_grass, Dirt = dirt_floor,
+Sand = gravelly_sand, Snow = snow_02, Ash = rock_ground, Clay = clay_plaster, Bark = bark_brown_02, Fabric = hessian_230

@@ -228,7 +228,7 @@ namespace PAP.EditorTools
             return inland + noise * CoastNoise * calm;
         }
 
-        private float BeachWeight(Vector2 p, out float height)
+        public float BeachWeight(Vector2 p, out float height)
         {
             float t = Project(p, BeachIn, BeachOut, out float side);
             float inner = InnerBeachHeight;
@@ -499,7 +499,8 @@ namespace PAP.EditorTools
 
             var normals = new Vector3[nx + 1, nz + 1];
             var colors = new Color[nx + 1, nz + 1];
-            var greens = new Vector2[nx + 1, nz + 1];
+            var greens = new float[nx + 1, nz + 1];
+            var covers = new Vector2[nx + 1, nz + 1];
             for (int x = 0; x <= nx; x++)
             {
                 for (int z = 0; z <= nz; z++)
@@ -509,8 +510,9 @@ namespace PAP.EditorTools
                     normals[x, z] = Vector3.Cross(along, across).normalized;
                     if (points[x, z].y < SeaFloor) continue;
                     var p = new Vector2(points[x, z].x, points[x, z].z);
-                    colors[x, z] = Shade(GroundColor(points[x, z], normals[x, z]), Occlusion(points, x, z, nx, nz));
-                    greens[x, z] = new Vector2(Green == null ? 0f : Mathf.Clamp01(Green(p)), 0f);
+                    colors[x, z] = Shade(GroundColor(points[x, z], normals[x, z], out covers[x, z]), Occlusion(points, x, z, nx, nz));
+                    // 지나다닐 흙길은 풀에 덮이지 않는다
+                    greens[x, z] = Green == null ? 0f : Mathf.Clamp01(Green(p)) * (1f - 0.9f * Smooth(0.75f - TrailDistance(p)));
                 }
             }
 
@@ -541,7 +543,7 @@ namespace PAP.EditorTools
                 Vector3 flat = Vector3.Cross(b - a, c - a).normalized;
                 // 비탈은 각지게, 평지는 매끈하게
                 float hard = Mathf.InverseLerp(0.9f, 0.65f, flat.y);
-                mesh.SmoothTri(a, b, c, Mix(ax, az), Mix(bx, bz), Mix(cx, cz), colors[ax, az], colors[bx, bz], colors[cx, cz], greens[ax, az], greens[bx, bz], greens[cx, cz]);
+                mesh.GroundTri(a, b, c, Mix(ax, az), Mix(bx, bz), Mix(cx, cz), colors[ax, az], colors[bx, bz], colors[cx, cz], greens[ax, az], greens[bx, bz], greens[cx, cz], covers[ax, az], covers[bx, bz], covers[cx, cz]);
                 Vector3 Mix(int x, int z) => Vector3.Slerp(normals[x, z], flat, hard);
             }
         }
@@ -560,7 +562,8 @@ namespace PAP.EditorTools
             return 1f - 0.62f * Mathf.Clamp01(hidden / 16f * 1.5f);
         }
 
-        private Color GroundColor(Vector3 at, Vector3 normal)
+        // cover는 (흙길이나 강바닥, 모래)의 양. 셰이더가 이 값으로 재질을 섞는다
+        private Color GroundColor(Vector3 at, Vector3 normal, out Vector2 cover)
         {
             var p = new Vector2(at.x, at.z);
             float noise = Mathf.PerlinNoise(p.x * 0.09f + Seed * 7f, p.y * 0.09f + 40f) * 0.65f + Mathf.PerlinNoise(p.x * 0.3f, p.y * 0.3f + Seed * 11f) * 0.35f;
@@ -575,7 +578,9 @@ namespace PAP.EditorTools
             if (at.y < 0.1f) beach = 1f;
             ground = Color.Lerp(ground, sand, beach);
 
-            if (Bed != null && at.y < BedTop) ground = Color.Lerp(ground, Shade(Colors.Mud, 0.72f + fine * 0.3f), Bed(p));
+            float bed = Bed != null && at.y < BedTop ? Mathf.Clamp01(Bed(p)) : 0f;
+            ground = Color.Lerp(ground, Shade(Colors.Mud, 0.72f + fine * 0.3f), bed);
+            cover = new Vector2(Mathf.Max(Smooth(0.6f - trail), bed), beach * (1f - bed));
 
             Color rock = Color.Lerp(Colors.Rock, Colors.RockLight, fine * 0.5f + Mathf.Clamp01(at.y / 6f) * 0.5f);
             Color color = Color.Lerp(ground, rock, Mathf.InverseLerp(0.86f, 0.7f, normal.y));

@@ -22,6 +22,7 @@ namespace PAP.EditorTools
         private const float ThinGap = 0.009f;
         private const float GapReach = 3.2f;
         private const float TopWear = 0.34f;
+        private const float SmallestShard = 0.02f;
 
         public class Shard
         {
@@ -34,19 +35,23 @@ namespace PAP.EditorTools
         private readonly float width, height, thickness;
         private readonly Vector2 impact;
         private readonly int seed;
+        // 맞은 자리 위쪽이 이만큼 깨져 나가 움푹하다
+        private readonly float bite;
 
-        public Fracture(float width, float height, float thickness, Vector2 impact, int seed)
+        public Fracture(float width, float height, float thickness, Vector2 impact, int seed, float bite = 0f)
         {
-            (this.width, this.height, this.thickness, this.impact, this.seed) = (width, height, thickness, impact, seed);
+            (this.width, this.height, this.thickness, this.impact, this.seed, this.bite) = (width, height, thickness, impact, seed, bite);
             var random = new System.Random(seed);
             List<Vector2> seeds = Scatter(random);
             for (int i = 0; i < seeds.Count; i++)
             {
                 List<Vector2> cell = Cell(seeds, i);
                 if (cell.Count < 3) continue;
+                // 가운데는 떨어져 나간 윗부분을 빼고 잡는다
                 Vector2 middle = Vector2.zero;
-                foreach (Vector2 p in cell) middle += p / cell.Count;
+                foreach (Vector2 p in cell) middle += new Vector2(p.x, Mathf.Min(p.y, Top(p.x))) / cell.Count;
                 var shard = new Shard { Center = middle, Outline = Fray(cell, middle) };
+                if (Area(shard.Outline) < SmallestShard) continue;
                 foreach (Vector2 p in shard.Outline) shard.Radius = Mathf.Max(shard.Radius, Vector2.Distance(p, middle));
                 Shards.Add(shard);
             }
@@ -117,13 +122,31 @@ namespace PAP.EditorTools
                 {
                     Vector2 p = Vector2.Lerp(a, b, k / (float)steps);
                     if (k > 0 && !IsRim(a, b)) p += side * ((Noise(p * 5.3f) - 0.5f) * 2f * Mathf.Min(JagSize, length * 0.16f));
-                    if (p.y > height - 0.02f) p.y -= TopWear * Noise(new Vector2(p.x * 1.1f, 3f)) + 0.08f * Noise(new Vector2(p.x * 6f, 9f));
+                    p.y = Mathf.Min(p.y, Top(p.x));
                     float gap = Mathf.Lerp(WideGap, ThinGap, Vector2.Distance(p, impact) / GapReach) * Mathf.Lerp(0.5f, 1.5f, Noise(p * 1.7f + Vector2.one * 5f));
                     outline.Add(p + (middle - p).normalized * Mathf.Min(gap, Vector2.Distance(p, middle) * 0.3f));
                 }
             }
 
             return outline;
+        }
+
+        // 닳고 깨진 윗선. 이보다 위는 이미 떨어져 나갔다
+        private float Top(float x) =>
+            height - TopWear * Noise(new Vector2(x * 1.1f, 3f)) - 0.08f * Noise(new Vector2(x * 3f, 9f)) - bite * Mathf.Exp(-Mathf.Pow((x - impact.x) / 1.25f, 2f)) * Mathf.Lerp(0.8f, 1.1f, Noise(new Vector2(x * 1.6f, 14f)));
+
+        private bool IsWorn(Vector2 p) => p.y > Top(p.x) - 0.08f;
+
+        private static float Area(List<Vector2> outline)
+        {
+            float sum = 0f;
+            for (int i = 0; i < outline.Count; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Count];
+                sum += a.x * b.y - a.y * b.x;
+            }
+
+            return Mathf.Abs(sum) * 0.5f;
         }
 
         private bool IsTop(Vector2 a, Vector2 b) => a.y > height - 0.01f && b.y > height - 0.01f;
@@ -134,7 +157,7 @@ namespace PAP.EditorTools
         private float Noise(Vector2 p) => Mathf.Clamp01(Mathf.PerlinNoise(p.x + seed * 3.7f + 50f, p.y + seed * 1.9f + 50f));
 
         /// <summary>조각 하나의 모양. 원점은 조각의 한가운데.</summary>
-        public void Build(LowPolyMesh m, int index, Color stone)
+        public void Build(LowPolyMesh m, int index, Color stone, bool hasHairs = true)
         {
             Shard shard = Shards[index];
             var random = new System.Random(seed * 31 + index);
@@ -162,19 +185,19 @@ namespace PAP.EditorTools
             for (int i = 0; i < rim.Count; i++)
             {
                 Vector2 a = rim[i] - shard.Center, b = rim[(i + 1) % rim.Count] - shard.Center;
-                bool isOutside = rim[i].y > height - TopWear - 0.1f && rim[(i + 1) % rim.Count].y > height - TopWear - 0.1f || Mathf.Abs(rim[i].x) > width * 0.5f - 0.06f;
+                bool isOutside = IsWorn(rim[i]) && IsWorn(rim[(i + 1) % rim.Count]) && a.y + b.y > 0f || Mathf.Abs(rim[i].x) > width * 0.5f - 0.06f;
                 Vector3 outward = new Vector3(a.x + b.x, a.y + b.y, 0f), front = Vector3.back * (half - bevel);
                 Face(m, (Vector3)a + front, (Vector3)b + front, (Vector3)b - front, outward, isOutside ? worn : inside);
                 Face(m, (Vector3)a + front, (Vector3)b - front, (Vector3)a - front, outward, isOutside ? worn : inside);
             }
 
             // 큰 조각에는 아직 갈라지지 않은 잔금이 뻗어 있다
-            if (shard.Radius < 0.42f) return;
+            if (!hasHairs || shard.Radius < 0.42f) return;
             int hairs = shard.Radius > 0.75f ? 3 : 2;
             for (int i = 0; i < hairs; i++)
             {
                 Vector2 start = rim[random.Next(rim.Count)] - shard.Center;
-                float z = -half - 0.034f;
+                float z = -half - 0.031f;
                 Hairline(m, new Vector3(start.x, start.y, z), Quaternion.identity, Mathf.Atan2(-start.y, -start.x) + Range(random, -0.5f, 0.5f), start.magnitude * Range(random, 0.7f, 1.2f), 0.017f, Shade(stone, 0.24f), random.Next());
             }
 

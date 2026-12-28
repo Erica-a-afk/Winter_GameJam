@@ -70,17 +70,15 @@ namespace PAP.EditorTools
 
         /// <summary>벼랑 단의 높이. 평지의 언덕과 낭떠러지 건너편이 같은 높이다</summary>
         public const float Ledge = 4.4f;
-        /// <summary>시든 덤불이 막고 있는 길목. 사막 물가 바로 맞은편이라 바다 건너에서 던진 물이 곧장 닿는다</summary>
-        public static readonly Vector2 WitheredGate = V(24f, -23.7f);
+        /// <summary>구멍 난 물통이 매달린 문이 막고 있는 길목. 사막 물가 바로 맞은편이다</summary>
+        public static readonly Vector2 CoveGate = V(24f, -22.9f);
         private const float RidgeLine = -9.2f;
-        /// <summary>덤불 둘레의 메마른 땅. 물을 주면 풀밭이 된다</summary>
-        public const float DryRadius = 6.5f;
         public static readonly Vector2 PlainsBeacon = V(27.6f, 10f);
-        /// <summary>골짜기에 걸리는 도개교의 양 끝과, 그 다리를 내리는 건너편 바람개비</summary>
-        public static readonly Vector2 DrawbridgeWest = V(-3.4f, 6.6f), DrawbridgeEast = V(3.4f, 6.6f), BridgeWheel = V(4f, 10.2f);
+        /// <summary>골짜기에 걸리는 도개교의 양 끝, 그 다리를 내리는 건너편 바람개비, 다리를 고정하는 걸쇠 발판</summary>
+        public static readonly Vector2 DrawbridgeWest = V(-3.4f, 6.6f), DrawbridgeEast = V(3.4f, 6.6f), BridgeWheel = V(4f, 10.2f), BridgeLatch = V(6.8f, 7.8f);
 
         // 왼쪽 아래 초원에서 시작해 금 간 벽, 낮은 언덕, 골짜기의 도개교를 지나 벼랑 끝에서 남쪽 물가로 내려온다.
-        // 물가는 돌기둥을 넘어뜨리면 시작 초원과도 이어지고, 시든 덤불 너머에 봉화가 있다
+        // 물가는 돌기둥을 넘어뜨리면 시작 초원과도 이어지고, 물통 문 너머에 봉화가 있다
         private static IslandPlan Plains()
         {
             var plan = new IslandPlan
@@ -128,10 +126,13 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(DrawbridgeWest.x - 0.6f, DrawbridgeWest.y, 2f));
             plan.Flats.Add(new Vector3(DrawbridgeEast.x + 0.6f, DrawbridgeEast.y, 2f));
             plan.Flats.Add(new Vector3(BridgeWheel.x, BridgeWheel.y, 3f));
+            plan.Flats.Add(new Vector3(BridgeLatch.x, BridgeLatch.y, 2.4f));
 
             // 벼랑 끝에서 남쪽 물가로 내려가는 계단과, 물가와 초원을 가르는 둔덕
+            // 둔덕을 계단 양옆까지 붙인다. 사이에 도랑이 남으면 계단에서 미끄러진 거북이가 갇힌다
+            plan.Box(V(4.2f, -8.4f), V(3.6f, 3.6f), Ledge);
+            plan.Box(V(11.6f, -7.8f), V(2.5f, 3.8f), Ledge);
             plan.AddRamp(V(9f, -12.8f), Ground, V(7.2f, -4.4f), Ledge, 1.9f);
-            plan.Box(V(3f, -8.4f), V(2.4f, 3f), Ledge);
             plan.Box(V(-5f, -20f), V(6f, 9f), Ledge);
             plan.AddRamp(V(6.8f, -19.4f), Ground, V(0.2f, -19.4f), Ledge, 1.8f);
             // 둔덕 위에서 넘어뜨리면 초원으로 내려가는 비탈이 되는 돌기둥 자리
@@ -139,15 +140,12 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(-7.9f, -20f, 2.2f));
             plan.Flats.Add(new Vector3(-17.5f, -20f, 2.2f));
 
-            // 물가와 동쪽 땅을 가르는 바위 능선. 남쪽 끝의 트인 물가를 시든 덤불이 막고 있다
+            // 물가와 동쪽 땅을 가르는 바위 능선. 남쪽 끝의 트인 물가를 물통 문이 막고 있다
             plan.Box(V(12.8f, -7.6f), V(1.3f, 3.2f), Ledge);
             plan.Box(V(15.8f, RidgeLine), V(4.4f, 1.1f), Ledge);
             plan.Box(V(19.6f, -15.8f), V(1.1f, 7.1f), Ledge);
             plan.Box(V(28.4f, -23.4f), V(1.1f, 2.4f), Ledge);
-            plan.Flats.Add(new Vector3(WitheredGate.x, WitheredGate.y, 3f));
-            plan.BedTop = Ledge;
-            plan.Bed = p => Smooth((DryRadius - Vector2.Distance(p, WitheredGate)) / 2.4f);
-            plan.Green = p => Smooth((DryRadius + 1.5f - Vector2.Distance(p, WitheredGate)) / 4f);
+            plan.Flats.Add(new Vector3(CoveGate.x, CoveGate.y, 3f));
 
             // 봉화 언덕과 과수원 연못
             plan.Disc(V(26.6f, 10f), 6.3f, Ledge);
@@ -163,14 +161,14 @@ namespace PAP.EditorTools
             plan.AddTrail(0.8f, V(-13f, 6f), V(-8f, 6.6f), V(-4f, 6.6f));
             plan.AddTrail(0.8f, V(4f, 6.6f), V(7.4f, 5f), V(7.4f, -4f), V(9f, -12.8f), V(13f, -18f), V(16.6f, -23.6f));
             plan.AddTrail(0.8f, V(-30f, -15.8f), V(-24f, -17.2f), V(-17f, -20f), V(-8f, -20f), V(0f, -19.4f), V(7f, -19.4f), V(13f, -18f));
-            // 덤불에서 북쪽 봉화 언덕으로
+            // 문에서 북쪽 봉화 언덕으로
             plan.AddTrail(0.8f, V(24f, -21.4f), V(24.6f, -14f), V(28f, -4f), V(32f, -1f), V(42f, -1.6f), V(51f, -7f));
             plan.AddTrail(0.7f, V(28f, -4f), V(26f, -0.4f), V(26.4f, 7f));
 
             plan.Lock("Field", V(-34f, 8f), p => p.y > -7.4f);
             plan.Lock("Hill", V(-9f, 8f), p => p.y > -6.5f && p.x > -16f, "Field");
             plan.Lock("Ledge", V(7f, 9f), p => p.y > -6.5f ? p.x > 2.6f : p.x > -10.6f, "Hill");
-            plan.Lock("East", V(36f, 0f), p => p.x > 28.4f || (p.x > 11.8f && p.y > RidgeLine) || (p.x > 19.6f && p.y > WitheredGate.y), "Ledge");
+            plan.Lock("East", V(36f, 0f), p => p.x > 28.4f || (p.x > 11.8f && p.y > RidgeLine) || (p.x > 19.6f && p.y > CoveGate.y), "Ledge");
 
             // 위에는 금 간 벽, 아래에는 바다 건너 강에 놓인 항아리가 한 화면에 들어온다
             plan.AddRoom("Meadow", -38f, -22f, 23.4f, 15.6f, Ground, 50f);
@@ -178,7 +176,7 @@ namespace PAP.EditorTools
             plan.AddRoom("StoneHill", -36f, 17.4f, 13f, 8f, 3.6f, 50f);
             plan.AddRoom("FirstWind", -19f, 4f, 14f, 9.5f, 3f, 50f);
             plan.AddRoom("Gorge", 0f, 6.6f, 14.5f, 10f, 3.6f, 52f);
-            // 사막 쪽 물가와 시든 덤불이 한 화면에 들어온다
+            // 사막 쪽 물가와 물통 문이 한 화면에 들어온다
             plan.AddRoom("Cove", 20f, -19.6f, 16f, 11f, Ground, 52f);
             plan.AddRoom("Shortcut", -4f, -19f, 14.5f, 10f, 3f, 52f);
             plan.AddRoom("BeaconHill", 23f, 6f, 14f, 10f, 3f, 50f);
@@ -279,6 +277,11 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(LogWest.x, LogWest.y, 2.4f));
             plan.Flats.Add(new Vector3(LogEast.x + 1.4f, LogEast.y, 3.4f));
 
+            // 남쪽 기슭에서 북쪽으로 넘어지는 돌기둥 자리. 다른 통로의 번호가 밀리지 않게 맨 뒤에 둔다
+            plan.AddPassage(V(-37.5f, 2.9f), V(-37.5f, 13.9f), 1f);
+            plan.Flats.Add(new Vector3(-37.5f, 2f, 2.2f));
+            plan.Flats.Add(new Vector3(-37.5f, 14.4f, 2.2f));
+
             // 피라미드 터와 돌그릇
             plan.Box(PyramidSpot, V(10.2f, 8f), Ground, 1.4f);
             for (int x = 21; x <= 33; x += 6)
@@ -318,7 +321,7 @@ namespace PAP.EditorTools
             plan.AddRoom("IceCape", -36f, -20f, 14f, 10f, Ground, 54f);
             plan.AddRoom("EastRuins", 44f, -13f, 11f, 9.5f, 3f, 48f);
             plan.AddRoom("NorthDunes", 5f, 26f, 14.5f, 9.5f, Ground, 52f);
-            // 샘, 던지는 물가, 바다 건너 시든 덤불이 한 화면에 들어온다
+            // 샘, 던지는 물가, 바다 건너 물통 문이 한 화면에 들어온다
             plan.AddRoom("PlainsShore", -23.6f, 36.4f, 15.5f, 10.8f, Ground, 52f);
             plan.AddRoom("Camp", -19f, 21f, 13f, 9f, Ground, 50f);
             plan.AddRoom("RiverCliff", -45f, 14f, 14.5f, 9f, Ground, 54f);
@@ -345,15 +348,17 @@ namespace PAP.EditorTools
         public static readonly Vector2 LakeIsle = V(32f, 3.4f);
         /// <summary>항아리가 놓여 있는 야영지</summary>
         public static readonly Vector2 JarSpot = V(20f, 26.8f);
-        /// <summary>바람개비 마당 입구를 막은 시든 덤불. 바로 남쪽이 호수라 물을 떠서 곧장 부을 수 있다</summary>
+        /// <summary>바람개비 마당 입구의 물통 문. 바로 남쪽이 호수라 물을 떠서 곧장 부을 수 있다</summary>
         public static readonly Vector2 YardGate = V(28.4f, 14.6f), YardWheel = V(31.6f, 18.6f);
-        public const float YardDryRadius = 4.2f;
+        /// <summary>금 간 둑이 바로 앞에 보이는 던지는 자리</summary>
+        public static readonly Vector2 DamSpot = V(48.3f, 4.3f);
         /// <summary>봉화섬으로 가는 돌길 앞의 문과, 그 문을 여는 버튼, 모루의 밧줄이 묶인 화로</summary>
         public static readonly Vector2 CausewayGate = V(32f, -2.5f), AnvilButton = V(28.2f, -5f), AnvilBrazier = V(24.8f, -5.4f);
         public const float CliffHeight = 5.4f;
-        private const float CausewayHeight = 1.94f;
+        /// <summary>둑이 있을 때의 호수 수면</summary>
+        public const float LakeLevel = 2.05f;
 
-        // 남쪽 해변에서 돌다리를 건너 덤불에 막힌 바람개비 옆을 지나야 북쪽 끝의 항아리에 닿는다. 바람개비로 오르는 절벽 너머 동쪽 끝이 사막을 마주 본다
+        // 남쪽 해변에서 돌다리를 건너 물통 문에 막힌 바람개비 옆을 지나야 북쪽 끝의 항아리에 닿는다. 바람개비로 오르는 절벽 너머 동쪽 끝이 사막을 마주 본다
         private static IslandPlan River()
         {
             var plan = new IslandPlan
@@ -393,14 +398,14 @@ namespace PAP.EditorTools
             // 다리에서 북쪽 끝으로 곧장 못 가게 막는 바위 능선. 동쪽으로 돌아가다 바람개비를 보게 된다
             plan.Box(V(11.4f, 20.6f), V(6.4f, 1.2f), 4.4f);
             plan.Box(V(19.4f, 20f), V(2.6f, 1.2f), 4.4f);
-            // 바람개비 마당을 막는 능선. 가운데 트인 자리를 시든 덤불이 메운다
+            // 바람개비 마당을 막는 능선. 가운데 트인 자리를 물통 문이 메운다
             plan.Box(V(28.4f, 22.6f), V(0.9f, 5.4f), 4.4f);
             plan.Box(V(28.4f, 9.6f), V(0.9f, 2.6f), 4.4f);
             plan.Flats.Add(new Vector3(YardGate.x, YardGate.y, 2.6f));
             plan.Flats.Add(new Vector3(YardWheel.x, YardWheel.y, 1.6f));
             plan.BedTop = 4f;
-            plan.Bed = p => Smooth((YardDryRadius - Vector2.Distance(p, YardGate)) / 2f);
-            plan.Green = p => Smooth((YardDryRadius + 1.2f - Vector2.Distance(p, YardGate)) / 3f);
+            // 물에 잠겼거나 잠겼던 땅. 물이 빠지면 풀이 아니라 젖은 진흙이 드러난다
+            plan.Bed = p => Smooth((LakeLevel + 0.12f - plan.Height(p)) / 0.2f) * Smooth(plan.Inland(p) - 0.8f) * (1f - plan.BeachWeight(p, out _));
 
             // 바람개비로 오르는 절벽과, 거기서 둑 옆으로 내려가는 길
             plan.Disc(V(41f, 15f), 5.6f, CliffHeight);
@@ -416,10 +421,9 @@ namespace PAP.EditorTools
             plan.AddRamp(V(47.7f, 7f), Ground, V(45.6f, 13.6f), CliffHeight, 1.2f);
             plan.Cut(RiverSpill, 1.05f, 1.2f, 0.6f);
             plan.Disc(LakeIsle, 2.9f, Ground, 1.2f);
-            // 물 밑에 살짝 비치는 돌길. 둑이 무너져 물이 빠져야 걸을 수 있다
-            Vector2 south = V(LakeIsle.x, -2.9f), east = V(46.6f, 5.2f);
-            plan.Cut(new[] { south + V(0f, 0.6f), LakeIsle }, 1.6f, CausewayHeight, 1f);
-            plan.Cut(new[] { LakeIsle, east }, 1.6f, CausewayHeight, 1f);
+            // 문에서 봉화섬까지 물 위로 이어진 돌길. 봉화로 가는 길은 이것 하나다
+            Vector2 south = V(LakeIsle.x, -2.9f);
+            plan.Cut(new[] { south + V(0f, 0.6f), LakeIsle }, 1.5f, Ground, 0.8f);
             plan.Disc(LakeIsle, 2.3f, Ground, 1.2f);
 
             plan.Waterways.Add((RiverSpill, 2.7f));
@@ -434,16 +438,19 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(south.x, south.y, 1.8f));
             plan.Flats.Add(new Vector3(AnvilButton.x, AnvilButton.y, 3f));
             plan.Flats.Add(new Vector3(AnvilBrazier.x, AnvilBrazier.y, 2f));
-            plan.AddPassage(LakeIsle + (east - LakeIsle).normalized * 1.6f, east, 1f);
             plan.Flats.Add(new Vector3(LakeIsle.x, LakeIsle.y, 3f));
             // 절벽에서 동쪽 끝으로 내려가는 비탈. 해안에 바짝 붙어 있어서 통로로 뚫어 둔다
             plan.AddPassage(V(47.5f, 7.4f), V(46.1f, 12.8f), 0.9f);
             plan.Flats.Add(new Vector3(JarSpot.x, JarSpot.y, 1.6f));
+            plan.Flats.Add(new Vector3(DamSpot.x, DamSpot.y, 1.8f));
+            // 절벽 서쪽 끝에서 마당으로 넘어지는 돌기둥 자리
+            plan.AddPassage(V(38.6f, 10.6f), V(30.6f, 10.6f), 1f);
+            plan.Flats.Add(new Vector3(39.4f, 10.6f, 2f));
+            plan.Flats.Add(new Vector3(31f, 11f, 1.8f));
 
             // 모루가 버튼을 눌러야 열리는 문 뒤의 돌길과, 물을 부어야 들어가는 바람개비 마당
-            plan.Lock("Causeway", V(32f, -1f), p => Mathf.Abs(p.x - CausewayGate.x) < 1.8f && p.y > CausewayGate.y && p.y < 0.4f);
+            plan.Lock("Causeway", V(32f, -1f), p => (Mathf.Abs(p.x - CausewayGate.x) < 1.8f && p.y > CausewayGate.y && p.y < 0.4f) || Vector2.Distance(p, LakeIsle) < 3.4f);
             plan.Lock("Yard", V(33f, 14f), p => p.x > YardGate.x && p.y > 7.6f);
-            plan.Lock("Isle", V(32f, 3.4f), p => Vector2.Distance(p, LakeIsle) < 3.4f);
             plan.Lock("Cliff", V(44f, 12f), p => (p.x > 45.4f && p.y > 1.8f) || Vector2.Distance(p, V(41f, 15f)) < 6f || Vector2.Distance(p, V(41f, 11.6f)) < 4f, "Yard");
 
             plan.AddTrail(0.9f, V(8f, -16f), V(7f, -6f), V(7f, 10f), V(13f, 14f), V(20f, 14.8f), V(24f, 15f), V(24.8f, 19f), V(24f, 23f), V(20.4f, 26f));
@@ -458,7 +465,7 @@ namespace PAP.EditorTools
             plan.AddRoom("Mill", -11f, -7f, 13f, 9f, Ground, 50f);
             plan.AddRoom("Wind", 32f, 11.6f, 13.5f, 9.6f, 3.4f, 50f);
             plan.AddRoom("Lake", 33f, 1f, 14.5f, 9.5f, Ground, 52f);
-            plan.AddRoom("Dam", 43f, 8f, 13.5f, 10f, 3.6f, 54f);
+            plan.AddRoom("Dam", 43.4f, 6.4f, 13.5f, 10f, 3.6f, 54f);
             // 다리를 건너자마자 항아리로 가는 길, 바람개비, 항아리가 한 화면에 들어온다
             plan.AddRoom("PlainsCape", 20.4f, 15.4f, 18.4f, 14f, Ground, 54f);
             plan.AddRoom("Forest", -31f, 2f, 14f, 10f, 3.4f, 48f);
@@ -469,13 +476,16 @@ namespace PAP.EditorTools
         // ---------------------------------------------------------------- 얼음
 
         /// <summary>거대 거북이 얼어 있는 자리</summary>
-        public static readonly Vector2 GiantSpot = V(-8.8f, 21f);
+        public static readonly Vector2 TabletSpot = V(-8.6f, 20.2f);
         public static readonly Vector2 IceBeacon = V(-25f, -8f);
         // 항아리가 떨어지는 북동쪽 곶 바로 앞에서 섬을 가르고, 호수를 감싸며 남서쪽 바다까지 이어진 틈
         private static readonly Vector2[] Crevasse =
         {
             V(6f, 38f), V(10.4f, 27f), V(14f, 19.6f), V(17f, 12f), V(17.6f, 4f), V(16f, -5f), V(10f, -12.5f), V(0f, -14.5f), V(-12f, -15f), V(-24f, -17.4f), V(-40f, -24f)
         };
+
+        private static readonly Vector2[] IcicleGap = { V(-20.6f, 26f), V(-18.4f, 18f), V(-17f, 9f), V(-17f, 1f), V(-16.8f, -6f), V(-17.6f, -12f), V(-18f, -17.4f) };
+        private static readonly Vector2 IcicleEast = V(-14.6f, 1.1f), IcicleWest = V(-19.4f, 1.1f);
 
         /// <summary>꼭짓점을 이은 땅 안쪽인지. 줄기나 틈으로 둘러싸인 구역에 쓴다.</summary>
         private static bool IsInside(Vector2 p, Vector2[] corners)
@@ -512,7 +522,7 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(4f, 0f, 11f));
             plan.Disc(V(-9f, 21f), 6.4f, 4.6f);
             plan.Disc(V(-12.4f, 25.6f), 2.4f, 6.4f);
-            plan.Flats.Add(new Vector3(GiantSpot.x, GiantSpot.y, 3.6f));
+            plan.Flats.Add(new Vector3(TabletSpot.x, TabletSpot.y, 3.6f));
             plan.Flats.Add(new Vector3(-6.4f, 9f, 4f));
             plan.AddRamp(V(-6.4f, 10f), Ground, V(-7.6f, 15.6f), 4.6f, 1.7f);
             plan.Disc(V(34f, 19.6f), 6.6f, 4.4f);
@@ -532,9 +542,19 @@ namespace PAP.EditorTools
             plan.AddPassage(V(15.8f, 24.4f), V(9.8f, 21.4f), 1f);
             plan.Flats.Add(new Vector3(16.6f, 24.8f, 2.4f));
             plan.Flats.Add(new Vector3(9f, 21f, 2.4f));
+            // 호숫가와 서쪽 절벽을 가르는 틈. 위에 매달린 큰 고드름을 떨어뜨려 메운다
+            plan.Cut(IcicleGap, 1.15f, -1.6f, 0.6f);
+            plan.AddPassage(IcicleEast, IcicleWest, 1f);
+            plan.Flats.Add(new Vector3(IcicleEast.x + 1f, IcicleEast.y, 2.6f));
+            plan.Flats.Add(new Vector3(IcicleWest.x - 1f, IcicleWest.y, 2.6f));
+            // 호숫가에서 해변 쪽으로 넘어지는 돌기둥 자리
+            plan.AddPassage(V(-6.5f, -12f), V(-6.5f, -17.9f), 1f);
+            plan.Flats.Add(new Vector3(-6.5f, -11.2f, 2.2f));
+            plan.Flats.Add(new Vector3(-6.5f, -18.7f, 2.2f));
             Vector2[] lakeSide = Crevasse.Concat(new[] { V(-60f, -24f), V(-60f, 50f), V(6f, 50f) }).ToArray();
             plan.Lock("Lake", V(-10f, 4f), p => IsInside(p, lakeSide));
-            plan.Lock("Glacier", V(-9f, 21f), p => Vector2.Distance(p, V(-9f, 21f)) < 6.9f, "Lake");
+            Vector2[] westSide = IcicleGap.Concat(new[] { V(-60f, -24f), V(-60f, 50f) }).ToArray();
+            plan.Lock("West", V(-25f, 0f), p => IsInside(p, lakeSide) && IsInside(p, westSide), "Lake");
 
             // 바깥쪽: 해변에서 동쪽을 돌아 사막이 보이는 곶까지
             plan.AddTrail(0.9f, V(6f, -19f), V(16f, -14f), V(24f, -7f), V(25f, 3f), V(21.6f, 12f), V(19f, 21f), V(20f, 32f));
@@ -548,7 +568,7 @@ namespace PAP.EditorTools
             plan.AddRoom("FrozenShore", 5f, -24.4f, 16.5f, 12f, Ground, 52f);
             plan.AddRoom("FrozenLake", 4f, 0f, 14.5f, 9.5f, Ground, 54f);
             plan.AddRoom("LakeWest", -15.6f, 0.6f, 13.5f, 9.5f, Ground, 54f);
-            plan.AddRoom("GlacierGate", -7f, 16.5f, 12.5f, 9f, 3.5f, 48f);
+            plan.AddRoom("TabletHill", -7.4f, 18.2f, 12.5f, 9f, 3.5f, 48f);
             plan.AddRoom("DesertCape", 18f, 28f, 13.5f, 10f, Ground, 52f);
             plan.AddRoom("Shipwreck", 34f, 17f, 12f, 9.5f, 4.6f, 42f);
             plan.AddRoom("IceTeeth", 27f, -8f, 13.5f, 10f, Ground, 48f);
@@ -565,6 +585,9 @@ namespace PAP.EditorTools
         /// <summary>화구에서 동쪽 땅을 감아 호수로 드는 용암 줄기. 세 번째 점부터는 땅을 파고 흐른다</summary>
         public static readonly Vector2[] LavaStream = { V(20.6f, 18.4f), V(24.5f, 14.7f), V(27.6f, 11f), V(30f, 4f), V(29f, -2.5f), V(24.6f, -7.6f), V(17.5f, -8.6f), V(10.6f, -6.4f) };
 
+        /// <summary>안쪽 섬으로 가는 둑길 앞의 문과, 그 문을 여는 버튼, 밧줄이 묶인 화로, 용암이 고인 돌못</summary>
+        public static readonly Vector2 LessonGate = V(13.4f, -1f), LessonButton = V(18f, 2.2f), LessonBrazier = V(14.6f, 2.4f), LessonSource = V(14.4f, 7.4f);
+
         // 용암 호수를 두른 고리. 호수 안쪽 섬에서 바람을 타야 북쪽 분화구 절벽에 오르고, 거기서만 강으로 던질 수 있다
         private static IslandPlan Volcano()
         {
@@ -580,7 +603,7 @@ namespace PAP.EditorTools
                 Colors = new Palette
                 {
                     SandDry = Hex("55504F"), SandWet = Hex("322F33"), Rock = Hex("2C2931"), RockLight = Hex("5F565A"),
-                    GroundA = Hex("474045"), GroundB = Hex("5A5052"), GroundC = Hex("75665F"), Path = Hex("83736A"), HasEmberCracks = true, GrassDark = Hex("40362F"), GrassLight = Hex("7D6248")
+                    GroundA = Hex("474045"), GroundB = Hex("5A5052"), GroundC = Hex("75665F"), Path = Hex("80726E"), HasEmberCracks = true, GrassDark = Hex("40362F"), GrassLight = Hex("7D6248")
                 }
             };
             ThrowSpot(plan, VolcanoIce, Vector2.left);
@@ -616,9 +639,17 @@ namespace PAP.EditorTools
             plan.AddPassage(V(29.2f, -7.2f), V(24.4f, -2.9f), 1f);
             plan.Flats.Add(new Vector3(30f, -7.9f, 2.4f));
             plan.Flats.Add(new Vector3(23.6f, -2.2f, 2.2f));
+            // 안쪽 섬에서 서쪽 기슭으로 넘어지는 돌기둥 자리
+            plan.AddPassage(V(-4.4f, -1f), V(-14.2f, -1f), 1f);
+            plan.Flats.Add(new Vector3(-14.8f, -1f, 2.2f));
             Vector2[] lakeShore = LavaStream.Concat(new[] { V(-2f, -7f), V(-7f, 0f), V(-2f, 7f), V(9.6f, 8f), V(12.6f, 11.6f), V(15.8f, 14.8f) }).ToArray();
             plan.Lock("Shore", V(19f, 0f), p => IsInside(p, lakeShore));
-            plan.Lock("Crater", 2f, 19f, 6.2f, 15f, "Shore");
+            // 밧줄에 매단 돌이 버튼을 눌러야 열리는 문 너머의 안쪽 섬
+            plan.Lock("Core", V(4f, 0f), p => p.x < LessonGate.x && IsInside(p, lakeShore), "Shore");
+            plan.Lock("Crater", 2f, 19f, 6.2f, 15f, "Core");
+            // 문 옆 호숫가의 좁은 턱으로 돌아 들어가지 못한다
+            foreach (Vector2 p in new[] { V(12.2f, -3.2f), V(12.2f, 1.2f) }) plan.Closed.Add(new Vector3(p.x, p.y, 1.1f));
+            foreach (Vector2 p in new[] { LessonButton, LessonBrazier, LessonSource }) plan.Flats.Add(new Vector3(p.x, p.y, 3f));
 
             plan.AddTrail(0.9f, V(-35f, 9f), V(-25f, 4f), V(-18f, -4f), V(-15f, -13f), V(-2f, -17f), V(13f, -13.4f), V(20f, -12.6f), V(30f, -10.4f), V(37f, -10f));
             plan.AddTrail(0.8f, V(34f, -10f), V(29.6f, -7.6f), V(24f, -2.5f), V(17f, -1.2f), V(13f, -1f), V(3f, -1f));
@@ -631,6 +662,8 @@ namespace PAP.EditorTools
             plan.AddRoom("AshShore", -36f, 9f, 14f, 9.4f, Ground, 50f);
             plan.AddRoom("WestRim", -28f, -10f, 13f, 9f, Ground, 52f);
             plan.AddRoom("SouthRim", 0f, -21f, 15f, 8.5f, Ground, 48f);
+            // 용암 물길, 매단 돌, 버튼, 문이 한 화면에 들어온다
+            plan.AddRoom("Forge", 17f, 1.6f, 9f, 7f, Ground, 52f);
             plan.AddRoom("EastRim", 22f, -6f, 13f, 10f, Ground, 50f);
             plan.AddRoom("IceShore", 35f, -10f, 13.5f, 10f, Ground, 52f);
             return plan;

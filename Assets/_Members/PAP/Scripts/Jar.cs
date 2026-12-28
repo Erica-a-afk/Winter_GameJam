@@ -37,8 +37,9 @@ namespace PAP
             if (target != null && target.Accepts(content))
             {
                 steam.Play();
+                JarContent poured = content;
                 Fill(JarContent.Empty);
-                target.Pour();
+                target.Pour(poured);
                 ReturnToThrower();
                 return true;
             }

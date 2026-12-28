@@ -57,12 +57,24 @@ namespace PAP.EditorTools
 
         // ---------------------------------------------------------------- 섬 프리팹
 
+        private static Material GroundMaterial(string island)
+        {
+            (Surface ground, Surface path) = island switch
+            {
+                "Desert" => (Surface.Sand, Surface.Dirt),
+                "Ice" => (Surface.Snow, Surface.Stone),
+                "Volcano" => (Surface.Ash, Surface.Dirt),
+                _ => (Surface.Grass, Surface.Dirt)
+            };
+            return BuildKit.Ground("Ground_" + island, ground, path);
+        }
+
         private static GameObject CreateIsland(IslandPlan plan)
         {
             var root = new GameObject(plan.Name);
             var island = root.AddComponent<Island>();
 
-            GameObject terrain = BuildKit.Part(root.transform, "Terrain", BuildKit.SaveMesh(plan.Name + "_Terrain", plan.BuildTerrain()), BuildKit.Toon);
+            GameObject terrain = BuildKit.Part(root.transform, "Terrain", BuildKit.SaveMesh(plan.Name + "_Terrain", plan.BuildTerrain()), GroundMaterial(plan.Name.Replace("Island_", "")));
             var terrainCollider = terrain.AddComponent<MeshCollider>();
             GameObject hover = BuildKit.Part(root.transform, "HoverRing", BuildKit.SaveMesh(plan.Name + "_Ring", plan.BuildHoverRing()), BuildKit.Ring);
             BuildKit.NoShadow(hover);
@@ -261,7 +273,7 @@ namespace PAP.EditorTools
             return jar.GetComponent<Jar>();
         }
 
-        // 봉화를 켜는 차례: 강, 평지, 사막, 얼음
+        // 봉화의 차례: 강, 평지, 사막, 얼음. 석판 그림 속 불꽃의 차례와 같다
         private static void ConnectEnding(List<Island> islands, IslandCamera islandCamera)
         {
             Transform ice = islands[3].transform;
@@ -275,7 +287,7 @@ namespace PAP.EditorTools
             BuildKit.SetFields(scene, ("shot", shot));
 
             var story = new GameObject("BeaconStory").AddComponent<BeaconStory>();
-            BuildKit.SetFields(story, ("glacier", ice.GetComponentInChildren<GlacierWall>()), ("glacierScene", FindScene(ice, "GlacierScene")), ("giant", ice.GetComponentInChildren<FrozenGiant>()), ("giantScene", FindScene(ice, "GiantScene")),
+            BuildKit.SetFields(story, ("tablet", ice.GetComponentInChildren<FrozenTablet>()), ("tabletScene", FindScene(ice, "TabletScene")),
                 ("worldTurtle", worldTurtle), ("endingScene", scene), ("islandCamera", islandCamera));
             BuildKit.SetArray(story, "beacons", lit.Select(island => (Object)island.GetComponentInChildren<Beacon>()).ToList());
             BuildKit.SetArray(story, "beaconScenes", lit.Select(island => (Object)FindScene(island.transform, "BeaconScene")).ToList());
@@ -356,31 +368,37 @@ namespace PAP.EditorTools
             return islandCamera;
         }
 
-        // 던진 항아리가 화면 밖에 있을 때 가장자리에 뜨는 아이콘
+        // 던진 항아리가 화면 밖에 있을 때 가장자리에 뜨는 흰 그림과 화살촉
         private static void CreateJarIcon(IslandCamera islandCamera, Jar jar)
         {
-            const float size = 84f;
             var holder = new GameObject("JarIconCanvas", typeof(Canvas), typeof(CanvasScaler));
             holder.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = holder.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            var icon = new GameObject("JarIcon", typeof(Image)).GetComponent<Image>();
-            icon.transform.SetParent(holder.transform, false);
-            icon.rectTransform.sizeDelta = Vector2.one * size;
-            icon.sprite = TextureFactory.JarIcon(BuildKit.Root + "/Textures/JarIcon.png");
-            icon.raycastTarget = false;
-            icon.enabled = false;
-            BuildKit.SetFields(holder.AddComponent<JarIcon>(), ("islandCamera", islandCamera), ("jar", jar), ("canvas", (RectTransform)holder.transform), ("icon", icon));
+            Image icon = Mark(holder.transform, "JarIcon", 78f, TextureFactory.JarMark(BuildKit.Root + "/Textures/JarMark.png"));
+            Image arrow = Mark(icon.transform, "Arrow", 46f, TextureFactory.ArrowMark(BuildKit.Root + "/Textures/ArrowMark.png"));
+            BuildKit.SetFields(holder.AddComponent<JarIcon>(), ("islandCamera", islandCamera), ("jar", jar), ("canvas", (RectTransform)holder.transform), ("icon", icon), ("arrow", arrow));
+
+            Image Mark(Transform parent, string name, float size, Sprite sprite)
+            {
+                var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+                image.transform.SetParent(parent, false);
+                image.rectTransform.sizeDelta = Vector2.one * size;
+                image.sprite = sprite;
+                image.raycastTarget = false;
+                image.enabled = false;
+                return image;
+            }
         }
 
         private static void CreateLighting()
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.87f, 0.68f);
-            sun.intensity = 1.55f;
+            sun.color = new Color(1f, 0.92f, 0.80f);
+            sun.intensity = 1.8f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 1f;
             sun.transform.rotation = Quaternion.Euler(38f, -52f, 0f);
@@ -408,11 +426,11 @@ namespace PAP.EditorTools
             bloom.scatter.Override(0.65f);
             var grade = profile.Add<ColorAdjustments>();
             grade.postExposure.Override(0.45f);
-            grade.contrast.Override(6f);
-            grade.saturation.Override(-4f);
+            grade.contrast.Override(8f);
+            grade.saturation.Override(-10f);
             var split = profile.Add<SplitToning>();
-            split.shadows.Override(new Color(0.42f, 0.50f, 0.60f));
-            split.highlights.Override(new Color(0.60f, 0.54f, 0.44f));
+            split.shadows.Override(new Color(0.46f, 0.50f, 0.55f));
+            split.highlights.Override(new Color(0.54f, 0.51f, 0.47f));
             var vignette = profile.Add<Vignette>();
             vignette.intensity.Override(0.24f);
             vignette.smoothness.Override(0.5f);

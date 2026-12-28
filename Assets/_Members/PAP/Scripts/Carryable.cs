@@ -42,6 +42,9 @@ namespace PAP
         private const float DriftTime = 3.6f;
         private const float DriftHeight = -0.05f;
 
+        private const float OutlineTime = 0.14f;
+        private static readonly int GrowId = Shader.PropertyToID("_Grow");
+
         [SerializeField] private Rigidbody body;
         [SerializeField] private SphereCollider sphere;
         [SerializeField] private Transform model;
@@ -49,7 +52,13 @@ namespace PAP
         [SerializeField] private ParticleSystem embers;
         [Tooltip("물건 중심에서 바닥까지의 거리. 모델에서 재서 넣는다")]
         [SerializeField, HideInInspector] private float restHeight;
+        [Tooltip("집을 수 있을 만큼 가까울 때 두르는 흰 선")]
+        [SerializeField] private Renderer outline;
 
+        private MaterialPropertyBlock outlineBlock;
+        private Tween outlineTween;
+        private float outlineGrow;
+        private bool isHighlighted;
         private Island thrownIsland;
         private Transform holder;
         private bool isBusy;
@@ -66,6 +75,24 @@ namespace PAP
         public bool CanPickUp => holder == null && !isBusy;
         /// <summary>바람을 탈 만큼 가벼운지. 들고 있는 거북이도 함께 뜰 수 있다.</summary>
         public virtual bool IsLight => true;
+
+        /// <summary>집을 수 있다는 표시로 흰 선을 두르거나 거둔다.</summary>
+        public void SetHighlighted(bool highlighted)
+        {
+            if (isHighlighted == highlighted) return;
+            isHighlighted = highlighted;
+            outlineTween?.Kill();
+            outlineTween = DOVirtual.Float(outlineGrow, highlighted ? 1f : 0f, OutlineTime, GrowOutline).SetEase(Ease.OutQuad).SetLink(gameObject);
+        }
+
+        private void GrowOutline(float grow)
+        {
+            outlineBlock ??= new MaterialPropertyBlock();
+            outlineGrow = grow;
+            outlineBlock.SetFloat(GrowId, grow);
+            outline.SetPropertyBlock(outlineBlock);
+            outline.enabled = grow > 0f;
+        }
 
         public void PickUp(Transform holdPoint, Island currentIsland)
         {

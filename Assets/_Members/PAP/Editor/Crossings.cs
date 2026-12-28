@@ -4,7 +4,7 @@ using static PAP.EditorTools.LowPolyMesh;
 
 namespace PAP.EditorTools
 {
-    /// <summary>던진 항아리로 끊어진 길을 잇는 것들. 쓰러지는 죽은 나무와, 건너편 바람개비가 내리는 도개교.</summary>
+    /// <summary>던진 항아리로 끊어진 길을 잇는 것들. 쓰러지는 죽은 나무와 금 간 돌기둥, 바람개비가 도는 동안 내려오는 도개교.</summary>
     public static class Crossings
     {
         private static readonly Color DeadBark = Hex("6E5846"), DeadLight = Hex("A08B73"), FreshWood = Hex("D3A265");
@@ -26,22 +26,31 @@ namespace PAP.EditorTools
 
             GameObject trunk = BuildKit.Model(holder, "Trunk", site.MeshName("DeadTrunk"), Vector3.zero, 0f, m =>
             {
-                const int parts = 9;
-                for (int i = 0; i < parts; i++)
+                // 쓰러질 쪽(+z)이 도끼로 찍은 듯 쐐기꼴로 깊게 패어 속살이 보인다
+                float Notch(float y) => Mathf.Lerp(-0.14f, foot + 0.1f, y < 1.12f ? (1.12f - y) / 0.22f : (y - 1.12f) / 0.62f);
+                List<Vector3[]> Trunk(float size, float lift)
                 {
-                    float a = length * i / parts, b = length * (i + 1) / parts;
-                    m.Tube(new Vector3(Mathf.Sin(a * 0.9f) * 0.07f, a, 0f), new Vector3(Mathf.Sin(b * 0.9f) * 0.07f, b + 0.03f, 0f), Girth(a), Girth(b), 9, Shade(DeadBark, 0.85f + i % 3 * 0.1f), Color.Lerp(DeadBark, DeadLight, i / (float)parts), i * 0.06f);
+                    const int rows = 46, sides = 26;
+                    var rings = new List<Vector3[]>();
+                    for (int r = 0; r <= rows; r++)
+                    {
+                        float y = length * Mathf.Pow(r / (float)rows, 1.25f);
+                        var ring = new Vector3[sides];
+                        for (int i = 0; i < sides; i++)
+                        {
+                            float a = i * Mathf.PI * 2f / sides, ridge = 0.93f + 0.07f * Mathf.Sin(a * 6f + Mathf.Sin(y * 0.9f) * 1.4f) - 0.05f * Mathf.PerlinNoise(a * 2f + 9f, y * 2.1f);
+                            float z = Mathf.Sin(a) * Girth(y) * ridge * size;
+                            ring[i] = new Vector3(Mathf.Cos(a) * Girth(y) * ridge * size + Mathf.Sin(y * 0.9f) * 0.07f, y, Mathf.Min(z, Notch(y) + lift));
+                        }
+
+                        rings.Add(ring);
+                    }
+
+                    return rings;
                 }
 
-                // 쓰러질 쪽이 도끼로 찍은 듯 깊게 패어 속살이 보인다
-                m.Slab(new Vector3(0f, 1.1f, 0.4f), new Vector3(1.02f, 0.4f, 0.5f), 0f, FreshWood, 3, 0.12f, 0.08f, Quaternion.Euler(-24f, 0f, 0f));
-                m.Slab(new Vector3(0f, 1.32f, 0.44f), new Vector3(0.94f, 0.2f, 0.42f), 0f, Shade(FreshWood, 0.72f), 4, 0.08f, 0.06f, Quaternion.Euler(20f, 0f, 0f));
-                for (int side = 0; side < 4; side++)
-                {
-                    Quaternion turn = Quaternion.Euler(0f, side * 90f + 45f, 0f);
-                    Fracture.Hairline(m, new Vector3(0f, 1.15f, 0f) + turn * new Vector3(0f, 0f, -0.63f), turn, Mathf.PI * 0.5f + (side - 1.5f) * 0.2f, 1.7f, 0.04f, Shade(DeadBark, 0.3f), 11 + side);
-                }
-
+                m.Loft(Trunk(1f, 0f), DeadBark);
+                m.Loft(Trunk(0.95f, 0.02f), FreshWood);
                 // 잎 없는 가지. 누웠을 때 길을 가리지 않게 양옆으로만 뻗는다
                 for (int i = 0; i < 9; i++)
                 {
@@ -80,8 +89,56 @@ namespace PAP.EditorTools
             BuildKit.SetFields(holder.gameObject.AddComponent<FallingPillar>(), ("pillar", trunk.transform), ("fallen", fallen), ("standing", standing), ("ramp", deck), ("gapBlocker", gap), ("zone", zone), ("dust", site.Dust(holder, new Vector3(0f, sunk + 0.2f, half * 1.7f), 3f)));
         }
 
-        /// <summary>B 쪽에 세워져 있다가 wheel의 바람개비를 맞히면 A 쪽으로 내려오는 도개교.</summary>
-        public static void Drawbridge(IslandSite site, IslandPlan.Passage passage, Vector2 wheel, WalkZone zone, Color stone)
+        /// <summary>
+        /// 밑동에 금이 간 채 passage의 A 쪽 끝에 선 돌기둥. A 쪽에서 맞히면 B 쪽으로 넘어져, 퍼즐을 다시 풀지 않고 오가는 지름길이 된다.
+        /// 양쪽 높이가 다르면 비탈이 되고, 같으면 사이의 틈을 건너는 다리가 된다.
+        /// </summary>
+        public static void FallingStone(IslandSite site, IslandPlan.Passage passage, float edge, float length, WalkZone zone, Color stone, int seed)
+        {
+            const float width = 2.1f, thick = 0.5f, levelGap = 0.4f;
+            Vector2 way = (passage.B - passage.A).normalized, foot = passage.A + way * edge;
+            float high = site.Plan.Height(passage.A), low = site.Plan.Height(passage.B), drop = high - low;
+            bool isLevel = Mathf.Abs(drop) < levelGap;
+            // 평평한 다리는 양쪽 기슭 중 높은 쪽에 맞춰 턱이 생기지 않게 한다
+            if (isLevel) (high, drop) = (Mathf.Max(high, low), 0f);
+            float run = Mathf.Sqrt(length * length - drop * drop), tilt = Mathf.Asin(drop / length) * Mathf.Rad2Deg;
+            Transform holder = BuildKit.Child(site.Root, "CrackedPillar", new Vector3(foot.x, high, foot.y));
+            holder.localRotation = Quaternion.Euler(0f, Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg, 0f);
+            GameObject pillar = BuildKit.Model(holder, "Pillar", site.MeshName("CrackedPillar"), Vector3.zero, 0f, m =>
+            {
+                // 넘어질 쪽(+z)에 두께를 두어야 넘어진 뒤의 윗면이 도는 축과 같은 높이가 되고, 거북이가 그 위를 걷는다.
+                // 금은 그려 넣지 않고 밑동을 맞아 실제로 갈라진 조각들로 만든다. 속심은 틈 너머가 비쳐 보이지 않게 막는다
+                m.Slab(new Vector3(0f, length * 0.5f, thick * 0.5f), new Vector3(width * 0.94f, length * 0.985f, thick * 0.72f), 0f, Shade(stone, 0.26f), 2, 0.02f, 0f);
+                var fracture = new Fracture(width, length, thick, new Vector2(0.15f, 0.95f), seed);
+                for (int i = 0; i < fracture.Shards.Count; i++)
+                {
+                    var shard = new LowPolyMesh();
+                    fracture.Build(shard, i, Shade(stone, 0.96f), false);
+                    m.Append(shard, new Vector3(fracture.Shards[i].Center.x, fracture.Shards[i].Center.y, thick * 0.5f), Quaternion.identity);
+                }
+            });
+            BoxCollider standing = site.Block(holder.gameObject, new Vector3(0f, 2f, thick * 0.5f), new Vector3(width, 4f, 0.7f), 0f, true);
+            Transform fallen = BuildKit.Child(holder, "Fallen", Vector3.zero);
+            fallen.localRotation = Quaternion.Euler(90f + tilt, 0f, 0f);
+
+            Transform slope = BuildKit.Child(holder, "Slope", new Vector3(0f, -drop * 0.5f + 0.02f, run * 0.5f));
+            slope.localRotation = Quaternion.Euler(tilt, 0f, 0f);
+            var ramp = slope.gameObject.AddComponent<BoxCollider>();
+            ramp.center = Vector3.down * 0.1f;
+            ramp.size = new Vector3(width, 0.2f, length + 0.5f);
+            ramp.enabled = false;
+            // 벼랑이면 기둥 앞만, 틈이면 양쪽 기슭에서 모두 못 들어가게 막는다
+            BoxCollider gap = isLevel
+                ? site.TurtleBlock(holder, new Vector3(0f, 2.4f, run * 0.5f + 0.1f), new Vector3(3f, 6f, run - 0.6f))
+                : site.TurtleBlock(holder, new Vector3(0f, 2.4f, 0.7f), new Vector3(3f, 5f, 0.8f));
+            BuildKit.SetFields(holder.gameObject.AddComponent<FallingPillar>(), ("pillar", pillar.transform), ("fallen", fallen), ("standing", standing), ("ramp", ramp), ("gapBlocker", gap), ("zone", zone), ("dust", site.Dust(holder, new Vector3(0f, 0.3f - drop, run), 3f)));
+        }
+
+        /// <summary>
+        /// B 쪽에 세워져 있다가 wheel의 바람개비가 도는 동안만 A 쪽으로 내려오는 도개교.
+        /// 건너편 latch의 발판을 밟으면 걸쇠가 걸려 내려온 채로 남는다.
+        /// </summary>
+        public static void Drawbridge(IslandSite site, IslandPlan.Passage passage, Vector2 wheel, Vector2 latch, WalkZone zone, Color stone)
         {
             const float width = 1.9f, postHeight = 3.3f, raised = -76f, surface = 0.1f;
             Vector2 middle = (passage.A + passage.B) * 0.5f, way = passage.B - passage.A;
@@ -144,8 +201,14 @@ namespace PAP.EditorTools
             Vector3 post = holder.localPosition + holder.localRotation * new Vector3(hinge + 0.25f, 0.1f, width * 0.5f + 0.7f), foot = stand.localPosition + Vector3.up * 0.1f;
             BuildKit.Model(site.Root, "BridgeShaft", site.MeshName("BridgeShaft"), Vector3.zero, 0f, m => m.Tube(foot + (post - foot).normalized * 0.4f, post, 0.12f, 0.12f, 8, Structures.Gold, Structures.Gold));
 
+            Transform hold = BuildKit.Child(site.Root, "BridgeLatch", site.Plan.OnGround(latch, 0.02f));
+            Transform plate = JarDevices.Plate(site, hold);
+            HangingWeights.Groove(site, hold.localPosition, post, stone);
+            BoxCollider onLatch = site.Trigger(hold, "Sensor", Vector3.up * 0.6f, new Vector3(1.9f, 1.3f, 1.9f));
+            BoxCollider onBridge = site.Trigger(holder, "OnBridge", Vector3.up * 0.7f, new Vector3(half * 2f - 0.3f, 1.8f, width + 0.6f));
+
             var bridge = stand.gameObject.AddComponent<WindBridge>();
-            BuildKit.SetFields(bridge, ("blades", blades), ("drum", drum.transform), ("bridge", leaf.transform), ("deck", deck), ("gapBlocker", gap), ("zone", zone), ("dust", site.Dust(holder, new Vector3(-hinge, 0.2f, 0f), 2f)));
+            BuildKit.SetFields(bridge, ("latch", onLatch), ("latchPlate", plate), ("onBridge", onBridge),("blades", blades), ("drum", drum.transform), ("bridge", leaf.transform), ("deck", deck), ("gapBlocker", gap), ("zone", zone), ("dust", site.Dust(holder, new Vector3(-hinge, 0.2f, 0f), 2f)));
             BuildKit.SetArray(bridge, "ropes", ropes);
             BuildKit.SetArray(bridge, "ropeEnds", ends);
         }

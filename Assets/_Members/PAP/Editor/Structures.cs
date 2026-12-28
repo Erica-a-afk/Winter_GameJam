@@ -341,29 +341,6 @@ namespace PAP.EditorTools
                 for (int i = 0; i < 4; i++) m.Slab(new Vector3(0f, -0.6f - i * drop * 0.25f, s * length * 0.34f), new Vector3(2.6f + i * 0.15f, drop * 0.26f, 1.1f + i * 0.12f), 0f, Shade(StoneDark, 1.1f - i * 0.05f), 60 + i, 0.08f, 0.05f);
         }
 
-        /// <summary>빙하에 갇혀 있던 거대한 거북.</summary>
-        public static void GiantTurtle(LowPolyMesh m)
-        {
-            Color c = Hex("8E9A86"), d = Hex("66705F");
-            m.Blob(new Vector3(0f, 1.7f, 0.2f), new Vector3(2f, 1.35f, 2.3f), d, c, 2, 0.02f, 4);
-            for (int i = 0; i < 7; i++)
-            {
-                float a = i * 1.047f, r = i == 6 ? 0f : 1f;
-                Vector3 unit = new Vector3(Mathf.Cos(a) * 0.62f * r, 0.78f + (1f - r) * 0.22f, Mathf.Sin(a) * 0.62f * r);
-                Vector3 at = new Vector3(0f, 1.7f, 0.2f) + Vector3.Scale(unit, new Vector3(2f, 1.35f, 2.3f));
-                m.Tube(at - unit * 0.1f, at + unit * 0.16f, 0.72f, 0.52f, 6, Shade(d, 1.05f), Shade(c, 1.12f));
-            }
-
-            m.Tube(new Vector3(0f, 1.5f, -1.8f), new Vector3(0f, 3f, -2.9f), 0.62f, 0.5f, 10, d, c);
-            m.Blob(new Vector3(0f, 3.35f, -3.15f), new Vector3(0.72f, 0.66f, 0.85f), d, c, 3, 0.03f, 3);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                m.Blob(new Vector3(s * 0.55f, 3.5f, -3.55f), Vector3.one * 0.15f, Glow(Hex("5FC9C4"), 0.5f), Glow(Hex("A9F0E6"), 0.7f), 4, 0f, 2);
-                m.Tube(new Vector3(s * 1.4f, 1.2f, -1.3f), new Vector3(s * 2f, 0.7f, -1.9f), 0.5f, 0.6f, 9, d, c);
-                m.Tube(new Vector3(s * 1.4f, 1.2f, 1.7f), new Vector3(s * 1.9f, 0.7f, 2.1f), 0.45f, 0.55f, 9, d, c);
-            }
-        }
-
         // ---------------------------------------------------------------- 강
 
         public static void WheelHouse(LowPolyMesh m)

@@ -6,7 +6,7 @@ namespace PAP
     public interface IPourTarget
     {
         bool Accepts(JarContent content);
-        void Pour();
+        void Pour(JarContent content);
     }
 
     /// <summary>불이 붙어 있으면 빈 항아리로 용암을 다시 떠 올 수 있는 것.</summary>

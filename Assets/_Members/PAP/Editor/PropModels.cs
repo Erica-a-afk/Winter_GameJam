@@ -23,7 +23,7 @@ namespace PAP.EditorTools
         public static readonly Color Slate = Hex("666873");
         private static readonly Color Sandstone = Hex("B07E55");
         private static readonly Color Basalt = Hex("4E475A");
-        private static readonly Color Snow = Hex("F2F7FC");
+        private static readonly Color Snow = Hex("DDE7EF");
 
         public static Dictionary<string, Prop> All()
         {
@@ -239,8 +239,30 @@ namespace PAP.EditorTools
 
         private static void SnowDrift(LowPolyMesh m)
         {
-            m.Blob(new Vector3(0f, 0.02f, 0f), new Vector3(0.95f, 0.3f, 0.6f), Hex("C3D5E4"), Snow, 12, 0.08f, 3);
-            m.Blob(new Vector3(0.65f, 0f, 0.25f), new Vector3(0.55f, 0.2f, 0.42f), Hex("C3D5E4"), Snow, 13, 0.08f, 2);
+            Mound(m, Vector3.zero, new Vector3(1.25f, 0.24f, 0.82f), 12, Hex("C8D6E1"));
+            Mound(m, new Vector3(0.75f, 0f, 0.3f), new Vector3(0.8f, 0.15f, 0.6f), 13, Hex("C8D6E1"));
+        }
+
+        // 바람이 쌓은 눈이나 재. 가장자리가 땅으로 스르르 이어진다
+        private static void Mound(LowPolyMesh m, Vector3 center, Vector3 size, int seed, Color color)
+        {
+            const int sides = 26, rows = 7;
+            var rings = new List<Vector3[]>();
+            for (int r = 0; r <= rows; r++)
+            {
+                float t = 1f - r / (float)rows * 0.96f;
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides, reach = t * (1f + 0.13f * Mathf.Sin(a * 2f + seed) + 0.08f * Mathf.Sin(a * 3f + seed * 2.3f));
+                    // 꼭대기가 바람 반대쪽으로 치우친다
+                    ring[i] = center + new Vector3((Mathf.Cos(a) * reach + (1f - t) * 0.22f) * size.x, Mathf.Pow(1f - t * t, 1.7f) * size.y - 0.045f, Mathf.Sin(a) * reach * size.z);
+                }
+
+                rings.Add(ring);
+            }
+
+            m.Loft(rings, color, false);
         }
 
         private static void FrostBush(LowPolyMesh m)
@@ -265,8 +287,7 @@ namespace PAP.EditorTools
 
         private static void AshMound(LowPolyMesh m)
         {
-            m.Blob(Vector3.zero, new Vector3(0.8f, 0.2f, 0.62f), Hex("2C282E"), Hex("4A4347"), 15, 0.16f, 3);
-            for (int i = 0; i < 5; i++) m.Blob(new Vector3(Mathf.Cos(i * 1.7f) * 0.45f, 0.16f, Mathf.Sin(i * 1.7f) * 0.34f), Vector3.one * 0.04f, Glow(Hex("E4531C"), 0.7f), Glow(Hex("FF9A3C"), 0.8f), i, 0f, 1);
+            Mound(m, Vector3.zero, new Vector3(1.05f, 0.2f, 0.8f), 15, Hex("4E474A"));
         }
 
         // 속이 달아오른 작은 분기공

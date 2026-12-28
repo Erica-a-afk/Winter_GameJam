@@ -114,10 +114,10 @@ namespace PAP.EditorTools
         /// <summary>
         /// 한 점을 맞아 금이 간 돌벽. 맞히면 그 금을 따라 무너진다. x축 너비, y축 높이.
         /// </summary>
-        public Rubble CrackedStone(Transform parent, string name, float width, float height, float thickness, Vector2 impact, Color color, int seed)
+        public Rubble CrackedStone(Transform parent, string name, float width, float height, float thickness, Vector2 impact, Color color, int seed, float bite = 0f)
         {
             Transform holder = BuildKit.Child(parent, name, Vector3.zero);
-            var fracture = new Fracture(width, height, thickness, impact, seed);
+            var fracture = new Fracture(width, height, thickness, impact, seed, bite);
             var pieces = new List<UnityEngine.Object>();
             string meshName = MeshName(name);
             for (int i = 0; i < fracture.Shards.Count; i++)

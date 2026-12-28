@@ -18,6 +18,7 @@ namespace PAP
         private const float StopTime = 0.8f;
         private const float GustSpeed = 380f;
         private const float GustTime = 2.6f;
+        private const float BlockedTime = 2.2f;
 
         [SerializeField] private Transform blades;
         [SerializeField] private Updraft wind;
@@ -27,6 +28,8 @@ namespace PAP
         [SerializeField] private WalkZone zone;
         [Tooltip("바람 없이 돌풍만 스칠 때 날리는 잎")]
         [SerializeField] private ParticleSystem gustLeaves;
+        [Tooltip("바람 구멍을 막은 용암. 처음부터 뚫려 있으면 비워 둔다")]
+        [SerializeField] private VentPlug plug;
 
         private float speed;
         private Coroutine spinning;
@@ -62,6 +65,16 @@ namespace PAP
         private IEnumerator Spin()
         {
             SetSpeed(FullSpeed, StartTime);
+            if (plug != null && !plug.IsOpen)
+            {
+                // 구멍이 막혀 있으면 날개만 헛돈다
+                plug.Strain();
+                yield return new WaitForSeconds(BlockedTime);
+                SetSpeed(0f, StopTime);
+                spinning = null;
+                yield break;
+            }
+
             wind.gameObject.SetActive(true);
             zone.SetWindy(true);
             foreach (GameObject lamp in lamps) lamp.SetActive(true);

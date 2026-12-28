@@ -17,31 +17,33 @@ namespace PAP.EditorTools
         public const int TurtleLayer = 2; // 내장 레이어 Ignore Raycast
         public const float AreaFov = 35f;
 
-        public static Material Toon, Actor, Hidden, Foliage, IceMaterial, Water, Lake, Spill, Flood, Lava, LavaLake, Sea, Ring, Ripple;
+        public static Material Solid, Actor, Hidden, Foliage, IceMaterial, IceBlock, Water, Lake, Puddle, Spill, Flood, Lava, HotLava, LavaLake, BowlLava, JarLava, Outline, Sea, Ring, Ripple;
         public static PhysicsMaterial IceSlide;
 
         public static void CreateMaterials()
         {
-            Texture2D brush = TextureFactory.Brush(Root + "/Textures/Brush.png");
             Texture2D waves = TextureFactory.WaveNormal(Root + "/Textures/WaveNormal.png");
             Texture2D foam = TextureFactory.Foam(Root + "/Textures/Foam.png");
 
-            Toon = GetMaterial("Toon", "PAP/Toon");
-            IceMaterial = GetMaterial("Ice", "PAP/Toon");
-            IceMaterial.SetFloat("_Gloss", 0.75f);
-            IceMaterial.SetFloat("_Brush", 0.25f);
-            Toon.SetTexture("_BrushTex", brush);
-            IceMaterial.SetTexture("_BrushTex", brush);
+            Solid = GetSurface("Solid");
+            IceMaterial = GetMaterial("FrozenLake", "PAP/Ice");
+            IceBlock = GetMaterial("IceBlock", "PAP/IceBlock");
             Foliage = GetMaterial("Foliage", "PAP/Foliage");
+            Foliage.SetTexture("_LeafTex", TextureFactory.Sprig(Root + "/Textures/Sprig.png"));
             // 보이는 자리를 스텐실에 남기려고 다른 불투명한 것들보다 나중에 그린다
-            Actor = GetMaterial("Actor", "PAP/Toon");
-            Actor.SetTexture("_BrushTex", brush);
+            Actor = GetSurface("Actor");
             Actor.SetFloat("_StencilMark", 8f);
             Actor.renderQueue = 2400;
             Hidden = GetMaterial("Hidden", "PAP/Hidden");
 
             Sea = GetMaterial("Sea", "PAP/Sea");
             Water = GetMaterial("River", "PAP/Stream");
+            // 땅에 잠깐 고인 물. 얕아서 바닥이 비치고 물결도 포말도 없다
+            Puddle = GetMaterial("Puddle", "PAP/Stream");
+            Puddle.SetFloat("_World", 1f);
+            Puddle.SetFloat("_Height", 0.012f);
+            Puddle.SetFloat("_Foam", 0f);
+            Puddle.SetFloat("_Shore", 0f);
             Lake = GetMaterial("Lake", "PAP/Stream");
             Lake.SetFloat("_World", 1f);
             Lake.SetFloat("_Height", 0.05f);
@@ -60,14 +62,14 @@ namespace PAP.EditorTools
             Flood.SetFloat("_Height", 0.07f);
             Flood.SetFloat("_Foam", 0.08f);
             Flood.SetFloat("_Depth", 1.1f);
-            foreach (Material material in new[] { Sea, Water, Lake, Spill, Flood })
+            foreach (Material material in new[] { Sea, Water, Lake, Puddle, Spill, Flood })
             {
                 material.SetTexture("_WaveNormal", waves);
                 material.SetTexture("_FoamTex", foam);
             }
 
             // 바다와 이어 보이는 푸른 민물
-            foreach (Material material in new[] { Water, Lake, Spill, Flood })
+            foreach (Material material in new[] { Water, Lake, Puddle, Spill, Flood })
             {
                 material.SetColor("_Deep", new Color(0.010f, 0.066f, 0.128f));
                 material.SetColor("_Shallow", new Color(0.040f, 0.205f, 0.285f));
@@ -78,10 +80,39 @@ namespace PAP.EditorTools
             Lava = GetMaterial("Lava", "PAP/Lava");
             Lava.SetFloat("_Speed", 0.55f);
             Lava.SetFloat("_Crust", 0.45f);
+            // 갓 터져 나와 아직 껍질이 앉지 않은 용암
+            HotLava = GetMaterial("HotLava", "PAP/Lava");
+            HotLava.SetFloat("_Speed", 1.1f);
+            HotLava.SetFloat("_Crust", -0.3f);
+            HotLava.SetFloat("_Heat", 1.25f);
+            HotLava.SetFloat("_Width", 0.5f);
             LavaLake = GetMaterial("LavaLake", "PAP/Lava");
             LavaLake.SetFloat("_World", 1f);
             LavaLake.SetFloat("_Speed", 0.07f);
             LavaLake.SetFloat("_Crust", 0.62f);
+            // 그릇에 담긴 용암. 얕아도 기슭처럼 굳지 않는다
+            BowlLava = GetMaterial("BowlLava", "PAP/Lava");
+            BowlLava.SetFloat("_Local", 2.2f);
+            BowlLava.SetFloat("_Crust", 0.05f);
+            JarLava = GetMaterial("JarLava", "PAP/Lava");
+            JarLava.SetFloat("_Local", 3.6f);
+            JarLava.SetFloat("_Crust", -0.25f);
+            foreach (Material material in new[] { BowlLava, JarLava })
+            {
+                material.SetFloat("_World", 1f);
+                material.SetFloat("_Bank", 0f);
+                material.SetFloat("_Speed", 0.05f);
+                material.SetFloat("_Heat", 1.15f);
+            }
+
+            foreach (Material material in new[] { Lava, HotLava, LavaLake, BowlLava, JarLava })
+            {
+                material.SetTexture("_DetailTex", Surfaces.Detail());
+                material.SetTexture("_ShapeTex", Surfaces.Shape());
+            }
+
+            Outline = GetMaterial("Outline", "PAP/Outline");
+            Outline.SetFloat("_Width", 5.5f);
             Ring = GetMaterial("HoverRing", "PAP/HoverRing");
             Ripple = GetMaterial("Ripple", "PAP/Ripple");
 
@@ -90,6 +121,26 @@ namespace PAP.EditorTools
             if (IceSlide != null) return;
             IceSlide = new PhysicsMaterial { dynamicFriction = 0.02f, staticFriction = 0.02f, bounciness = 0f, frictionCombine = PhysicsMaterialCombine.Minimum };
             AssetDatabase.CreateAsset(IceSlide, path);
+        }
+
+        private static Material GetSurface(string name)
+        {
+            Material material = GetMaterial(name, "PAP/Surface");
+            material.SetTexture("_DetailTex", Surfaces.Detail());
+            material.SetTexture("_ShapeTex", Surfaces.Shape());
+            return material;
+        }
+
+        /// <summary>섬 지형의 재질. 평평한 땅은 ground, 길은 path로 덮는다.</summary>
+        public static Material Ground(string name, Surface ground, Surface path)
+        {
+            Material material = GetSurface(name);
+            material.SetFloat("_Terrain", 1f);
+            material.SetFloat("_Layer", (float)ground);
+            material.SetFloat("_PathLayer", (float)path);
+            material.SetFloat("_ShoreLayer", (float)Surface.Sand);
+            material.SetFloat("_CliffLayer", (float)Surface.Rock);
+            return material;
         }
 
         private static Material GetMaterial(string name, string shader)
@@ -125,6 +176,9 @@ namespace PAP.EditorTools
             existing.normals = mesh.normals;
             existing.colors32 = mesh.colors32;
             existing.uv = mesh.uv;
+            var surfaces = new List<Vector4>();
+            mesh.GetUVs(1, surfaces);
+            existing.SetUVs(1, surfaces);
             existing.triangles = mesh.triangles;
             existing.RecalculateBounds();
             EditorUtility.SetDirty(existing);
@@ -153,7 +207,7 @@ namespace PAP.EditorTools
         {
             var mesh = new LowPolyMesh();
             build(mesh);
-            GameObject part = Part(parent, name, SaveMesh(meshName, mesh.ToMesh()), Toon);
+            GameObject part = Part(parent, name, SaveMesh(meshName, mesh.ToMesh()), Solid);
             part.transform.localPosition = position;
             part.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             if (mesh.HasLeaves) Part(part.transform, "Leaves", SaveMesh(meshName + "_Leaves", mesh.Leaves.ToMesh()), Foliage);
@@ -204,7 +258,7 @@ namespace PAP.EditorTools
         public static void ShowWhenHidden(GameObject root)
         {
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
-                if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer) renderer.sharedMaterials = new[] { Actor, Hidden };
+                if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer) renderer.sharedMaterials = new[] { renderer.sharedMaterial == JarLava ? JarLava : Actor, Hidden };
         }
 
         public static void SetArray(Object target, string name, IReadOnlyList<Object> values)
@@ -282,7 +336,7 @@ namespace PAP.EditorTools
             var renderer = holder.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Mesh;
             renderer.mesh = SaveMesh("Bubble", bubble.ToMesh());
-            renderer.sharedMaterial = Toon;
+            renderer.sharedMaterial = Solid;
             renderer.enableGPUInstancing = false;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             return particles;

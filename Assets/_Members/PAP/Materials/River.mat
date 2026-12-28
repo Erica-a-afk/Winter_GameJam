@@ -41,6 +41,7 @@ Material:
     - _Glow: 1
     - _Height: 0.15
     - _Rush: 0
+    - _Shore: 1
     - _Speed: 1.9
     - _Stretch: 0.45
     - _World: 0

@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace PAP.EditorTools
 {
-    /// <summary>항아리에 담은 것을 부으면 열리는 길들. 오아시스 판자길, 시든 덤불, 얼음 다리, 용암 돌길, 빙벽과 돌거북.</summary>
+    /// <summary>항아리에 담은 것을 부으면 열리는 길들. 오아시스 판자길, 얼음 다리, 용암 돌길, 빙벽과 돌거북.</summary>
     public static class PuzzlePaths
     {
         /// <summary>떠오르기 전과 뒤의 자세가 다른 길 조각.</summary>
@@ -174,6 +174,154 @@ namespace PAP.EditorTools
             Pour(site, sensor.gameObject, JarContent.Water, path, path.transform.localPosition, 24f, 48f);
         }
 
+        /// <summary>
+        /// 얼음 틈 위에 매달린 집채만 한 고드름. 항아리로 맞히면 뿌리가 부러져 틈에 박히고, 평평한 윗면이 건너는 길이 된다.
+        /// 고드름은 길 북쪽에 발을 디딘 얼음 아치에 달려 있다.
+        /// </summary>
+        public static void IcicleBridge(IslandSite site, IslandPlan.Passage passage, WalkZone zone)
+        {
+            const float hang = 4.2f, archTop = 4.7f, young = 0.6f, foot = 2.7f, width = 2.4f, surface = 0.05f;
+            Vector2 middle = (passage.A + passage.B) * 0.5f, way = passage.B - passage.A;
+            float half = way.magnitude * 0.5f, level = site.BridgeBase(passage.A, passage.B);
+            Transform holder = BuildKit.Child(site.Root, "IcicleBridge", new Vector3(middle.x, level, middle.y));
+            // x축은 건너가는 방향, 세계의 +z(북쪽)는 holder의 -z가 되도록 A가 동쪽에 있다
+            holder.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, 0f);
+            float north = Vector3.Dot(holder.localRotation * Vector3.forward, Vector3.forward) > 0f ? 1f : -1f;
+            Color ice = Glow(Hex("8FC4DE"), 0.04f), pale = Hex("D3E9F2"), deep = Hex("5E9CBE");
+
+            GameObject arch = BuildKit.Model(holder, "Arch", site.MeshName("IcicleArch"), Vector3.zero, 0f, m =>
+            {
+                // 두 발에서 올라와 길 위로 살짝 기운 얼음 아치. 매달린 고드름이 카메라에 가려지지 않게 조금 뒤에 선다. 바람과 볕에 깎여 굵기가 고르지 않다
+                const int rows = 34, sides = 16;
+                Vector3 Along(float t)
+                {
+                    float angle = Mathf.PI * t, high = Mathf.Sin(angle);
+                    return new Vector3(-Mathf.Cos(angle) * (half + 1.2f), high * archTop - 0.2f, north * (foot * (1f - Mathf.Pow(Mathf.Max(0f, high), 1.6f)) + 0.5f));
+                }
+
+                var rings = new List<Vector3[]>();
+                for (int r = 0; r <= rows; r++)
+                {
+                    float t = r / (float)rows, high = Mathf.Max(0f, Mathf.Sin(Mathf.PI * t));
+                    Vector3 way = (Along(Mathf.Min(1f, t + 0.01f)) - Along(Mathf.Max(0f, t - 0.01f))).normalized;
+                    Vector3 out_ = Vector3.Cross(way, Vector3.forward).normalized, wide = Vector3.Cross(out_, way);
+                    float thick = Mathf.Lerp(1.15f, 0.52f, Mathf.Pow(high, 0.7f)) * (0.9f + 0.28f * Mathf.PerlinNoise(t * 9f, 4.3f));
+                    var ring = new Vector3[sides];
+                    for (int i = 0; i < sides; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / sides, rough = 0.84f + 0.34f * Mathf.PerlinNoise(Mathf.Cos(a) * 1.5f + 20f + t * 7f, Mathf.Sin(a) * 1.5f + 20f);
+                        ring[i] = Along(t) + (out_ * Mathf.Cos(a) + wide * (Mathf.Sin(a) * 1.15f)) * (thick * rough);
+                    }
+
+                    rings.Add(ring);
+                }
+
+                m.Loft(rings, ice);
+                // 아치 등을 따라 얇게 쌓인 눈
+                var cap = new List<Vector3[]>();
+                for (int r = 0; r <= 18; r++)
+                {
+                    float t = Mathf.Lerp(0.24f, 0.76f, r / 18f), end = Mathf.Max(0.05f, Mathf.Sqrt(Mathf.Sin(r / 18f * Mathf.PI) + 0.001f));
+                    var ring = new Vector3[12];
+                    for (int i = 0; i < ring.Length; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / ring.Length;
+                        ring[i] = Along(t) + new Vector3(0f, 0.44f + Mathf.Sin(a) * 0.13f * end, Mathf.Cos(a) * end * (0.4f + 0.16f * Mathf.PerlinNoise(t * 14f, 2f)));
+                    }
+
+                    cap.Add(ring);
+                }
+
+                m.Loft(cap, Hex("DDE7EF"));
+
+                // 아치에 줄줄이 달린 작은 고드름
+                for (int i = 2; i < 11; i++)
+                {
+                    if (i > 4 && i < 8) continue;
+                    float angle = Mathf.PI * i / 12f, high = Mathf.Sin(angle);
+                    var root = new Vector3(-Mathf.Cos(angle) * (half + 1.2f), high * archTop - 0.45f, north * foot * (1f - Mathf.Pow(high, 1.6f)));
+                    Icicle(m, root, 0.16f + i % 3 * 0.04f, 0.7f + i * 5 % 4 * 0.22f, i, pale);
+                }
+            });
+            for (int s = -1; s <= 1; s += 2) site.Block(arch, new Vector3(s * (half + 1.1f), 1.2f, north * (foot + 0.5f)), new Vector3(1.7f, 2.8f, 1.7f));
+
+            GameObject icicle = BuildKit.Model(holder, "Icicle", site.MeshName("GreatIcicle"), Vector3.up * hang, 0f, m =>
+            {
+                // 틈의 양쪽 기슭에 걸칠 만큼 넓은 뿌리. 떨어진 뒤에는 이 윗면을 밟는다
+                var top = new List<Vector3[]>();
+                foreach ((float y, float grow) in new[] { (-0.75f, 0.45f), (-0.5f, 0.72f), (-0.26f, 0.93f), (-0.1f, 1f), (0f, 0.97f) })
+                {
+                    var ring = new Vector3[18];
+                    for (int i = 0; i < ring.Length; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / ring.Length, ragged = 1f + 0.05f * Mathf.Sin(a * 5f + 1f) + 0.035f * Mathf.Sin(a * 9f);
+                        // 네모에 가까운 타원이라야 기슭에 넓게 걸친다
+                        float cos = Mathf.Cos(a), sin = Mathf.Sin(a), square = 1f / Mathf.Pow(Mathf.Pow(Mathf.Abs(cos), 3.2f) + Mathf.Pow(Mathf.Abs(sin), 3.2f), 1f / 3.2f);
+                        ring[i] = new Vector3(cos * square * half * grow * ragged, y + (y < -0.1f ? 0.06f * Mathf.Sin(a * 3f) : 0f), sin * square * width * 0.56f * grow * ragged);
+                    }
+
+                    top.Add(ring);
+                }
+
+                m.Loft(top, ice);
+                Icicle(m, new Vector3(0f, -0.5f, 0f), 0.95f, 3.2f, 3, ice);
+                Icicle(m, new Vector3(-0.95f, -0.5f, 0.3f), 0.42f, 1.7f, 5, pale);
+                Icicle(m, new Vector3(0.9f, -0.5f, -0.25f), 0.46f, 2f, 6, pale);
+                Icicle(m, new Vector3(0.35f, -0.5f, 0.7f), 0.32f, 1.3f, 8, pale);
+            });
+            // 뿌리를 아치에 붙들고 있는, 하얗게 금이 간 목. 부러지면 함께 사라진다
+            GameObject neck = BuildKit.Model(holder, "Neck", site.MeshName("IcicleNeck"), Vector3.up * hang, 0f, m =>
+            {
+                for (int i = 0; i < 7; i++)
+                {
+                    float a = i * 0.9f;
+                    m.Rock(new Vector3(Mathf.Cos(a) * 0.34f, 0.16f, Mathf.Sin(a) * 0.3f), new Vector3(0.24f, 0.3f, 0.22f), Shade(Hex("EDF3F7"), 0.95f + i % 2 * 0.06f), 340 + i, 11, i * 50f, 2);
+                }
+            });
+            BoxCollider standing = site.Block(icicle, new Vector3(0f, -1.9f, 0f), new Vector3(1.9f, 3.8f, 1.9f), 0f, true);
+
+            site.Deck(holder.gameObject, half, width - 0.2f, _ => surface);
+            var deck = holder.GetComponent<MeshCollider>();
+            deck.enabled = false;
+            BoxCollider gap = site.TurtleBlock(holder, Vector3.up, new Vector3(half * 2f - 1.4f, 6f, width + 0.8f));
+            // 틈 바닥에 쌓인 눈과, 먼저 떨어져 박힌 작은 고드름. 떨어지면 어떻게 되는지 미리 보여 준다
+            BuildKit.Model(holder, "OldIcicle", site.MeshName("OldIcicle"), new Vector3(0f, -0.9f, -north * 2.6f), 0f, m =>
+            {
+                m.Slab(new Vector3(0f, 0.6f, 0f), new Vector3(2.1f, 0.3f, 0.9f), 6f, ice, 4, 0.08f, 0.06f, Quaternion.Euler(0f, 0f, 5f));
+                Icicle(m, new Vector3(0f, 0.5f, 0f), 0.4f, 2f, 9, pale);
+            });
+            ParticleSystem shards = BuildKit.CreateBurst(holder, "Shards", new Color(0.88f, 0.95f, 1f, 0.2f), 70, 3f);
+            // 길목에서 올려다보이는 짧은 고드름. 물을 부으면 제 크기로 자란다
+            icicle.transform.localScale = Vector3.one * young;
+            site.Trigger(icicle.transform, "PourSensor", Vector3.up * ((2f - hang) / young), new Vector3(2.6f, 3.2f, 2.2f) / young);
+            ParticleSystem splash = BuildKit.CreateBurst(holder, "Splash", new Color(0.72f, 0.9f, 1f, 0.35f), 60, 2f);
+            splash.transform.localPosition = Vector3.up * (hang - 1f);
+            Cutscene scene = site.Scene(site.Root, holder.localPosition + Vector3.up * 1.6f, 16f, 36f);
+            scene.name = "IcicleScene";
+            BuildKit.SetFields(icicle.AddComponent<FallingIcicle>(), ("splash", splash), ("cutscene", scene), ("icicle", icicle.transform), ("neck", neck), ("standing", standing), ("deck", deck), ("gapBlocker", gap), ("zone", zone), ("shards", shards));
+        }
+
+        // 물이 흐르다 언 결이 있는 고드름. root에서 아래로 자란다
+        private static void Icicle(LowPolyMesh m, Vector3 root, float radius, float length, int seed, Color color)
+        {
+            var rings = new List<Vector3[]>();
+            const int rows = 9, sides = 14;
+            for (int r = 0; r <= rows; r++)
+            {
+                float t = r / (float)rows, thick = Mathf.Max(0.008f, radius * Mathf.Pow(1f - t, 0.75f) * (1f + 0.07f * Mathf.Sin(t * 21f + seed)));
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides, ridge = 1f + 0.09f * Mathf.Sin(a * 4f + seed + t * 2f);
+                    ring[i] = root + new Vector3(Mathf.Cos(a) * thick * ridge + 0.05f * Mathf.Sin(t * 5f + seed), -length * t, Mathf.Sin(a) * thick * ridge);
+                }
+
+                rings.Add(ring);
+            }
+
+            m.Loft(rings, color);
+        }
+
         /// <summary>용암 앞에서 얼음을 부으면 그 둘레가 검게 굳고 돌길이 솟는다. cooledRadius까지 식는다.</summary>
         public static void BasaltPath(IslandSite site, string name, IslandPlan.Passage passage, WalkZone zone, GameObject lava, float cooledRadius)
         {
@@ -207,144 +355,6 @@ namespace PAP.EditorTools
             Pour(site, sensor.gameObject, JarContent.Ice, path, path.transform.localPosition, 27f, 52f);
         }
 
-        private static readonly Color Bark = Hex("6B4A2F"), VineDark = Hex("34502B"), VineLight = Hex("72904A");
-
-        /// <summary>
-        /// 길목을 가로막은 시든 덤불. 바로 앞에서 물을 부으면 메마른 땅에 풀이 번지고, 줄기가 자라 길 위로 아치를 이룬다.
-        /// 길은 z축 방향이고 덤불은 x축으로 늘어서 있다. 붓는 쪽은 -z다.
-        /// </summary>
-        public static void WitheredThicket(IslandSite site, Vector2 at, float yaw, float dryRadius, WalkZone zone)
-        {
-            const float halfWidth = 2.7f;
-            Color dry = Hex("94764A"), dryTip = Hex("C9AE78");
-            Transform holder = BuildKit.Child(site.Root, "WitheredThicket", site.Plan.OnGround(at));
-            holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            Vector2 Spot(Vector2 local)
-            {
-                Vector3 turned = holder.localRotation * new Vector3(local.x, 0f, local.y);
-                return at + new Vector2(turned.x, turned.z);
-            }
-
-            // 짝을 이루는 시든 줄기와 푸른 줄기. 푸른 줄기는 길 양옆에서 자라 머리 위로 휘어진다
-            var withered = new List<Object>();
-            var living = new List<Object>();
-            const int stems = 18;
-            for (int i = 0; i < stems; i++)
-            {
-                int seed = i;
-                float side = i % 2 == 0 ? -1f : 1f, x = Mathf.Lerp(-halfWidth, halfWidth, i * 5 % stems / (stems - 1f)), z = (i * 7 % 5 - 2) * 0.3f;
-                GameObject old = BuildKit.Model(holder, "Withered", site.MeshName("WitheredStem"), new Vector3(x, 0f, z), i * 53f, m =>
-                {
-                    Vector3 knee = new Vector3(0.34f, 0.85f + seed * 7 % 5 * 0.13f, 0.2f), head = new Vector3(-0.2f, 1.7f + seed * 3 % 4 * 0.24f, 0.36f);
-                    m.Tube(Vector3.down * 0.15f, knee, 0.17f, 0.12f, 7, Shade(dry, 0.75f), dry);
-                    m.Tube(knee, head, 0.12f, 0.03f, 6, dry, dryTip);
-                    m.Tube(knee, knee + new Vector3(0.7f, 0.45f, -0.35f), 0.08f, 0.02f, 5, dry, dryTip);
-                    m.Tube(knee * 0.6f, knee * 0.6f + new Vector3(-0.75f, 0.5f, 0.1f), 0.08f, 0.02f, 5, dry, dryTip);
-                    m.LeafCluster(head, new Vector3(0.28f, 0.2f, 0.28f), Hex("8A6E3E"), dryTip, 12, 0.15f, seed + 40, 0.1f);
-                });
-                withered.Add(old.transform);
-
-                float foot = side * (halfWidth - 0.1f + i * 3 % 4 * 0.12f), reach = 2.1f + i * 5 % 4 * 0.3f, top = 2.7f + i * 3 % 5 * 0.24f;
-                GameObject green = BuildKit.Model(holder, "Living", site.MeshName("LivingStem"), new Vector3(foot, 0f, (i - stems * 0.5f) * 0.24f), 0f, m =>
-                {
-                    Vector3 At(float t) => new Vector3(-side * reach * t * t + Mathf.Sin(t * 9f + seed) * 0.09f, Mathf.Sin(t * Mathf.PI * 0.56f) * top - 0.12f, Mathf.Cos(t * 7f + seed) * 0.12f);
-                    const int parts = 9;
-                    for (int k = 0; k < parts; k++) m.Tube(At(k / (float)parts), At((k + 1f) / parts), Mathf.Lerp(0.17f, 0.05f, k / (float)parts), Mathf.Lerp(0.17f, 0.05f, (k + 1f) / parts), 7, Color.Lerp(Bark, VineDark, 0.4f + k * 0.07f), Color.Lerp(Bark, VineLight, 0.4f + k * 0.07f));
-                    for (int k = 2; k <= 6; k++) m.LeafCluster(At(k / 6f) + Vector3.up * 0.05f, new Vector3(0.42f, 0.24f, 0.38f), VineDark, Hex("8DB04E"), 26, 0.19f, seed * 7 + k, 0.35f);
-                });
-                green.SetActive(false);
-                living.Add(green.transform);
-            }
-
-            // 아치에 피는 꽃
-            var flowers = new List<Object>();
-            for (int i = 0; i < 16; i++)
-            {
-                float t = (i + 0.5f) / 16f, x = Mathf.Lerp(-halfWidth, halfWidth, t);
-                Color petal = i % 3 == 0 ? Hex("F3D9E6") : i % 3 == 1 ? Hex("FFF6E8") : Hex("E9A9C4");
-                int seed = i;
-                GameObject flower = BuildKit.Model(holder, "Blossom", site.MeshName("Blossom"), new Vector3(x, 1.9f + Mathf.Sin(t * Mathf.PI) * 1.3f, (i * 5 % 7 - 3) * 0.33f - 0.2f), i * 40f, m =>
-                {
-                    for (int k = 0; k < 5; k++)
-                    {
-                        float angle = k * Mathf.PI * 0.4f + seed;
-                        m.Blob(new Vector3(Mathf.Cos(angle) * 0.13f, 0f, Mathf.Sin(angle) * 0.13f), new Vector3(0.11f, 0.05f, 0.11f), Shade(petal, 0.85f), petal, k, 0f, 1);
-                    }
-
-                    m.Blob(Vector3.up * 0.04f, Vector3.one * 0.07f, Hex("E5B53C"), Hex("FFDF7A"), 9, 0f, 1);
-                });
-                flower.SetActive(false);
-                flowers.Add(flower.transform);
-            }
-
-            // 메마른 땅의 마른 풀과, 그 자리를 채우며 번지는 새 풀
-            string[] freshKinds = { "TallGrass", "TallGrass", "Fern", "TallGrass", "Flower_White", "TallGrass", "Fern", "Flower_Violet" };
-            var dryGrass = new List<Object>();
-            var freshGrass = new List<Object>();
-            int tufts = Mathf.RoundToInt(dryRadius * dryRadius * 2.1f);
-            for (int i = 0; i < tufts; i++)
-            {
-                float angle = i * 2.4f, reach = dryRadius * Mathf.Sqrt((i + 0.5f) / tufts);
-                var local = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
-                // 가운데 지나다닐 길은 짧은 풀만 난다
-                bool isPath = Mathf.Abs(local.x) < 0.9f;
-                if (site.Plan.Walkable(Spot(local)) < 0.15f || site.Plan.IsPaved(Spot(local))) continue;
-                if (i % 4 == 0 && !isPath) dryGrass.Add(Plant("DryGrass", local, 1f + i % 3 * 0.2f, i, true));
-                freshGrass.Add(Plant(isPath ? "Flower_White" : freshKinds[i % freshKinds.Length], local, isPath ? 0.6f : 0.85f + i * 7 % 5 * 0.12f, i, false));
-            }
-
-            Transform Plant(string kind, Vector2 local, float scale, int index, bool isShown)
-            {
-                GameObject plant = BuildKit.Spawn(WorldBuilder.Props[kind], holder);
-                plant.transform.localPosition = new Vector3(local.x, site.Plan.Height(Spot(local)) - holder.localPosition.y - 0.04f, local.y);
-                plant.transform.localRotation = Quaternion.Euler(0f, index * 77f, 0f);
-                plant.transform.localScale = Vector3.one * scale;
-                plant.SetActive(isShown);
-                return plant.transform;
-            }
-
-            // 부은 물이 고였다가 스며드는 웅덩이. 덤불 앞쪽에 생긴다
-            GameObject puddle = BuildKit.Model(holder, "Puddle", site.MeshName("ThicketPuddle"), new Vector3(0f, 0.07f, -1.5f), 0f, m =>
-            {
-                const int sides = 22;
-                Vector3 Rim(int k)
-                {
-                    float angle = k % sides * Mathf.PI * 2f / sides, radius = 2f + Mathf.Sin(angle * 3f + 1f) * 0.3f + Mathf.Sin(angle * 5f) * 0.16f;
-                    return new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius * 0.85f);
-                }
-
-                // 가운데는 맑고 가장자리는 흙에 젖어 어둡다
-                Color water = Glow(Hex("5FA9C4"), 0.12f), wet = Hex("4B5A48");
-                for (int k = 0; k < sides; k++)
-                {
-                    m.Quad(Rim(k) * 0.05f, Rim(k + 1) * 0.05f, Rim(k + 1) * 0.86f, Rim(k) * 0.86f, water);
-                    m.Quad(Rim(k + 1) * 0.05f, Rim(k) * 0.05f, Rim(k) * 0.86f, Rim(k + 1) * 0.86f, water);
-                    m.Quad(Rim(k) * 0.86f, Rim(k + 1) * 0.86f, Rim(k + 1) + Vector3.down * 0.05f, Rim(k) + Vector3.down * 0.05f, wet);
-                    m.Quad(Rim(k + 1) * 0.86f, Rim(k) * 0.86f, Rim(k) + Vector3.down * 0.05f, Rim(k + 1) + Vector3.down * 0.05f, wet);
-                }
-            });
-            BuildKit.NoShadow(puddle);
-            puddle.SetActive(false);
-
-            BoxCollider blocker = site.Block(holder.gameObject, Vector3.up * 1.4f, new Vector3(halfWidth * 2f + 0.4f, 3.2f, 1.5f), 0f, true);
-            // 덤불 바로 앞 땅에 떨어진 물도 받아 준다
-            site.Trigger(holder, "PourSensor", new Vector3(0f, 1.5f, -1.2f), new Vector3(halfWidth * 2f, 3f, 1.2f));
-            ParticleSystem splash = BuildKit.CreateBurst(holder, "Splash", new Color(0.72f, 0.9f, 1f, 0.35f), 90, 2.4f);
-            splash.transform.localPosition = new Vector3(0f, 0.6f, -1f);
-            ParticleSystem leaves = BuildKit.CreateBurst(holder, "Leaves", new Color(0.6f, 0.78f, 0.36f, 0f), 80, 2.6f);
-            leaves.transform.localPosition = Vector3.up * 1.6f;
-
-            Cutscene scene = site.Scene(site.Root, holder.localPosition + holder.localRotation * new Vector3(0f, 1f, -0.6f), 17f, 40f);
-            scene.name = "PourScene";
-            var sprout = holder.gameObject.AddComponent<Sprout>();
-            BuildKit.SetFields(sprout, ("cutscene", scene), ("puddle", puddle.transform), ("terrain", site.Root.Find("Terrain").GetComponent<Renderer>()), ("splash", splash), ("leaves", leaves), ("blocker", blocker), ("zone", zone));
-            BuildKit.SetArray(sprout, "witheredStems", withered);
-            BuildKit.SetArray(sprout, "livingStems", living);
-            BuildKit.SetArray(sprout, "flowers", flowers);
-            BuildKit.SetArray(sprout, "dryGrass", dryGrass);
-            BuildKit.SetArray(sprout, "freshGrass", freshGrass);
-        }
-
         private static void Pour(IslandSite site, GameObject owner, JarContent needed, RisingPath path, Vector3 target, float distance, float pitch)
         {
             var pour = owner.AddComponent<PathPour>();
@@ -354,67 +364,31 @@ namespace PAP.EditorTools
             BuildKit.SetChoice(pour, "needed", (int)needed);
         }
 
-        /// <summary>언덕 오르막을 막은 빙벽. 봉화 네 개가 켜진 뒤 용암으로 녹인다.</summary>
-        public static void Glacier(IslandSite site, Vector2 at, float yaw)
+        /// <summary>언덕 위, 얼음에 갇힌 석판. 용암으로 녹이면 네 섬의 봉화를 켜라는 그림이 드러난다.</summary>
+        public static void FrozenTablet(IslandSite site, Vector2 at, float yaw)
         {
-            Transform holder = BuildKit.Child(site.Root, "GlacierWall", site.Plan.OnGround(at, -0.2f));
-            holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            GameObject model = BuildKit.Model(holder, "Model", site.MeshName("GlacierWall"), Vector3.zero, 0f, m =>
+            var size = new Vector2(5.4f, 3.7f);
+            (GameObject slab, GameObject foot, List<Object> flames) = Reliefs.BeaconTale(site, at, yaw, size, Hex("7C858C"));
+            GameObject ice = BuildKit.Model(slab.transform, "Ice", site.MeshName("TabletIce"), Vector3.zero, 0f, m =>
             {
-                for (int i = 0; i < 8; i++)
+                // 석판을 통째로 삼킨 덩이와 발치에 엉긴 얼음
+                m.Rock(new Vector3(-0.1f, 1.95f, 0f), new Vector3(4.3f, 3.2f, 1.2f), Color.white, 71, 22, 8f, 3);
+                for (int i = 0; i < 6; i++)
                 {
-                    float x = (i - 3.5f) * 0.72f;
-                    m.Rock(new Vector3(x, 1.3f + i % 3 * 0.2f, i % 2 * 0.35f - 0.15f), new Vector3(0.72f, 1.75f + i * 5 % 4 * 0.24f, 0.72f), Glow(Shade(Hex("7FB9D8"), 0.92f + i % 3 * 0.07f), 0.1f), i + 70, 13, i * 47f, 2);
+                    // 두 귀퉁이에 몰리고 가운데는 낮다
+                    float side = i < 3 ? -1f : 1f, step = i % 3;
+                    m.Rock(new Vector3(side * (3.3f - step * 1.05f), 0.5f - step * 0.12f, -0.5f - step * 0.14f), new Vector3(1f - step * 0.12f, 1.5f - step * 0.45f + (i == 4 ? 0.3f : 0f), 0.75f), Color.white, 80 + i, 13, i * 47f, 2);
                 }
-
-                Structures.Symbol(m, 0, new Vector3(0f, 1.6f, -0.98f), 0.55f, Quaternion.identity);
             });
-            BoxCollider blocker = site.Block(holder.gameObject, Vector3.up * 1.6f, new Vector3(5.8f, 4.4f, 1.1f), 0f, true);
-            ParticleSystem steam = BuildKit.CreateBurst(holder, "Steam", new Color(0.9f, 0.96f, 1f, 0.3f), 90, 3.4f);
-            BuildKit.SetFields(holder.gameObject.AddComponent<GlacierWall>(), ("model", model.transform), ("blocker", blocker), ("zone", site.Zone("Glacier")), ("steam", steam));
-            var lamps = new List<Object>();
-            for (int i = 0; i < 4; i++)
-            {
-                float x = (i < 2 ? -1f : 1f) * (i % 2 == 0 ? 3.9f : 2.7f), z = i % 2 == 0 ? -1.2f : -1.9f;
-                GameObject post = BuildKit.Model(holder, "BeaconLamp", site.MeshName("BeaconLamp"), new Vector3(x, 0.1f, z), 0f, m =>
-                {
-                    m.Slab(Vector3.up * 0.15f, new Vector3(0.7f, 0.4f, 0.7f), 20f, Hex("8FA6B8"), i + 1, 0.06f, 0.04f);
-                    m.Tube(Vector3.up * 0.3f, Vector3.up * 1.25f, 0.13f, 0.1f, 6, Structures.Iron, Structures.Gold);
-                    m.Tube(Vector3.up * 1.25f, Vector3.up * 1.5f, 0.12f, 0.34f, 8, Structures.Iron, Structures.Gold);
-                });
-                site.Block(post, Vector3.up * 0.8f, new Vector3(0.6f, 1.6f, 0.6f));
-                GameObject flame = BuildKit.CreateFlame(post.transform, Vector3.up * 1.5f, 0.7f);
-                flame.SetActive(false);
-                lamps.Add(flame);
-            }
+            var renderer = ice.GetComponent<Renderer>();
+            renderer.sharedMaterial = BuildKit.IceBlock;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            BuildKit.SetArray(holder.GetComponent<GlacierWall>(), "lamps", lamps);
-            site.Scene(holder, holder.localPosition + new Vector3(0f, 1f, 1.5f), 24f, 40f).name = "GlacierScene";
-        }
-
-        /// <summary>빙하 언덕 위, 머리만 내놓고 얼어붙은 거대 거북.</summary>
-        public static void Giant(IslandSite site, Vector2 at)
-        {
-            const float size = 0.82f;
-            Transform holder = BuildKit.Child(site.Root, "FrozenGiant", site.Plan.OnGround(at));
-            GameObject giant = BuildKit.Model(holder, "Giant", site.MeshName("Giant"), Vector3.down * 0.35f, 0f, Structures.GiantTurtle);
-            giant.transform.localScale = Vector3.one * size;
-            GameObject ice = BuildKit.Model(holder, "Ice", site.MeshName("GiantIce"), Vector3.zero, 0f, m =>
-            {
-                for (int i = 0; i < 11; i++)
-                {
-                    float angle = (i + 0.5f) / 11f * Mathf.PI * 2f, front = Mathf.Max(0f, -Mathf.Sin(angle));
-                    var spot = new Vector3(Mathf.Cos(angle) * 2f, 0.9f, Mathf.Sin(angle) * 2.15f + 0.1f);
-                    m.Rock(spot, new Vector3(0.95f, (1.9f + i * 3 % 4 * 0.3f) * (1f - front * 0.55f), 0.95f), Glow(Shade(Hex("86BFDC"), 0.92f + i % 3 * 0.07f), 0.1f), 90 + i, 13, i * 40f, 2);
-                }
-
-                m.Rock(new Vector3(0.2f, 2.3f, 0.7f), new Vector3(1.3f, 0.9f, 1.2f), Glow(Hex("A6D4E8"), 0.1f), 104, 13, 20f, 2);
-            });
-            site.Block(holder.gameObject, new Vector3(0f, 1.5f, 0f), new Vector3(5f, 3.6f, 5.2f));
-            ParticleSystem steam = BuildKit.CreateBurst(holder, "Steam", new Color(0.92f, 0.96f, 1f, 0.3f), 110, 4f);
-            Cutscene scene = site.Scene(holder, holder.localPosition + new Vector3(0f, 1.4f, -0.5f), 21f, 34f);
-            scene.name = "GiantScene";
-            BuildKit.SetFields(holder.gameObject.AddComponent<FrozenGiant>(), ("ice", ice.transform), ("giant", giant.transform), ("steam", steam));
+            ParticleSystem steam = BuildKit.CreateBurst(foot.transform, "Steam", new Color(0.9f, 0.96f, 1f, 0.3f), 90, 3.4f);
+            steam.transform.localPosition = new Vector3(0f, 1.2f, -0.6f);
+            BuildKit.SetFields(foot.AddComponent<FrozenTablet>(), ("ice", renderer), ("steam", steam));
+            BuildKit.SetArray(foot.GetComponent<FrozenTablet>(), "flames", flames);
+            site.Scene(site.Root, foot.transform.localPosition + new Vector3(0f, 1.7f, 0.6f), 15f, 34f, yaw).name = "TabletScene";
         }
 
         /// <summary>그곳에 무엇이 필요한지 새겨 둔 작은 비석. 0 불, 1 얼음, 3 물방울, 4 바람개비.</summary>
