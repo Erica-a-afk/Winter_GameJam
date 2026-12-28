@@ -1,0 +1,105 @@
+using System.Collections;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace PAP
+{
+    /// <summary>전체 섬 탑뷰와 섬 안 구역별 고정 카메라를 오간다. 섬 안에서는 거북이를 따라가지 않는다.</summary>
+    public class IslandCamera : MonoBehaviour
+    {
+        private const int ActivePriority = 20;
+        private const int IdlePriority = 0;
+        private const float TravelBlend = 1.3f;
+        private const float AreaBlend = 0.8f;
+        private const float EndingBlend = 7f;
+
+        // 탑뷰는 아주 높이 있어서 그림자 거리를 늘려야 섬 그림자가 보인다
+        private const float OverviewShadowDistance = 420f;
+        private const float IslandShadowDistance = 75f;
+
+        [SerializeField] private Camera view;
+        [SerializeField] private CinemachineBrain brain;
+        [SerializeField] private CinemachineCamera overviewCamera;
+
+        private UniversalRenderPipelineAsset pipeline;
+        private float originalShadowDistance;
+        private Island island;
+        private Transform target;
+        private CameraArea area;
+
+        public Camera View => view;
+        /// <summary>섬 안을 비추는 중인지. 전체 지도나 마지막 장면에서는 false.</summary>
+        public bool IsOnIsland => island != null;
+
+        private void Awake()
+        {
+            pipeline = UniversalRenderPipeline.asset;
+            originalShadowDistance = pipeline.shadowDistance;
+            pipeline.shadowDistance = OverviewShadowDistance;
+        }
+
+        // 팀 공용 렌더 설정이라 끝나면 원래 값으로 돌려놓는다
+        private void OnDestroy() => pipeline.shadowDistance = originalShadowDistance;
+
+        private void LateUpdate()
+        {
+            if (island != null) UseArea(island.FindView(target.position, area, view.aspect));
+        }
+
+        public IEnumerator ShowOverview()
+        {
+            island = null;
+            SetBlend(TravelBlend);
+            pipeline.shadowDistance = OverviewShadowDistance;
+            UseArea(null);
+            overviewCamera.Priority = ActivePriority;
+            yield return WaitForBlend();
+        }
+
+        /// <summary>입구 해변 화면으로 내려간다. 거북이가 뭍에 오를 때까지 그 화면에 머문다.</summary>
+        public IEnumerator ShowIsland(Island destination)
+        {
+            SetBlend(TravelBlend);
+            overviewCamera.Priority = IdlePriority;
+            UseArea(destination.FindArea(destination.SpawnPoint.position));
+            yield return WaitForBlend();
+            pipeline.shadowDistance = IslandShadowDistance;
+            SetBlend(AreaBlend);
+        }
+
+        /// <summary>마지막 장면은 아주 천천히 멀어진다.</summary>
+        public void PrepareEnding()
+        {
+            island = null;
+            pipeline.shadowDistance = OverviewShadowDistance;
+            SetBlend(EndingBlend);
+        }
+
+        /// <summary>이제부터 거북이가 화면을 벗어나기 직전마다 다음 화면으로 바꿔 간다.</summary>
+        public void Follow(Island visited, Transform turtle)
+        {
+            island = visited;
+            target = turtle;
+        }
+
+        private void UseArea(CameraArea next)
+        {
+            if (next == area) return;
+            if (area != null) area.Shot.Priority = IdlePriority;
+            area = next;
+            if (area != null) area.Shot.Priority = ActivePriority;
+        }
+
+        private void SetBlend(float time) =>
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, time);
+
+        private IEnumerator WaitForBlend()
+        {
+            // 우선순위 변경은 다음 브레인 갱신 때 반영된다
+            yield return null;
+            yield return null;
+            yield return new WaitWhile(() => brain.IsBlending);
+        }
+    }
+}
