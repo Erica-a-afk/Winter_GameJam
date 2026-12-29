@@ -1,24 +1,33 @@
 #ifndef PAP_MOOD_INCLUDED
 #define PAP_MOOD_INCLUDED
 
-// 섬마다 내려앉은 추위(x), 더위(y), 비(z), 숲(w). 값은 Moods.cs가 넣는다. 아무도 넣지 않는 씬에서는 모두 0이다
+// 섬마다 내려앉은 추위(x), 더위(y), 비(z), 숲(w). 값은 OrbMood.cs가 넣는다. 아무도 넣지 않는 씬에서는 모두 0이다
 float4 _IsleSpot[5]; // xy = 섬 한가운데, z = 반폭, w = 세로 반폭(0이면 z와 같다)
+float4 _IsleCenter[5]; // xy = 옆 섬과 땅을 가르는 기준점, z = 무게
 float4 _IsleWave[5]; // xy = 물결이 퍼지는 자리, z = 반지름, w = 물결의 빛
 float4 _IsleFrom[5], _IsleTo[5];
 
 float4 IsleMood(float3 world, out float rim)
 {
     rim = 0;
+    // 섬끼리 맞닿아 범위가 겹친다. 그 가운데 기준점에 가장 가까운 섬 하나만 고르면 경계가 해협을 지난다
+    int isle = -1;
+    float nearest = 0;
     for (int k = 0; k < 5; k++)
     {
-        float2 d = abs(world.xz - _IsleSpot[k].xy);
+        float2 d = abs(world.xz - _IsleSpot[k].xy), away = world.xz - _IsleCenter[k].xy;
         if (d.x >= _IsleSpot[k].z || d.y >= (_IsleSpot[k].w > 0 ? _IsleSpot[k].w : _IsleSpot[k].z)) continue;
-        float reach = distance(world.xz, _IsleWave[k].xy) + (ValueNoise(world.xz * 1.3) - 0.5) * 1.3;
-        float t = smoothstep(-0.45, 0.45, _IsleWave[k].z - reach);
-        rim = saturate(1.0 - abs(t * 2.0 - 1.0)) * _IsleWave[k].w;
-        return lerp(_IsleFrom[k], _IsleTo[k], t);
+        float value = dot(away, away) - _IsleCenter[k].z;
+        if (isle >= 0 && value >= nearest) continue;
+        isle = k;
+        nearest = value;
     }
-    return 0;
+
+    if (isle < 0) return 0;
+    float reach = distance(world.xz, _IsleWave[isle].xy) + (ValueNoise(world.xz * 1.3) - 0.5) * 1.3;
+    float t = smoothstep(-0.45, 0.45, _IsleWave[isle].z - reach);
+    rim = saturate(1.0 - abs(t * 2.0 - 1.0)) * _IsleWave[isle].w;
+    return lerp(_IsleFrom[isle], _IsleTo[isle], t);
 }
 
 // 눈이 쌓이고, 그을고, 이끼가 끼고, 젖는다. up은 면이 하늘을 보는 정도. 젖은 정도를 돌려준다
