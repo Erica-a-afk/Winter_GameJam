@@ -42,7 +42,9 @@ namespace PAP.Orbs.EditorTools
                 {
                     new Vector3(0f, 0f, 21f), new Vector3(-20f, 2f, 17f), new Vector3(-38f, 2f, 15f), new Vector3(-54f, 4f, 11f), new Vector3(-52f, 20f, 12f), new Vector3(-54f, 32f, 9.4f), new Vector3(-38f, 24f, 14f), new Vector3(-22f, 20f, 13f),
                     new Vector3(-48f, -22f, 13f), new Vector3(-34f, -24f, 13f), new Vector3(-18f, -24f, 14f), new Vector3(0f, -26f, 14f), new Vector3(16f, -26f, 13f), new Vector3(30f, -16f, 14f), new Vector3(46f, -8f, 14f), new Vector3(58f, 0f, 9f),
-                    new Vector3(24f, 6f, 16f), new Vector3(40f, 10f, 13f), new Vector3(6f, 28f, 14f), new Vector3(24f, 32f, 14f), new Vector3(38f, 30f, 13f), new Vector3(-8f, 34f, 10f)
+                    new Vector3(24f, 6f, 16f), new Vector3(40f, 10f, 13f), new Vector3(6f, 28f, 14f), new Vector3(24f, 32f, 14f), new Vector3(38f, 30f, 13f), new Vector3(-8f, 34f, 10f),
+                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
+                    new Vector3(19f, -12f, 9f), new Vector3(-11f, 16f, 9f), new Vector3(34f, -2f, 9f), new Vector3(-44f, -13f, 8f)
                 },
                 BeachIn = V(4f, -31f), BeachOut = V(3f, -50f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
                 Colors = new Palette
@@ -59,7 +61,8 @@ namespace PAP.Orbs.EditorTools
             plan.Peak(V(48f, 36f), 6.4f, 13f, 0.85f);
             plan.Peak(V(-10f, 32f), 8f, 11f, 0.9f);
             // 서쪽을 가르는 능선들
-            plan.Box(V(-26f, 17.6f), V(1.7f, 10f), 6.2f);
+            // 서문 북쪽은 바다까지 이어져야 문을 돌아가는 샛길이 없다
+            plan.Box(V(-26f, 23f), V(1.7f, 15.4f), 6.2f);
             plan.Box(V(-26f, -4f), V(1.7f, 6.4f), 6.2f);
             plan.Box(V(-32f, -10f), V(6.4f, 1.5f), 5.8f);
             plan.Box(V(-55f, -10f), V(11.4f, 1.5f), 5.8f);
@@ -67,6 +70,10 @@ namespace PAP.Orbs.EditorTools
             plan.Box(V(-56f, 16f), V(11.4f, 1.5f), 5.8f);
             plan.Peak(V(-57f, 5f), 5.4f, 8f, 0.9f);
             plan.Peak(V(34f, -22f), 6f, 8.6f, 0.9f);
+            // 넓은 눈밭이 하얗게만 보이지 않게 솟은 바위 턱
+            plan.Disc(V(-13f, 20.8f), 2.4f, 4.6f);
+            plan.Disc(V(45f, -18f), 2.6f, 4.8f);
+            plan.Disc(V(-57f, -18f), 2.4f, 4.4f);
 
             // 바다에서 파고든 푸른 틈. 끝이 막혀 있어 돌아가면 된다
             plan.Cut(new[] { V(38f, -34f), V(37f, -14f), V(33f, -8f) }, 1.5f, -1.8f, 0.9f);
@@ -84,7 +91,7 @@ namespace PAP.Orbs.EditorTools
             plan.AddTrail(0.9f, V(-20f, -18.6f), V(-21.4f, -8f), V(-21.4f, 2f), V(-26f, 5f), V(-34f, 5f), V(-42f, 8f), V(-42f, 16f), V(-45f, 24f), V(-52f, 31f));
             plan.AddTrail(0.8f, V(-41f, -14f), V(-41f, -10f), V(-41f, -4f), V(-37f, 4f));
             plan.AddTrail(0.9f, V(3f, -23f), V(16f, -19f), V(24f, -10f), V(24f, 4f), V(24f, 14f));
-            plan.AddTrail(0.8f, V(24f, 25f), V(30f, 27f), V(35f, 28.6f));
+            plan.AddTrail(0.8f, V(24f, 25f), V(24f, 29.4f), V(30f, 29.8f), V(35f, 28.8f));
             plan.AddTrail(0.8f, V(25f, 0f), V(36f, -1f), V(43f, -5f));
             plan.Finish();
             return plan;
@@ -93,14 +100,14 @@ namespace PAP.Orbs.EditorTools
         public static void Build(IslandSite site)
         {
             // 빙벽을 따라 선 얼음 기둥과 고드름 아치
-            Vector2[] pillars = { V(13f, 20.4f), V(17f, 21.4f), V(34f, 20.6f), V(41f, 19.6f), V(-20f, 24f), V(-31f, 22f), V(-34f, -4f), V(28f, -24f), V(52f, -14f), V(56f, 4f), V(-24f, -30f), V(12f, -30f) };
+            Vector2[] pillars = { V(13f, 20.4f), V(17f, 21.4f), V(34f, 20.6f), V(41f, 19.6f), V(-20f, 24f), V(-31f, 22f), V(-34f, -4f), V(28f, -24f), V(52f, -14f), V(56f, 4f), V(-24f, -30f), V(22f, -27f) };
             for (int i = 0; i < pillars.Length; i++)
             {
                 int index = i;
                 if (site.Plan.Inland(pillars[i]) > 1f && site.Plan.TrailDistance(pillars[i]) > 1.6f) Put(site, "IcePillar", pillars[i].x, pillars[i].y, i * 40f, new Vector3(1.7f, 3f, 1.7f), m => Structures.IcePillar(m, 3.4f + index % 4 * 1.3f, 20 + index));
             }
 
-            GameObject arch = site.Place("IceArch", 24f, 26f, 0f, m => Structures.IceArch(m, 7.4f, 5.4f, 5));
+            GameObject arch = site.Place("IceArch", 24f, 28.2f, 0f, m => Structures.IceArch(m, 7.4f, 5.4f, 5));
             for (int s = -1; s <= 1; s += 2) site.Block(arch, new Vector3(s * 3.7f, 1.4f, 0f), new Vector3(1.8f, 2.8f, 1.8f));
             // 얼음 구슬을 둘러싼 수정들
             for (int i = 0; i < 6; i++)
