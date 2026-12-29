@@ -41,6 +41,7 @@ Material:
     - _Brush: 0.5
     - _Bump: 0.35
     - _CliffLayer: 0
+    - _Cover: 1
     - _Detail: 1
     - _Dissolve: 0
     - _Gloss: 0
