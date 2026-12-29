@@ -80,18 +80,7 @@ namespace PAP.Orbs.EditorTools
             },
             ["Volcano"] = new Dictionary<string, Vector2>
             {
-                ["aP"] = new Vector2(15f, -2f),
-                ["bP"] = new Vector2(-39.4f, 3.8f),
-                ["cP"] = new Vector2(12.6f, 26.8f),
-                ["aD"] = new Vector2(13f, -13.2f),
-                ["bD"] = new Vector2(-26.6f, 5.8f),
-                ["cD"] = new Vector2(16.2f, 25.6f),
-                ["aR"] = new Vector2(12.6f, -3.2f),
-                ["bR"] = new Vector2(-39.4f, 3.8f),
-                ["cR"] = new Vector2(13.4f, 27.2f),
-                ["aI"] = new Vector2(-3.8f, -18.4f),
-                ["bI"] = new Vector2(-39.4f, 3.8f),
-                ["cI"] = new Vector2(13.8f, 27.6f)
+
             }
         };
     }
