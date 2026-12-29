@@ -75,8 +75,8 @@ Shader "PAP/TitleOrb"
 
                 // 유리는 돌지 않는다. 테두리는 밝게, 왼쪽 위는 빛을 받아 더 밝게
                 float rim = smoothstep(0.84, 0.97, reach), lit = saturate(dot(at, float2(-0.6, 0.8)));
-                color = lerp(color, float3(0.96, 0.94, 0.88), rim * (0.42 + 0.45 * lit));
-                color += 0.5 * exp(-dot(at - float2(-0.42, 0.52), at - float2(-0.42, 0.52)) * 70);
+                color = lerp(color, float3(0.96, 0.94, 0.88), rim * (0.68 + 0.27 * lit));
+                color += 0.4 * exp(-dot(at - float2(-0.42, 0.52), at - float2(-0.42, 0.52)) * 130);
                 return float4(color, i.color.a * saturate((0.985 - reach) / max(edge, 0.0001) + 0.5));
             }
             ENDCG

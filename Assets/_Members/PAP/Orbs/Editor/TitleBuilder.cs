@@ -136,7 +136,11 @@ namespace PAP.Orbs.EditorTools
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(LightFont);
             font.RequestCharactersInTexture(words, size);
-            float WidthOf(char letter) => letter == OrbLetter && size == NameSize ? OrbSize : letter != ' ' && font.GetCharacterInfo(letter, out CharacterInfo info, size) ? info.glyphWidth : size * 0.3f;
+            // 글자를 놓는 동안 글꼴 그림이 다시 만들어지면 폭을 잃어버리므로 먼저 모두 적어 둔다
+            var glyphs = new Dictionary<char, CharacterInfo>();
+            foreach (char letter in words)
+                if (font.GetCharacterInfo(letter, out CharacterInfo info, size)) glyphs[letter] = info;
+            float WidthOf(char letter) => letter == OrbLetter && size == NameSize ? OrbSize : letter != ' ' ? glyphs[letter].glyphWidth : size * 0.3f;
             float whole = -tracking, at = 0f;
             foreach (char letter in words) whole += WidthOf(letter) + tracking;
             var letters = new List<Object>();
@@ -163,7 +167,7 @@ namespace PAP.Orbs.EditorTools
                         text.font = font;
                         text.color = Ink;
                         // 글자마다 다른 옆 여백을 빼고 보이는 모양끼리 같은 간격으로 놓는다
-                        font.GetCharacterInfo(letter, out CharacterInfo glyph, size);
+                        CharacterInfo glyph = glyphs[letter];
                         text.rectTransform.anchoredPosition = Vector2.right * ((glyph.advance - glyph.minX - glyph.maxX) * 0.5f);
                         text.GetComponent<Shadow>().effectColor = new Color(0f, 0.04f, 0.08f, 0.32f);
                     }
