@@ -12,6 +12,7 @@ Shader "PAP/Lava"
         _Cool ("Cooled Spot (x, z, radius)", Vector) = (0, 0, 0, 0)
         [Toggle] _World ("Lake (World UV)", Float) = 0
         _Bank ("Shore Crust", Range(0, 1)) = 1
+        _Heave ("출렁이는 정도", Range(0, 1)) = 1
         _Local ("Object Space Scale (0 = World)", Float) = 0
         _DetailTex ("Detail", 2DArray) = "gray" {}
         _ShapeTex ("Shape", 2DArray) = "gray" {}
@@ -37,7 +38,7 @@ Shader "PAP/Lava"
             #include "PAPCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Cool;
-                float _Speed, _Crust, _Heat, _Width, _World, _Bank, _Local;
+                float _Speed, _Crust, _Heat, _Width, _World, _Bank, _Local, _Heave;
             CBUFFER_END
             TEXTURE2D_ARRAY(_DetailTex); SAMPLER(sampler_DetailTex);
             TEXTURE2D_ARRAY(_ShapeTex); SAMPLER(sampler_ShapeTex);
@@ -59,7 +60,7 @@ Shader "PAP/Lava"
                 o.normal = TransformObjectToWorldNormal(v.normal);
                 // 항아리에 담긴 용암은 들고 다녀도 무늬가 미끄러지지 않는다
                 o.place = _Local > 0 ? v.pos.xz * _Local : o.world.xz;
-                o.world.y += Heave(o.world.xz) * saturate(o.normal.y * 2.0 - 1.0) * step(_Local, 0.0);
+                o.world.y += Heave(o.world.xz) * saturate(o.normal.y * 2.0 - 1.0) * step(_Local, 0.0) * _Heave;
                 o.pos = TransformWorldToHClip(o.world);
                 o.uv = v.uv;
                 return o;

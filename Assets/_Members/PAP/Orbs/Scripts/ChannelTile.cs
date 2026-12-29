@@ -13,6 +13,7 @@ namespace PAP.Orbs
         private const float FillTime = 0.28f;
         private const float DryLevel = -0.24f;
         private const float EdgeReach = 1.05f;
+        private const float WheelTime = 2.6f;
 
         [SerializeField] private GridYard yard;
         [SerializeField] private Vector2Int cell;
@@ -23,6 +24,8 @@ namespace PAP.Orbs
         [SerializeField] private Transform water;
         [Tooltip("이어지지 않은 끝에서 넘치는 물")]
         [SerializeField] private ParticleSystem spill;
+        [Tooltip("물길 끝의 물레바퀴. 물이 닿으면 돈다. 끝이 아닌 칸은 비워 둔다")]
+        [SerializeField] private Transform wheel;
 
         private float leanTimer;
         private float lastLean;
@@ -65,6 +68,7 @@ namespace PAP.Orbs
             if (IsWet == isWet) return;
             IsWet = isWet;
             water.DOKill();
+            Roll(isWet, delay + FillTime);
             if (isWet)
             {
                 water.localPosition = Vector3.up * DryLevel;
@@ -72,6 +76,14 @@ namespace PAP.Orbs
                 water.DOLocalMoveY(0f, FillTime).SetDelay(delay).SetLink(gameObject);
             }
             else water.DOLocalMoveY(DryLevel, FillTime).SetLink(gameObject).OnComplete(() => water.gameObject.SetActive(false));
+        }
+
+        // 축은 로컬 x. 물이 그릇 안쪽으로 밀어 주는 쪽으로 돈다
+        private void Roll(bool isRolling, float delay)
+        {
+            if (wheel == null) return;
+            wheel.DOKill();
+            if (isRolling) wheel.DOLocalRotate(Vector3.right * 360f, WheelTime, RotateMode.LocalAxisAdd).SetEase(Ease.Linear).SetLoops(-1).SetDelay(delay).SetLink(gameObject);
         }
 
         /// <summary>way 쪽 끝에서 물이 넘친다. 0이면 멈춘다.</summary>

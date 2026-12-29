@@ -17,6 +17,8 @@ namespace PAP.Orbs.EditorTools
         // 새 구슬의 우리와 심장 조각의 우리. 조각 우리의 빗장은 둘이라 그 이음매의 판 둘을 풀면 열린다
         private const float OrbCage = 3.4f, ShardCage = 2.4f;
         private const int ShardBolts = 2;
+        // 바닥에 까는 판석의 반쪽 크기
+        private const float TileHalf = 0.4f;
         // 물은 둑보다 이만큼 낮게 흐른다
         private const float Freeboard = 0.16f;
 
@@ -36,7 +38,7 @@ namespace PAP.Orbs.EditorTools
                 parts.Cage = OrbKit.Cage(site, treasure, OrbCage, recipe.Stone, 0, out _);
             }
 
-            parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 0.7f - 0.35f, i / 3 * 0.3f - 0.15f), 1.1f + i / 3 * 0.35f)).ToArray());
+            parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 1.1f - 0.55f, 0f), 0.85f)).ToArray());
             ShardResult[] shards = layout.Shards.Select((at, part) => Shard(site, at, part, recipe.Stone, parts.Heart, layout.Boards.First(board => board.Seam == part).Area.center)).ToArray();
             OrbBoards.Build(site, parts, layout, plan.Seed, board => new[]
             {
@@ -45,11 +47,9 @@ namespace PAP.Orbs.EditorTools
 
             parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y));
             parts.Refuge = BuildKit.Child(site.Root, "Refuge", plan.OnGround(FindRefuge(plan, layout.Seat)));
-            foreach (Straits.Strait strait in Straits.All)
-            {
-                if (strait.From == recipe.Name) parts.Launches.Add((OrbKit.Launch(site, strait.To, recipe.Stone), strait.To));
-                if (strait.To == recipe.Name) parts.Nests[strait.From] = OrbKit.Nest(site, strait.From, recipe.Soft, recipe.Stone);
-            }
+            // 이제부터 까는 길돌과 풀은 받침과 우리의 바닥을 비킨다
+            plan.Paved.AddRange(layout.Footprints());
+            foreach (string neighbor in Straits.NeighborsOf(recipe.Name)) parts.Launches.Add((OrbKit.Launch(site, neighbor, recipe.Soft, recipe.Stone), neighbor));
 
             return parts;
         }
@@ -120,6 +120,7 @@ namespace PAP.Orbs.EditorTools
             IslandPlan plan = site.Plan;
             IsleLayout layout = IsleLayout.Of(plan);
             float ground = plan.Height(center);
+            Vector3[] taken = plan.Paved.Concat(layout.Footprints()).ToArray();
             plan.Paved.Add(new Vector3(center.x, center.y, rings));
             site.Place("Paving", center.x, center.y, 0f, m =>
             {
@@ -131,7 +132,7 @@ namespace PAP.Orbs.EditorTools
                         float angle = (i + ring % 2 * 0.5f) * 360f / count, reach = 0.6f + ring;
                         Vector3 tile = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0.01f, reach);
                         Vector2 at = center + V(tile.x, tile.z);
-                        if ((i * 5 + ring * 3) % 13 == 0 || plan.SocketInside(at) > -0.8f || layout.BoardDistance(at) < 0.8f || Mathf.Abs(plan.Height(at) - ground) > 0.2f || plan.InWaterway(at)) continue;
+                        if ((i * 5 + ring * 3) % 13 == 0 || plan.SocketInside(at) > -0.8f || layout.BoardDistance(at) < 0.8f || taken.Any(spot => Vector2.Distance(at, V(spot.x, spot.y)) < spot.z + TileHalf) || Mathf.Abs(plan.Height(at) - ground) > 0.2f || plan.InWaterway(at)) continue;
                         m.Slab(tile, new Vector3(Mathf.PI * 2f * reach / count * 0.94f, 0.2f, 0.94f), angle, Shade(stone, 0.8f + (i * 5 + ring * 3) % 6 * 0.05f), i + ring * 40, 0.05f, 0.03f);
                     }
                 }

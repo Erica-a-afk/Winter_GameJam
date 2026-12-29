@@ -22,7 +22,7 @@ for(const n in L){const d=L[n];d.b=d.beach||B.beach[n];
 const si=(n,x,y)=>{let k=-50;for(const p of L[n].S){const a=far(p.b,x,y);if(-a<=k)continue;k=Math.max(k,a>10?-a:ins(p.L,x,y))}return k};
 const base=(n,x,y)=>{let v=-1e9;for(const b of L[n].all){const d=b[2]-Math.hypot(x-b[0],y-b[1]);if(v<-1e8){v=d;continue}const h=Math.max(4-Math.abs(v-d),0)/4;v=Math.max(v,d)+h*h}return v};
 const inl=(n,x,y)=>Math.max(base(n,x,y),...L[n].S.filter(s=>s.o).map(s=>far(s.b,x,y)>4?-9:ins(s.L,x,y)));
-const reg=(n,x,y)=>{let r='F';for(const k in L[n].P){const p=L[n].P[k],b=p.b;if(x<b[0]||y<b[1]||x>b[2]||y>b[3])continue;if(ins(p.L,x,y)>0)r=k}for(const q of L[n].cape)if(line2([q.root,q.tip],x,y)<(q.up?7:6))r=q.up?'C':'F';return r};
+const reg=(n,x,y)=>{let r='F';for(const k in L[n].P){const p=L[n].P[k],b=p.b;if(x<b[0]||y<b[1]||x>b[2]||y>b[3])continue;if(ins(p.L,x,y)>0)r=k}for(const q of L[n].cape)if(line2([q.root,q.tip],x,y)<6.4)r='F';return r};
 module.exports={L,P,X,R,si,inl,base,reg,line2,ins,smooth,W,H};
 if(require.main===module)for(const n of process.argv.slice(2)){const s=4,x0=-80,y1=62,w=160*s,h=130*s,buf=Buffer.alloc(w*h*3),d=L[n],NX=321,NZ=261,X=i=>x0+i/2,Y=j=>y1-j/2,id=(x,y)=>Math.round((y1-y)*2)*NX+Math.round((x-x0)*2);
  const Rg=new Array(NX*NZ),S=new Float32Array(NX*NZ),I=new Float32Array(NX*NZ);const ramps=Object.entries(d.ramp).map(([k,r])=>({k,p:[r[2],r[3]],q:[r[4],r[5]],g:r[6]})),on=(r,x,y,w)=>{const e=[r.q[0]-r.p[0],r.q[1]-r.p[1]],l=Math.hypot(...e),t=((x-r.p[0])*e[0]+(y-r.p[1])*e[1])/l,c=Math.abs((x-r.p[0])*e[1]-(y-r.p[1])*e[0])/l;return t>-.4&&t<l+.4&&c<w?t/l:-1};

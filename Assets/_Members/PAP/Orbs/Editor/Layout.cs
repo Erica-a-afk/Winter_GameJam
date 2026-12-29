@@ -87,12 +87,16 @@ namespace PAP.Orbs.EditorTools
     public class IsleLayout
     {
         public const float BrookDepth = 0.4f, LavaBed = 0.7f;
+        // 비탈 가운데와 판 가장자리에서 물가까지 적어도 이만큼은 땅이다
+        private const float StepShore = 4.4f, BoardShore = 3.2f;
         private const float RampHalf = 2f, PondDepth = 1.4f, HoleRadius = 5f, DropHalf = 1.4f;
         // 비탈 화면. 문과 비탈 양 끝이 들어올 만큼만 넓다
         private const float StepHalfX = 9.6f, StepHalfZ = 7.4f;
         // 구슬을 꽂는 동안의 화면. 받침이 한가운데에 온다. 받침 앞이 그늘지거나 나무에 가리지 않게 남쪽도 비운다
         private const float SeatHalfX = 8.6f, SeatHalfZ = 6.4f, SeatZoneX = 4.6f, SeatZoneZ = 3.6f, SeatZoneBack = 0.7f, SeatFront = 3.4f;
         private const string Low = "F";
+        // 판 둘레에서 풀과 길돌을 비우는 너비
+        private const float FloorEdge = 0.45f;
 
         public Vector2 Seat, Heart;
         public Vector2? Treasure;
@@ -121,7 +125,15 @@ namespace PAP.Orbs.EditorTools
             plan.Hole = new Vector3(heartOfHole.x, heartOfHole.y, HoleRadius);
             foreach (Level level in Levels) plan.Raise(level.Corners, level.Height);
             peaks?.Invoke();
-            Straits.Shape(plan, this);
+            Straits.Shape(plan);
+            // 땅이 끊긴 물 위를 지나는 비탈과, 해안선이 모서리를 파먹는 판의 밑을 땅으로 채운다. 비우면 계단과 돌판만 허공에 떠서 거북이가 빠진다
+            foreach (Step step in Steps)
+            {
+                Vector2[] line = { step.Foot, step.Head };
+                plan.Firm.Add((p => StepShore - LineDistance(p, line), false));
+            }
+
+            foreach (Rect area in Boards.GroupBy(board => board.Seam).Select(seam => seam.First().Area)) plan.Firm.Add((p => BoardShore - OrbBoards.Distance(area, p), true));
             foreach (Vector3 pond in Ponds)
             {
                 Vector2 middle = V(pond.x, pond.y);
@@ -158,6 +170,7 @@ namespace PAP.Orbs.EditorTools
             plan.Rooms.Insert(0, plan.Rooms[^1]);
             plan.Rooms.RemoveAt(plan.Rooms.Count - 1);
             foreach (Vector3 spot in Spots()) plan.Flats.Add(spot);
+            foreach (Rect area in Boards.Select(board => board.Area).Distinct()) plan.Floors.Add(Rect.MinMaxRect(area.xMin - FloorEdge, area.yMin - FloorEdge, area.xMax + FloorEdge, area.yMax + FloorEdge));
             foreach (Vector2[] trail in Trails) plan.AddTrail(0.9f, trail);
         }
 
@@ -168,6 +181,15 @@ namespace PAP.Orbs.EditorTools
             yield return new Vector3(Seat.x, Seat.y - SeatFront, 2.6f);
             yield return new Vector3(Heart.x, Heart.y, 4.2f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 3.2f);
+            foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);
+        }
+
+        /// <summary>돌받침이 실제로 덮는 자리(x, z, 반지름). 바닥돌을 겹쳐 깔면 같은 높이의 면끼리 지글거린다</summary>
+        public IEnumerable<Vector3> Footprints()
+        {
+            yield return new Vector3(Seat.x, Seat.y, 2.3f);
+            yield return new Vector3(Heart.x, Heart.y, 2.7f);
+            if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 2.9f);
             foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);
         }
 

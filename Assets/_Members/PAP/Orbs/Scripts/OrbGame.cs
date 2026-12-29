@@ -6,7 +6,7 @@ namespace PAP.Orbs
 {
     /// <summary>
     /// 구슬 세계의 흐름. 첫 구슬이 해변으로 떠밀려 오는 장면으로 시작한다.
-    /// 해변에서 바다로 들어가면 전체 지도가 열리고, 섬을 누르면 잠수해서 그 섬 해변에 나온다.
+    /// 어느 물가에서든 바다로 뛰어들면 전체 지도가 열리고, 섬을 누르면 잠수해서 그 섬 해변에 나온다.
     /// 구슬을 업고는 헤엄칠 수 없어서, 구슬은 늘 던져서 먼저 보낸다.
     /// </summary>
     public class OrbGame : MonoBehaviour
@@ -24,13 +24,25 @@ namespace PAP.Orbs
         [SerializeField] private Transform driftFrom;
         [SerializeField] private Transform driftTo;
 
+        [Tooltip("구슬을 업은 동안에만 바다로 떨어지지 않게 막는 투명 벽")]
+        [SerializeField] private Collider[] seaWalls;
+
         private bool isChoosing;
         private bool isMoving = true;
         private Island hovered;
         private Island visited;
 
-        private void OnEnable() => Cutscene.Changed += OnCutscene;
-        private void OnDisable() => Cutscene.Changed -= OnCutscene;
+        private void OnEnable()
+        {
+            Cutscene.Changed += OnCutscene;
+            HeartResult.Completed += turtle.Quicken;
+        }
+
+        private void OnDisable()
+        {
+            Cutscene.Changed -= OnCutscene;
+            HeartResult.Completed -= turtle.Quicken;
+        }
 
         private void Start()
         {
@@ -41,6 +53,7 @@ namespace PAP.Orbs
         private void Update()
         {
             if (SettingsMenu.IsPaused) return;
+            foreach (Collider wall in seaWalls) wall.enabled = turtle.IsCarrying;
             if (isChoosing) ChooseIsland();
             else if (!isMoving && turtle.IsInSea) StartCoroutine(turtle.IsCarrying ? SinkAndRollBack() : LeaveIsland());
         }
@@ -113,7 +126,7 @@ namespace PAP.Orbs
         {
             isMoving = true;
             turtle.SetControl(false);
-            yield return turtle.Dive(visited.ShorePoint.position - visited.SpawnPoint.position);
+            yield return turtle.Dive(turtle.transform.forward);
             visited.Visit(null);
             yield return islandCamera.ShowOverview();
             yield return turtle.SurfaceAt(hubPoint);

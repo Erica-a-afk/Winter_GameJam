@@ -41,6 +41,7 @@ Material:
     - _Dissolve: 0
     - _Layer: -1
     - _Mood: 1
+    - _Moss: 1
     - _PathLayer: 5
     - _ShoreLayer: 6
     - _Smooth: 0

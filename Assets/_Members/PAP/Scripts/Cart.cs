@@ -17,8 +17,8 @@ namespace PAP
         private const float RepeatPause = 0.45f;
         private const float HalfSize = 0.75f;
         // 모서리에 걸쳐 서도 민 것으로 치는 폭과, 미는 쪽으로 걸어야 하는 정도. 대각선으로 걸어도 밀린다
-        private const float PushWidth = 0.98f;
-        private const float PushFacing = 0.6f;
+        private const float PushWidth = 1.05f;
+        private const float PushFacing = 0.55f;
         private const float Speed = 7f;
         private const float WheelRadius = 0.2f;
         private const float TurnTime = 0.14f;

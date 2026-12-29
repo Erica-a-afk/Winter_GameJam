@@ -87,7 +87,7 @@ namespace PAP.EditorTools
         // 잎 한 뭉텅이. 속은 어두운 덩어리로 채워 건너편이 휑하게 비치지 않게 한다
         private static void Clump(LowPolyMesh m, Vector3 at, Vector3 radius, Color dark, Color light, int leaves, float size, int seed, float sway)
         {
-            m.Blob(at, radius * 0.6f, Shade(dark, 0.5f), Shade(dark, 0.8f), seed, 0.2f, 2);
+            m.LeafCore(at, radius * 0.6f, Shade(dark, 0.5f), Shade(dark, 0.8f), seed, sway);
             m.LeafCluster(at, radius, dark, light, leaves, size, seed, sway);
         }
 

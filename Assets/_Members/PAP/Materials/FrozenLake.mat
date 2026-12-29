@@ -24,7 +24,8 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _Board: 0
     m_Colors:
     - _Center: {r: 17, g: -713, b: 17, a: 0}
     - _Clear: {r: 0.12999997, g: 0.29999998, b: 0.35999998, a: 1}

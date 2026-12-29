@@ -21,6 +21,8 @@ namespace PAP.EditorTools
     {
         private const float GridStep = 0.5f;
         private const float WallStep = 0.5f;
+        // 물가의 벽에서 이만큼 안에 바다가 있어야 뛰어내릴 수 있다
+        private const float SeaReach = 4.5f;
         private const float WalkStep = 0.55f;
         // 지하의 방바닥이 이보다 높아지면 벽으로 본다
         private const float CaveRise = 0.7f;
@@ -28,6 +30,10 @@ namespace PAP.EditorTools
         private const float MaxSlope = 0.72f;
         private const float LowestGround = 1.75f;
         private const float RampEnds = 0.4f;
+        // 디딤돌 바깥으로 땅이 더 나오는 너비. 좁으면 계단 끝을 밟다가 빠진다
+        private const float RampShoulder = 0.8f;
+        // 디딤돌 밑의 땅을 꺼뜨리는 깊이
+        private const float RampSink = 0.25f;
         private const float RampClearEnds = 1.3f;
         private const float RampClearSide = 0.5f;
         private const float TurtleRadius = 0.36f;
@@ -101,6 +107,8 @@ namespace PAP.EditorTools
         public float Dunes;
         public Palette Colors;
         public Vector3[] Land; // x, z, 반지름
+        /// <summary>해안선이 파고들면 안 되는 자리. 안쪽으로 들어온 거리를 돌려준다. IsMerged면 조각이 붙었을 때만 땅이다</summary>
+        public readonly List<(Func<Vector2, float> Inside, bool IsMerged)> Firm = new List<(Func<Vector2, float>, bool)>();
         public Vector2 BeachIn, BeachOut;
         public float BeachHalfWidth = 5f;
         /// <summary>바다 쪽으로 갈수록 벌어지는 정도. 0이면 곧은 해변</summary>
@@ -124,6 +132,8 @@ namespace PAP.EditorTools
         public readonly List<(Vector2[] Line, float HalfWidth)> Waterways = new List<(Vector2[], float)>();
         /// <summary>돌을 깔아 풀이 나지 않는 원. x, z, 반지름</summary>
         public readonly List<Vector3> Paved = new List<Vector3>();
+        /// <summary>판석을 깐 네모난 자리. 풀이 돌을 뚫고 나오지 않고 길돌도 겹치지 않는다</summary>
+        public readonly List<Rect> Floors = new List<Rect>();
         /// <summary>이미 깔린 디딤돌. 나중에 까는 길돌이 겹치지 않게 한다. x, z, 반지름</summary>
         public readonly List<Vector3> Stones = new List<Vector3>();
         /// <summary>걸어 들어갈 수 없는 원. x, z, 반지름</summary>
@@ -214,8 +224,14 @@ namespace PAP.EditorTools
             {
                 float t = Project(p, a, b, out float side);
                 float ends = Smooth((Mathf.Min(t, 1f - t) * Vector2.Distance(a, b) + 0.5f) / 0.5f);
-                return ends * Smooth((halfWidth + 0.35f - Mathf.Abs(side)) / 0.7f);
-            }, p => Mathf.Lerp(heightA, heightB, Mathf.Clamp01(Project(p, a, b, out _))));
+                return ends * Smooth((halfWidth + RampShoulder - Mathf.Abs(side)) / 0.7f);
+            }, p =>
+            {
+                float t = Project(p, a, b, out float side), end = Mathf.Min(t, 1f - t) * Vector2.Distance(a, b);
+                // 디딤돌 밑의 땅은 조금 꺼뜨려서 모래나 풀이 돌 위로 올라오지 않게 한다. 거북이는 IslandDresser가 까는 비탈을 밟는다
+                float sink = RampSink * Smooth((halfWidth + 0.2f - Mathf.Abs(side)) / 0.4f) * Smooth(end / 0.6f);
+                return Mathf.Lerp(heightA, heightB, Mathf.Clamp01(t)) - sink;
+            });
         }
 
         public void AddRoom(string name, float x, float z, float halfX, float halfZ, float height, float pitch = 54f, bool isIndoor = false) =>
@@ -289,7 +305,10 @@ namespace PAP.EditorTools
 
             float noise = (Mathf.PerlinNoise(p.x * 0.11f + Seed * 13f, p.y * 0.11f + 60f) - 0.5f) * 2.2f
                         + (Mathf.PerlinNoise(p.x * 0.34f + 20f, p.y * 0.34f + Seed * 5f) - 0.5f) * 0.9f;
-            return inland + noise * CoastNoise * calm;
+            inland += noise * CoastNoise * calm;
+            foreach ((Func<Vector2, float> inside, bool isMerged) in Firm)
+                if (!isMerged || !IsCut) inland = Mathf.Max(inland, inside(p));
+            return inland;
         }
 
         public float BeachWeight(Vector2 p, out float height)
@@ -338,6 +357,8 @@ namespace PAP.EditorTools
                 float roll = Cave != null ? 0f : (Mathf.PerlinNoise(p.x * 0.17f + Seed, p.y * 0.17f + 9f) - 0.5f) * 0.22f;
                 if (Dunes > 0f) roll += Dunes * Mathf.Pow(Mathf.Sin(p.x * 0.26f + p.y * 0.48f + Mathf.Sin(p.x * 0.3f) * 0.8f) * 0.5f + 0.5f, 2f);
                 foreach (Vector3 flat in Flats) roll *= Smooth(Vector2.Distance(p, new Vector2(flat.x, flat.y)) - flat.z);
+                // 계단과 그 위아래 발치에는 모래 언덕이 쌓이지 않는다
+                foreach (Ramp ramp in Ramps) roll *= Smooth((LineDistance(p, new[] { ramp.A, ramp.B }) - ramp.HalfWidth - 0.5f) / 1.5f);
                 height = (height + roll) * (height > 0f ? Smooth(d / 0.9f) : 1f);
             }
 
@@ -363,7 +384,7 @@ namespace PAP.EditorTools
         public Vector2 SocketOutward(Vector2 p) =>
             new Vector2(SocketInside(p - V(0.4f, 0f)) - SocketInside(p + V(0.4f, 0f)), SocketInside(p - V(0f, 0.4f)) - SocketInside(p + V(0f, 0.4f))).normalized;
 
-        public bool IsPaved(Vector2 p) => SocketInside(p) > -1.4f || Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z);
+        public bool IsPaved(Vector2 p) => SocketInside(p) > -1.4f || Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z) || Floors.Exists(floor => floor.Contains(p));
 
         /// <summary>반지름이 radius인 돌을 다른 돌과 겹치지 않게 놓을 수 있으면 자리를 차지하고 true.</summary>
         public bool ClaimStone(Vector2 p, float radius)
@@ -432,16 +453,31 @@ namespace PAP.EditorTools
         }
 
         /// <summary>걸을 수 있는 땅의 경계를 따라 세운 벽.</summary>
-        public Mesh BuildWalls()
+        /// <summary>isSea를 정하면 바다로 뛰어내리는 물가의 벽(true)이나 그 밖의 벽(false)만 세운다.</summary>
+        public Mesh BuildWalls(bool? isSea = null)
         {
             var mesh = new LowPolyMesh();
             Contour(Walkable, 0f, WallStep, 2f, (a, b) =>
             {
+                if (isSea != null && IsSeaEdge((a + b) * 0.5f, Vector2.Perpendicular(b - a).normalized) != isSea) return;
                 Vector3 a0 = new Vector3(a.x, -2f, a.y), b0 = new Vector3(b.x, -2f, b.y), up = Vector3.up * 18f;
                 mesh.Quad(a0, b0, b0 + up, a0 + up, Color.white);
                 mesh.Quad(a0, a0 + up, b0 + up, b0, Color.white);
             });
             return mesh.ToMesh();
+        }
+
+        // 걸을 수 있는 땅의 가장자리에서 바깥으로 곧장 나아가면 다시 땅을 밟지 않고 바다에 떨어지는지
+        private bool IsSeaEdge(Vector2 at, Vector2 side)
+        {
+            Vector2 way = Walkable(at + side * WallStep) < Walkable(at - side * WallStep) ? side : -side;
+            for (float d = WallStep; d < SeaReach; d += WallStep)
+            {
+                if (Walkable(at + way * d) > 0f) return false;
+                if (Inland(at + way * d) < 0f) return true;
+            }
+
+            return false;
         }
 
         // 격자 값이 level을 지나는 선분들을 찾는다

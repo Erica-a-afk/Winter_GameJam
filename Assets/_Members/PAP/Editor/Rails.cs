@@ -234,7 +234,7 @@ namespace PAP.EditorTools
         {
             Transform holder = BuildKit.Child(parent, "ResetPlate", at);
             Transform plate = JarDevices.Plate(site, holder);
-            sensor = site.Trigger(holder, "Sensor", Vector3.up * 0.6f, new Vector3(1.8f, 1.3f, 1.8f));
+            sensor = site.Trigger(holder, "Sensor", Vector3.up * 0.6f, new Vector3(2f, 1.3f, 2f));
             // 발판 옆의 도르래. 밟으면 수레가 처음 자리로 끌려온다는 것을 보여 준다
             GameObject winch = BuildKit.Model(holder, "Winch", site.MeshName("Winch"), new Vector3(0f, 0f, 1.6f), 0f, m =>
             {

@@ -223,6 +223,16 @@ namespace PAP.EditorTools
             }
         }
 
+        /// <summary>잎 뭉텅이의 어두운 속. 잎이 질 때 함께 사라지도록 잎 메시에 넣고, UV를 음수로 두어 잎과 구별한다.</summary>
+        public void LeafCore(Vector3 center, Vector3 radius, Color dark, Color light, int seed, float sway)
+        {
+            leaves ??= new LowPolyMesh();
+            int first = leaves.uvs.Count;
+            dark.a = light.a = sway;
+            leaves.Blob(center, radius, dark, light, seed, 0.2f, 2);
+            for (int i = first; i < leaves.uvs.Count; i++) leaves.uvs[i] = new Vector2(-2f, 0f);
+        }
+
         private static Vector3 Jitter(System.Random random) =>
             new Vector3(Range(random, -1f, 1f), Range(random, -1f, 1f), Range(random, -1f, 1f));
 
@@ -429,6 +439,8 @@ namespace PAP.EditorTools
                 Tri(middle, Point(ia, top), Point(ib, top), topColor);
                 Quad(Point(a, top - bevel), Point(b, top - bevel), Point(ib, top), Point(ia, top), edgeColor);
                 Quad(Point(a, -top), Point(b, -top), Point(b, top - bevel), Point(a, top - bevel), sideColor);
+                // 기울여 세운 돌은 밑면도 보인다. 비워 두면 속이 뚫려 보인다
+                if (tilt != null) Tri(Point(Vector2.zero, -top), Point(b, -top), Point(a, -top), sideColor);
             }
 
             EndGrain();
