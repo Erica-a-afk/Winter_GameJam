@@ -188,7 +188,7 @@ namespace PAP.Orbs.EditorTools
 
         // ---------------------------------------------------------------- 던지는 곳과 받는 곳
 
-        /// <summary>바다 쪽으로 트인 반달 돌마루. 양옆의 큰 돌 둘이 건너편 섬을 액자처럼 두른다.</summary>
+        /// <summary>바다 쪽으로 트인 반달 돌마루. 양옆에 낮은 돌 둘이 서 있다.</summary>
         public static LaunchSpot Launch(IslandSite site, string target, Color stone)
         {
             Vector2 at = Straits.LaunchStand(site.Plan, target, out float yaw);
@@ -212,10 +212,10 @@ namespace PAP.Orbs.EditorTools
             {
                 GameObject horn = BuildKit.Model(floor.transform, "Horn", site.MeshName("LaunchHorn"), new Vector3(s * 3.5f, 0f, 1.7f), 0f, m =>
                 {
-                    for (int i = 0; i < 4; i++) m.Slab(new Vector3(-s * i * i * 0.09f, 0.6f + i * 1.02f, 0f), new Vector3(1.15f - i * 0.2f, 1.08f, 1.2f - i * 0.2f), i * 4f, Shade(stone, 0.9f + i % 2 * 0.08f), i + s, 0.12f, 0.06f, Quaternion.Euler(0f, 0f, s * i * 5f));
-                    m.Blob(new Vector3(0f, 0.14f, 0f), new Vector3(0.95f, 0.26f, 0.95f), stone == Structures.Sandstone ? Hex("A8875A") : Hex("4E6B35"), stone == Structures.Sandstone ? Hex("CDAA74") : Hex("8A9A4C"), 5, 0.2f, 3);
+                    // 던지는 화면에서 거북이를 가리지 않게 낮게 쌓는다
+                    for (int i = 0; i < 2; i++) m.Slab(new Vector3(-s * i * i * 0.09f, 0.6f + i * 1.02f, 0f), new Vector3(1.15f - i * 0.2f, 1.08f, 1.2f - i * 0.2f), i * 4f, Shade(stone, 0.9f + i % 2 * 0.08f), i + s, 0.12f, 0.06f, Quaternion.Euler(0f, 0f, s * i * 5f));
                 });
-                site.Block(horn, Vector3.up * 1.6f, new Vector3(1.1f, 3.2f, 1.1f));
+                site.Block(horn, Vector3.up * 1.05f, new Vector3(1.1f, 2.1f, 1.1f));
             }
 
             return floor.AddComponent<LaunchSpot>();
