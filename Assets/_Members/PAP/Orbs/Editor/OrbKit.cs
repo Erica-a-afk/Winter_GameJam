@@ -551,6 +551,7 @@ namespace PAP.Orbs.EditorTools
             // 작은 땅덩이의 흙과 바위 밑동
             BuildKit.Model(globe, "Earth", "Orb_Globe_Earth_" + world.Theme, Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Soils[(int)world.Theme], 36, new Vector2(0f, -0.62f), new Vector2(0.24f, -0.58f), new Vector2(0.44f, -0.46f), new Vector2(0.6f, -0.28f), new Vector2(0.665f, -0.17f), new Vector2(0f, -0.175f)));
 
+            Seal(globe);
             var ball = new LowPolyMesh();
             ball.Blob(Vector3.zero, Vector3.one * GlobeRadius, Color.white, Color.white, 1, 0f, 5);
             Material glass = BuildKit.GetMaterial("Orb_Glass_" + name, "PAP/Globe");
@@ -560,6 +561,23 @@ namespace PAP.Orbs.EditorTools
             BuildKit.NoShadow(BuildKit.Part(globe, "Glass", BuildKit.SaveMesh("Orb_Globe", ball.ToMesh()), glass));
             return globe.gameObject;
         }
+
+        /// <summary>구슬 속 풍경은 바깥 섬이 사막이나 설원으로 바뀌어도 제 빛깔을 지킨다. 어느 구슬인지 그 빛깔로 알아보기 때문이다.</summary>
+        public static void Seal(Transform inside)
+        {
+            foreach (MeshRenderer look in inside.GetComponentsInChildren<MeshRenderer>(true))
+                look.sharedMaterials = look.sharedMaterials.Select(outer =>
+                {
+                    if (!outer.HasProperty("_Mood") || outer.name.StartsWith(SealedName)) return outer;
+                    Material inner = BuildKit.GetMaterial(SealedName + outer.name, outer.shader.name);
+                    inner.CopyPropertiesFromMaterial(outer);
+                    inner.SetFloat("_Mood", 0f);
+                    if (inner.HasProperty("_Wither")) inner.SetFloat("_Wither", 0f);
+                    return inner;
+                }).ToArray();
+        }
+
+        private const string SealedName = "Orb_Inside_";
 
         // 유리 밖으로 나가는 삼각형을 뺀 모양. unit은 구슬의 1이 펼친 땅에서 몇 미터인지다
         private static Mesh Trim(Mesh source, Transform place, Vector3 middle, float unit, string name)
