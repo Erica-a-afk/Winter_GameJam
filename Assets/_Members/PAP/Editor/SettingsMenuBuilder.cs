@@ -13,9 +13,6 @@ namespace PAP.EditorTools
         // 1920 × 1080 화면에서 잰 자리
         private const float Left = 200f, Bottom = 100f, Width = 580f, RowHeight = 56f, MarkerSize = 40f, MarkerGap = 48f;
         private const int FontSize = 34;
-        // 로고는 화면 한가운데에서 이만큼 위에 온다
-        private const float LogoLift = 170f;
-        private const int LogoSize = 130;
 
         private static readonly Color VeilColor = new Color(0.07f, 0.15f, 0.2f, 0.7f);
         // 눈이나 모래처럼 밝은 화면에서도 글자가 읽히게 하는 그림자
@@ -52,11 +49,6 @@ namespace PAP.EditorTools
             Fill(veil.rectTransform);
 
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
-            // 로고 그림이 나오면 이 오브젝트만 Image로 바꾼다
-            Text logo = Words((RectTransform)holder.transform, "Logo", "로고", font, TextAnchor.MiddleCenter);
-            logo.fontSize = LogoSize;
-            logo.rectTransform.anchoredPosition = Vector2.up * LogoLift;
-
             var rows = new List<Object>();
             for (int i = 0; i < Rows.Length; i++)
             {
