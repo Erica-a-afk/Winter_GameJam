@@ -23,6 +23,7 @@ namespace PAP
         // 등딱지에 살짝 파묻혀야 떠 보이지 않는다
         private const float SettleDepth = 0.05f;
         private const float ThrowLift = 0.32f;
+        private const float SettleTime = 0.22f;
 
         private const float SandSinkDepth = 0.9f;
         private const float SandSinkDuration = 1.6f;
@@ -74,6 +75,10 @@ namespace PAP
         public bool IsHeld => holder != null;
         /// <summary>거북이가 한 번이라도 던졌는지</summary>
         public bool WasThrown => wasThrown;
+        /// <summary>다른 물건을 업은 채로 그 위에 더 쌓을 수 있는지</summary>
+        public virtual bool CanStack => false;
+        /// <summary>업혔을 때 위에 얹힌 것이 올라가는 높이</summary>
+        public float StackHeight => (restHeight - SettleDepth) * 2f;
         public virtual bool CanPickUp => holder == null && !isBusy;
         /// <summary>바람을 탈 만큼 가벼운지. 들고 있는 거북이도 함께 뜰 수 있다.</summary>
         public virtual bool IsLight => true;
@@ -96,7 +101,8 @@ namespace PAP
             outline.enabled = grow > 0f;
         }
 
-        public virtual void PickUp(Transform holdPoint, Island currentIsland)
+        /// <summary>등에 업힌다. lift는 먼저 업힌 것들 위로 올라가는 높이다.</summary>
+        public virtual void PickUp(Transform holdPoint, Island currentIsland, float lift = 0f)
         {
             isBusy = false;
             holder = holdPoint;
@@ -109,9 +115,18 @@ namespace PAP
 
             // 물건마다 키가 달라서 바닥이 등딱지에 닿는 높이로 올린다
             transform.SetParent(holdPoint, true);
-            transform.DOLocalJump(Vector3.up * (restHeight - SettleDepth), PickUpHeight, 1, PickUpDuration).SetLink(gameObject);
+            transform.DOLocalJump(Vector3.up * (lift + restHeight - SettleDepth), PickUpHeight, 1, PickUpDuration).SetLink(gameObject);
             transform.DOLocalRotate(Vector3.zero, PickUpDuration).SetLink(gameObject);
             transform.DOScale(1f, PickUpDuration).SetLink(gameObject);
+        }
+
+        /// <summary>밑에 있던 것이 던져져 한 칸 내려앉는다.</summary>
+        public void SettleTo(float lift)
+        {
+            transform.DOKill();
+            transform.localScale = Vector3.one;
+            transform.DOLocalMove(Vector3.up * (lift + restHeight - SettleDepth), SettleTime).SetEase(Ease.InQuad).SetLink(gameObject);
+            transform.DOLocalRotate(Vector3.zero, SettleTime).SetLink(gameObject);
         }
 
         /// <summary>던지지 않고 등에서 떼어 낸다. 어디로 갈지는 부른 쪽이 정하고, 물리로는 움직이지 않는다.</summary>

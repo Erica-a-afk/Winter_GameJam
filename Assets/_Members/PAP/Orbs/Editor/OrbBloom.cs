@@ -12,7 +12,7 @@ namespace PAP.Orbs.EditorTools
     /// </summary>
     public static class OrbBloom
     {
-        private const int Count = 74;
+        private const int Count = 100;
         private const float RingClear = 1.6f;
 
         private static readonly string[][] Kinds =

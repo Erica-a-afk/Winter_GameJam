@@ -1,15 +1,18 @@
 using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace PAP
 {
-    /// <summary>플레이어 거북이. WASD 이동, 스페이스로 항아리 줍기·던지기, 바람 타고 떠오르기.</summary>
+    /// <summary>플레이어 거북이. WASD 이동, 스페이스로 물건 줍기·던지기, 바람 타고 떠오르기.</summary>
     [RequireComponent(typeof(CharacterController))]
     public class Turtle : MonoBehaviour
     {
         private const float MoveSpeed = 6f;
+        // 섬의 고리를 하나 완성할 때마다 처음 속도의 이만큼씩 빨라진다
+        private const float QuickenStep = 0.08f;
         private const float GroundAcceleration = 26f;
         private const float IceAcceleration = 3.2f;
         private const float IceBraking = 0.9f;
@@ -32,7 +35,7 @@ namespace PAP
         private const float SeaHeight = -0.04f;
         private const float DryHeight = 0.12f;
 
-        private const float PickUpRadius = 1.3f;
+        private const float PickUpRadius = 1.1f;
         private const float PickUpForward = 0.35f;
         private const float ThrowForwardImpulse = 14f;
         private const float ThrowUpImpulse = 8f;
@@ -77,7 +80,7 @@ namespace PAP
         private const float DropInHeight = 7f;
         // 수레 앞 이만큼 안에 몸이 있으면 닿은 것으로 친다
         // 바짝 붙지 않아도 밀리도록 몸보다 조금 크게 앞을 더듬는다
-        private const float PushReach = 0.35f, PushMargin = 0.12f;
+        private const float PushReach = 0.27f, PushMargin = 0.06f;
         // 구르는 수레에 이만큼 넘게 파묻히면 옆으로 비켜난다
         private const float SquashDepth = 0.08f;
         private const float DodgeGap = 0.04f;
@@ -107,17 +110,23 @@ namespace PAP
         private bool isPickedOnIce;
         private Vector3 pickPosition;
         private Vector3 pickedFrom;
-        private Carryable held;
+        // 업은 차례대로 아래부터 쌓인다. 던질 때도 맨 아래, 먼저 업은 것부터 나간다
+        private readonly List<Carryable> stack = new List<Carryable>();
+        private float speed = MoveSpeed;
         private Carryable marked;
         private Island island;
         private bool canControl;
         private bool waitForRelease;
         private bool isFloating;
 
-        public bool IsCarrying => held != null;
+        public bool IsCarrying => stack.Count > 0;
+        private Carryable Held => IsCarrying ? stack[0] : null;
         public bool IsInSea => canControl && transform.position.y < SeaHeight;
 
         public void SetControl(bool enabled) => canControl = enabled;
+
+        /// <summary>걸음이 한 단계 빨라진다.</summary>
+        public void Quicken() => speed += MoveSpeed * QuickenStep;
 
         /// <summary>누르고 있는 방향. 조작이 멈춘 동안에도 알 수 있다.</summary>
         public Vector3 MoveWish
@@ -297,8 +306,8 @@ namespace PAP
             }
 
             isPickedOnIce = false;
-            held.PutBack(pickedFrom);
-            held = null;
+            stack[^1].PutBack(pickedFrom);
+            stack.RemoveAt(stack.Count - 1);
             Teleport(pickPosition, transform.rotation);
             transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
             waitForRelease = true;
@@ -308,8 +317,7 @@ namespace PAP
         public void TakeBack(Carryable item)
         {
             Teleport(throwPosition, throwRotation);
-            item.PickUp(holdPoint, island);
-            held = item;
+            Hold(item);
             waitForRelease = true;
         }
 
@@ -319,7 +327,7 @@ namespace PAP
             island.Visit(null);
             island = destination;
             island.Visit(transform);
-            if (held != null) held.MoveTo(destination);
+            foreach (Carryable item in stack) item.MoveTo(destination);
             Teleport(point.position, point.rotation);
             RememberDryPlace();
             if (isDrop) Teleport(point.position + Vector3.up * DropInHeight, point.rotation);
@@ -352,7 +360,7 @@ namespace PAP
             var direction = new Vector3(input.x, 0f, input.y);
             Move(direction);
             if (input != Vector2.zero) PushCart(direction.normalized);
-            body.Animate(new Vector2(velocity.x, velocity.z).magnitude / MoveSpeed, IsCarrying);
+            body.Animate(new Vector2(velocity.x, velocity.z).magnitude / speed, IsCarrying);
             if (canControl && Keyboard.current.spaceKey.wasPressedThisFrame) UseHands();
             MarkReachable();
             bool isOnThinIce = StandOnThinIce();
@@ -365,12 +373,12 @@ namespace PAP
             if (!FindGround(out RaycastHit ground)) return false;
             if (ground.collider.TryGetComponent(out IceTile tile))
             {
-                if (held != null && canControl) tile.Break(null, transform.position);
+                if (IsCarrying && canControl) tile.Break(null, transform.position);
                 return true;
             }
 
             isPickedOnIce = false;
-            if (held != null && ground.collider.TryGetComponent(out ThinFloor floor)) floor.Break(transform.position);
+            if (IsCarrying && ground.collider.TryGetComponent(out ThinFloor floor)) floor.Break(transform.position);
             return false;
         }
 
@@ -419,7 +427,7 @@ namespace PAP
             if (!Physics.Raycast(spot + Vector3.up * 0.5f, Vector3.down, DodgeGround, mask, QueryTriggerInteraction.Ignore)) return false;
             int count = Physics.OverlapSphereNonAlloc(spot + Vector3.up * (controller.center.y + 0.05f), controller.radius - 0.02f, nearby, mask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (nearby[i].transform != ignored.transform && (held == null || !nearby[i].transform.IsChildOf(held.transform))) return false;
+                if (nearby[i].transform != ignored.transform && !nearby[i].transform.IsChildOf(holdPoint)) return false;
             return true;
         }
 
@@ -438,8 +446,8 @@ namespace PAP
             float acceleration = GroundAcceleration;
             if (IsOnIce()) acceleration = hasInput ? IceAcceleration : IceBraking;
 
-            velocity = Vector3.MoveTowards(velocity, direction * MoveSpeed, acceleration * Time.deltaTime);
-            Updraft wind = held == null || held.IsLight ? Updraft.At(transform.position) : null;
+            velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
+            Updraft wind = !IsCarrying || Held.IsLight ? Updraft.At(transform.position) : null;
             isFloating = wind != null || (isFloating && !controller.isGrounded);
             body.SetFloating(isFloating);
             if (controller.isGrounded)
@@ -481,34 +489,53 @@ namespace PAP
         private bool FindGround(out RaycastHit hit) =>
             Physics.Raycast(new Ray(transform.position + Vector3.up * 0.3f, Vector3.down), out hit, 0.6f, ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore);
 
-        // 들고 있으면 던지고, 빈손이면 가까운 물건을 줍는다
+        // 손 닿는 곳에 더 업을 것이 있으면 업고, 없으면 맨 아래 것부터 던진다
         private void UseHands()
         {
-            if (held != null)
+            Carryable item = FindReachable();
+            if (item == null)
             {
-                throwPosition = transform.position;
-                throwRotation = transform.rotation;
-                held.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
-                held = null;
-                body.Throw();
+                if (IsCarrying) ThrowFirst();
                 return;
             }
 
-            Carryable item = FindNearest<Carryable>(candidate => candidate.CanPickUp);
-            if (item == null) return;
             isPickedOnIce = FindGround(out RaycastHit ground) && ground.collider.TryGetComponent(out IceTile _);
             pickPosition = transform.position;
             pickedFrom = item.transform.position;
-            item.PickUp(holdPoint, island);
-            held = item;
+            Hold(item);
             body.Grab();
+        }
+
+        private Carryable FindReachable() => FindNearest<Carryable>(item => item.CanPickUp && (!IsCarrying || (item.CanStack && Held.CanStack)));
+
+        private void Hold(Carryable item)
+        {
+            float lift = 0f;
+            foreach (Carryable below in stack) lift += below.StackHeight;
+            item.PickUp(holdPoint, island, lift);
+            stack.Add(item);
+        }
+
+        private void ThrowFirst()
+        {
+            throwPosition = transform.position;
+            throwRotation = transform.rotation;
+            Carryable first = Held;
+            stack.RemoveAt(0);
+            first.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
+            body.Throw();
+            float lift = 0f;
+            foreach (Carryable item in stack)
+            {
+                item.SettleTo(lift);
+                lift += item.StackHeight;
+            }
         }
 
         // 지금 스페이스를 누르면 집히는 물건에만 흰 선을 두른다
         private void MarkReachable()
         {
-            bool canReach = canControl && controller.enabled && held == null;
-            Carryable item = canReach ? FindNearest<Carryable>(candidate => candidate.CanPickUp) : null;
+            Carryable item = canControl && controller.enabled ? FindReachable() : null;
             if (item == marked) return;
             if (marked != null) marked.SetHighlighted(false);
             marked = item;

@@ -7,7 +7,7 @@ namespace PAP.Orbs
 {
     /// <summary>
     /// 작은 세계가 담긴 유리구슬. 등에 업고 다니다가 스페이스로 놓는다.
-    /// 꽂는 자리 앞이면 꽂히고, 해협을 사이에 둔 물가에서 바다를 보면 바로 건너편 섬으로 넘어가고, 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
+    /// 꽂는 자리 앞이면 꽂히고, 해협을 사이에 둔 물가에서 바다를 보면 바로 건너편 섬으로 넘어가고(어느 쪽에서든 던질 수 있다), 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
     /// 그래서 잃어버리거나 못 가는 곳에 떨어지는 일이 없다.
     /// </summary>
     public class WorldOrb : Carryable
@@ -59,27 +59,35 @@ namespace PAP.Orbs
         [Tooltip("구슬이 갇혀 있는 우리. 처음부터 나와 있으면 비워 둔다")]
         [SerializeField] private OrbGate cage;
 
+        [Tooltip("나무나 벼랑에 가렸을 때 희고 검게 깜빡이며 비치는 모습")]
+        [SerializeField] private Renderer silhouette;
+
         private bool isTravelling;
 
         public static IReadOnlyList<WorldOrb> All => Orbs;
         public OrbTheme Theme => theme;
         public MergeSite Seat { get; private set; }
         /// <summary>어디에도 꽂히지 않고 땅에 놓여 있는지</summary>
-        public bool IsLoose => !IsHeld && Seat == null && !isTravelling;
-        public override bool CanPickUp => base.CanPickUp && !isTravelling && (cage == null || cage.IsOpen) && (Seat == null || !Seat.IsBusy);
+        public bool IsLoose => !IsHeld && Seat == null && !isTravelling && !IsCaged;
+        // 우리에 갇힌 동안에는 땅이 바뀌어도 그 자리에 떠 있다
+        private bool IsCaged => cage != null && !cage.IsOpen;
+        public override bool CanStack => true;
+        public override bool CanPickUp => base.CanPickUp && !isTravelling && !IsCaged && (Seat == null || !Seat.IsBusy);
 
         private void OnEnable() => Orbs.Add(this);
         private void OnDisable() => Orbs.Remove(this);
 
         private IEnumerator Start()
         {
-            if (cage == null || cage.IsOpen) yield break;
+            if (!IsCaged) yield break;
+            silhouette.enabled = false;
             Vector3 rest = transform.position;
             transform.localScale = Vector3.one * CagedScale;
             transform.position = rest + Vector3.up * CagedHeight;
             transform.DOMoveY(transform.position.y + CagedBob, CagedBobTime).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
             yield return new WaitUntil(() => cage.IsOpen);
             isTravelling = true;
+            silhouette.enabled = true;
             // 창살이 다 내려간 다음에 떨어져야 돌단에 닿는 것이 보인다
             yield return new WaitUntil(() => cage.IsClear);
             transform.DOKill();
@@ -96,11 +104,11 @@ namespace PAP.Orbs
             else glint.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        public override void PickUp(Transform holdPoint, Island currentIsland)
+        public override void PickUp(Transform holdPoint, Island currentIsland, float lift = 0f)
         {
             MergeSite left = Seat;
             Seat = null;
-            base.PickUp(holdPoint, currentIsland);
+            base.PickUp(holdPoint, currentIsland, lift);
             if (left != null) left.Remove();
         }
 

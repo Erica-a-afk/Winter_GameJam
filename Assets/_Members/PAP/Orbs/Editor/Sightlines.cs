@@ -18,7 +18,7 @@ namespace PAP.Orbs.EditorTools
         private const float LeafFit = 0.72f;
         // 이보다 넓은 것은 장식이 아니라 풍경이라 알리기만 한다
         private const float MostWide = 6f, CellGap = 2f, TargetLift = 0.35f;
-        private static readonly string[] Kept = { "Puzzle_", "ResetPlate", "LaunchSpot", "OrbNest", "Terrain", "OrbBridge" };
+        private static readonly string[] Kept = { "Puzzle_", "ResetPlate", "LaunchSpot", "Terrain", "OrbBridge" };
 
         public static void Clear(IslandSite site, IsleLayout layout)
         {

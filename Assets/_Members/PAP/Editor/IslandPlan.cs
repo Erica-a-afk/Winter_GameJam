@@ -21,6 +21,8 @@ namespace PAP.EditorTools
     {
         private const float GridStep = 0.5f;
         private const float WallStep = 0.5f;
+        // 물가의 벽에서 이만큼 안에 바다가 있어야 뛰어내릴 수 있다
+        private const float SeaReach = 4.5f;
         private const float WalkStep = 0.55f;
         // 지하의 방바닥이 이보다 높아지면 벽으로 본다
         private const float CaveRise = 0.7f;
@@ -130,6 +132,8 @@ namespace PAP.EditorTools
         public readonly List<(Vector2[] Line, float HalfWidth)> Waterways = new List<(Vector2[], float)>();
         /// <summary>돌을 깔아 풀이 나지 않는 원. x, z, 반지름</summary>
         public readonly List<Vector3> Paved = new List<Vector3>();
+        /// <summary>판석을 깐 네모난 자리. 풀이 돌을 뚫고 나오지 않고 길돌도 겹치지 않는다</summary>
+        public readonly List<Rect> Floors = new List<Rect>();
         /// <summary>이미 깔린 디딤돌. 나중에 까는 길돌이 겹치지 않게 한다. x, z, 반지름</summary>
         public readonly List<Vector3> Stones = new List<Vector3>();
         /// <summary>걸어 들어갈 수 없는 원. x, z, 반지름</summary>
@@ -380,7 +384,7 @@ namespace PAP.EditorTools
         public Vector2 SocketOutward(Vector2 p) =>
             new Vector2(SocketInside(p - V(0.4f, 0f)) - SocketInside(p + V(0.4f, 0f)), SocketInside(p - V(0f, 0.4f)) - SocketInside(p + V(0f, 0.4f))).normalized;
 
-        public bool IsPaved(Vector2 p) => SocketInside(p) > -1.4f || Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z);
+        public bool IsPaved(Vector2 p) => SocketInside(p) > -1.4f || Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z) || Floors.Exists(floor => floor.Contains(p));
 
         /// <summary>반지름이 radius인 돌을 다른 돌과 겹치지 않게 놓을 수 있으면 자리를 차지하고 true.</summary>
         public bool ClaimStone(Vector2 p, float radius)
@@ -449,16 +453,31 @@ namespace PAP.EditorTools
         }
 
         /// <summary>걸을 수 있는 땅의 경계를 따라 세운 벽.</summary>
-        public Mesh BuildWalls()
+        /// <summary>isSea를 정하면 바다로 뛰어내리는 물가의 벽(true)이나 그 밖의 벽(false)만 세운다.</summary>
+        public Mesh BuildWalls(bool? isSea = null)
         {
             var mesh = new LowPolyMesh();
             Contour(Walkable, 0f, WallStep, 2f, (a, b) =>
             {
+                if (isSea != null && IsSeaEdge((a + b) * 0.5f, Vector2.Perpendicular(b - a).normalized) != isSea) return;
                 Vector3 a0 = new Vector3(a.x, -2f, a.y), b0 = new Vector3(b.x, -2f, b.y), up = Vector3.up * 18f;
                 mesh.Quad(a0, b0, b0 + up, a0 + up, Color.white);
                 mesh.Quad(a0, a0 + up, b0 + up, b0, Color.white);
             });
             return mesh.ToMesh();
+        }
+
+        // 걸을 수 있는 땅의 가장자리에서 바깥으로 곧장 나아가면 다시 땅을 밟지 않고 바다에 떨어지는지
+        private bool IsSeaEdge(Vector2 at, Vector2 side)
+        {
+            Vector2 way = Walkable(at + side * WallStep) < Walkable(at - side * WallStep) ? side : -side;
+            for (float d = WallStep; d < SeaReach; d += WallStep)
+            {
+                if (Walkable(at + way * d) > 0f) return false;
+                if (Inland(at + way * d) < 0f) return true;
+            }
+
+            return false;
         }
 
         // 격자 값이 level을 지나는 선분들을 찾는다

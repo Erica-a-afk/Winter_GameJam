@@ -429,6 +429,8 @@ namespace PAP.EditorTools
                 Tri(middle, Point(ia, top), Point(ib, top), topColor);
                 Quad(Point(a, top - bevel), Point(b, top - bevel), Point(ib, top), Point(ia, top), edgeColor);
                 Quad(Point(a, -top), Point(b, -top), Point(b, top - bevel), Point(a, top - bevel), sideColor);
+                // 기울여 세운 돌은 밑면도 보인다. 비워 두면 속이 뚫려 보인다
+                if (tilt != null) Tri(Point(Vector2.zero, -top), Point(b, -top), Point(a, -top), sideColor);
             }
 
             EndGrain();

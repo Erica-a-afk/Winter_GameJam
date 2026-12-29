@@ -12,7 +12,7 @@ namespace PAP.Orbs
     public class HeartResult : MonoBehaviour
     {
         private const int Parts = 3;
-        private const float LiftHeight = 5f, LiftTime = 0.8f;
+        private const float LiftHeight = 30f, LiftTime = 1.5f;
         private const float FallHeight = 7f, JoinTime = 1f, JoinGap = 0.2f;
         // 맞물리는 순간 조각은 바깥으로 튕겼다가 박히고, 마지막 조각은 고리째 눌러 흔든다
         private const float KickReach = 0.2f, KickTime = 0.34f, PressDepth = 0.13f;
@@ -38,6 +38,8 @@ namespace PAP.Orbs
 
         /// <summary>어느 심장이든 깨어나거나 잠들 때</summary>
         public static event Action Changed;
+        /// <summary>조각이 다 모여 고리 하나가 온전해졌을 때</summary>
+        public static event Action Completed;
         public bool IsAwake => gathered == Parts && site.Current != null;
 
         private void Awake()
@@ -53,7 +55,7 @@ namespace PAP.Orbs
             site.Changed += Refresh;
         }
 
-        /// <summary>우리에서 풀려난 조각이 떠오른다.</summary>
+        /// <summary>우리에서 풀려난 조각이 점점 빠르게 솟아 화면 밖으로 사라진다.</summary>
         public IEnumerator Lift(int part)
         {
             for (int i = part; i < pieces.Length; i += Parts) pieces[i].DOMoveY(LiftHeight, LiftTime).SetRelative().SetEase(Ease.InCubic).SetLink(gameObject);
@@ -81,6 +83,7 @@ namespace PAP.Orbs
 
             yield return joining.WaitForCompletion();
             gathered++;
+            if (gathered == Parts) Completed?.Invoke();
             Refresh();
             if (IsAwake) yield return new WaitForSeconds(SpinRest);
         }

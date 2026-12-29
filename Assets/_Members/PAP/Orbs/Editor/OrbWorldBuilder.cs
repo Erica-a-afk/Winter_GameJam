@@ -19,6 +19,7 @@ namespace PAP.Orbs.EditorTools
     /// </summary>
     public static class OrbWorldBuilder
     {
+        private const string SeaWall = "SeaWall";
         private const string ScenePath = BuildKit.Root + "/Scenes/PAP_OrbWorld.unity";
         private const float FarPlane = 1600f;
         // 조각까지 붙은 섬 전체가 한 화면에 들어오는 거리. 폭에 견준 값이다
@@ -97,17 +98,36 @@ namespace PAP.Orbs.EditorTools
             var game = new GameObject("OrbGame").AddComponent<OrbGame>();
             BuildKit.SetFields(game, ("islandCamera", CreateCamera(center, distance)), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
             BuildKit.SetArray(game, "islands", isles.Select(isle => (Object)isle.Island).ToList());
+            BuildKit.SetArray(game, "seaWalls", isles.Select(isle => (Object)isle.Island.transform.Find(SeaWall).GetComponent<Collider>()).ToList());
             var mood = game.gameObject.AddComponent<OrbMood>();
             BuildKit.SetArray(mood, "isles", isles.Select(isle => (Object)isle.Island.transform).ToList());
             foreach (Isle isle in isles) BuildKit.SetFields(isle.Site.Root.GetComponentInChildren<MergeSite>(), ("mood", mood));
             OrbEnding.Build(isles.Select(isle => (isle.Island.transform, isle.Parts.Heart)).ToArray(), center, distance);
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
+            KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>());
             ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
+        }
+
+        // 사막 구슬을 꽂으면 나무의 잎이 모두 진다. 마른 땅에서 사는 것들만 잎을 지킨다
+        private static readonly string[] Hardy = { "Palm", "Cactus", "Agave", "Dry" };
+
+        private static void KeepLeaves()
+        {
+            Material hardy = BuildKit.GetMaterial("Foliage_Hardy", "PAP/Foliage");
+            hardy.CopyPropertiesFromMaterial(BuildKit.Foliage);
+            hardy.SetFloat("_Wither", 0f);
+            foreach (MeshRenderer look in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(look => look.sharedMaterial == BuildKit.Foliage))
+                for (Transform up = look.transform; up != null; up = up.parent)
+                    if (Hardy.Any(up.name.StartsWith))
+                    {
+                        look.sharedMaterial = hardy;
+                        break;
+                    }
         }
 
         // ---------------------------------------------------------------- 섬
@@ -147,8 +167,11 @@ namespace PAP.Orbs.EditorTools
             new IslandDresser(plan, root, Props()).Dress();
             plan.IsCut = false;
             Sightlines.Clear(site, IsleLayout.Of(plan));
+            OrbKit.FrameReveals(site);
 
-            Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls());
+            Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls(false));
+            // 빈손이면 어디서든 바다로 뛰어들 수 있고, 구슬을 업었을 때만 막는다
+            Wall(root, SeaWall, plan.Name + "_SeaWall", plan.BuildWalls(true));
             Vector2 inward = (plan.BeachIn - plan.BeachOut).normalized;
             Transform spawn = BuildKit.Child(root, "SpawnPoint", plan.OnGround(plan.Shore + inward * 2.4f, 0.05f));
             spawn.localRotation = Quaternion.LookRotation(new Vector3(inward.x, 0f, inward.y));
@@ -268,14 +291,14 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 
-        // 해협을 사이에 둔 두 자리를 잇는다. 던지는 쪽이 벼랑이라 건너편에서 되던질 수는 없다
+        // 해협을 사이에 둔 두 돌마루를 잇는다. 양쪽에서 서로 던진다
         private static void Aim(LaunchSpot spot, Isle target, Isle source)
         {
             if (target == null) return;
-            Transform nest = target.Parts.Nests[source.Recipe.Name];
-            Face(spot.transform, nest.position);
-            BuildKit.SetFields(spot, ("landing", nest));
-            ThrowViews.Fit(source.Island.transform, ThrowViews.NameOf(source.Recipe.Name, target.Recipe.Name), spot.transform, nest);
+            Transform landing = target.Parts.Launches.First(other => other.Target == source.Recipe.Name).Spot.transform;
+            Face(spot.transform, landing.position);
+            BuildKit.SetFields(spot, ("landing", landing));
+            ThrowViews.Fit(source.Island.transform, ThrowViews.NameOf(source.Recipe.Name, target.Recipe.Name), spot.transform, landing);
         }
 
         private static void Face(Transform spot, Vector3 to) =>
