@@ -16,7 +16,7 @@ namespace PAP
         // 화면
         Tick, Accept,
         // 가끔 들리는 자연
-        Bird, Gull, Wave, Insect, IceCreak, Rumble, Creak
+        Bird, Gull, Wave, Insect, IceCreak, Rumble, Creak, Gust, SandGust, FishJump, Frost, LavaPop
     }
 
     /// <summary>밟으면 제 소리를 내는 땅.</summary>

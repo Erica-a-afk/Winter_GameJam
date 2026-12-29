@@ -188,6 +188,7 @@ namespace PAP.Orbs.EditorTools
                     spray.transform.localPosition = points[i] + Vector3.up * 0.1f;
                     ParticleSystem.MainModule main = spray.main;
                     main.playOnAwake = true;
+                    SoundBuilder.Near(site.Root, spray.transform.position, "Loop_Fall", 0.8f, 20f);
                 }
             }
         }

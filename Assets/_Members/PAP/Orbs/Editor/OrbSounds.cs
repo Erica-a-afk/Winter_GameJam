@@ -12,7 +12,8 @@ namespace PAP.Orbs.EditorTools
         private static readonly (string Name, string Clip, float Volume, float Reach, int Count)[] Near =
         {
             ("Campfire", "Loop_Fire", 0.9f, 11f, 1), ("Forge", "Loop_Fire", 1f, 14f, 1),
-            ("Brook", "Loop_Stream", 0.5f, 15f, 3), ("LavaRiver", "Loop_Lava", 0.8f, 16f, 2), ("CraterLava", "Loop_Lava", 1f, 24f, 1)
+            ("Brook", "Loop_Stream", 0.5f, 15f, 3), ("LavaRiver", "Loop_Lava", 0.8f, 16f, 2), ("CraterLava", "Loop_Lava", 1f, 24f, 1),
+            ("PitLava", "Loop_Lava", 0.5f, 10f, 1), ("SlabLava", "Loop_Lava", 0.6f, 12f, 1)
         };
 
         public static void Build(Island[] isles, MergeSite[] sites, OrbGame game, Transform turtle, Camera view)

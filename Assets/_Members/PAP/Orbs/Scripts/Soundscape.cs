@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 namespace PAP.Orbs
 {
     /// <summary>
-    /// 늘 깔려 있는 바다와 섬의 자연 소리, 가끔 들리는 새나 얼음 갈라지는 소리, 배경음악.
+    /// 늘 깔려 있는 바다와 섬의 자연 소리, 가끔 들리는 돌풍이나 얼음 갈라지는 소리, 배경음악.
     /// 구슬을 꽂으면 그 구슬의 세계 소리가 섬의 소리를 덮는다.
     /// </summary>
     public class Soundscape : MonoBehaviour
@@ -20,8 +20,8 @@ namespace PAP.Orbs
         // 차례는 OrbTheme과 같다
         private static readonly Sound[][] IsleCalls =
         {
-            new[] { Sound.Bird, Sound.Bird, Sound.Bird, Sound.Creak }, new[] { Sound.Insect }, new[] { Sound.Bird, Sound.Insect, Sound.Wave },
-            new[] { Sound.IceCreak }, new[] { Sound.Rumble }
+            new[] { Sound.Gust, Sound.Gust, Sound.Bird, Sound.Creak }, new[] { Sound.SandGust, Sound.SandGust, Sound.Insect }, new[] { Sound.FishJump, Sound.FishJump, Sound.Bird },
+            new[] { Sound.Frost, Sound.Frost, Sound.IceCreak }, new[] { Sound.LavaPop, Sound.LavaPop, Sound.Rumble }
         };
 
         [SerializeField] private SoundBank bank;
