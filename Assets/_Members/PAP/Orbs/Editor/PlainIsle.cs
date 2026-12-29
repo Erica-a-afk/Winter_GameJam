@@ -14,7 +14,6 @@ namespace PAP.Orbs.EditorTools
         public override string Name => "Plain";
         public override int Order => 1;
         public override Vector3 Place => Vector3.zero;
-        public override Material Ground => BuildKit.Ground("Orb_Ground_Plain", Surface.Grass, Surface.Dirt);
         public override OrbTheme Orb => OrbTheme.Plain;
         public override Color Glass => Hex("DCEBF2");
         public override System.Func<Vector2, bool> Dry => PlainIsle.IsLakeBed;
@@ -38,7 +37,7 @@ namespace PAP.Orbs.EditorTools
 
         // 잘린 자리와 그 남쪽의 받침, 서쪽 곶의 던지는 곳과 받는 곳
         private static readonly Vector2 Hole = V(-36f, 2f), Seat = V(-32.6f, -15.2f), WestLaunch = V(-65.4f, 7.6f), WestNest = V(-60f, -2.2f), EastLaunch = V(74f, -27.4f);
-        private static readonly Vector2 WestGate = V(-53.6f, 3f), LakeGate = V(-18f, 0f), EastGate = V(22f, -8f);
+        private static readonly Vector2 WestGate = V(-53.6f, 3f), LakeGate = V(-18f, 0f), EastGate = V(22f, -8f), FarmGate = V(-59.8f, -9.4f), EastNest = V(61.4f, 9.6f);
         // 0번 줄이 잘린 자리에서 동쪽으로 나와 호수 바닥을 건넌다. 앞의 네 줄은 섬에 남은 선로다
         private static readonly RailTrack Track = new RailTrack(V(-36f, 0f),
             6, 0, 13, 0, 13, 0, 13, -4, 13, -4, 31, -4,
@@ -84,7 +83,8 @@ namespace PAP.Orbs.EditorTools
             plan.Box(V(-18f, -25f), V(1.7f, 21.1f), 6.2f);
             plan.Box(V(-18f, 10f), V(1.7f, 6.1f), 6.2f);
             // 서쪽 곶을 농가와 잘린 자리에서 갈라놓는 능선. 북쪽은 고원 벼랑에 닿고 가운데에 문이 있다
-            plan.Box(V(-61f, -9.4f), V(9f, 1.4f), 5.4f);
+            plan.Box(V(-67f, -9.4f), V(4.6f, 1.4f), 5.4f);
+            plan.Box(V(-54.6f, -9.4f), V(2.6f, 1.4f), 5.4f);
             plan.Box(V(-53.6f, -5.9f), V(1.5f, 4.9f), 5.4f);
             plan.Box(V(-53.6f, 12.4f), V(1.5f, 5.5f), 5.4f);
             // 호수와 동쪽 마을 사이
@@ -120,9 +120,8 @@ namespace PAP.Orbs.EditorTools
             plan.Bed = p => IsLakeBed(p) ? 1f : 0f;
             plan.BedTop = 2.1f;
             plan.Hole = new Vector3(Hole.x, Hole.y, HoleRadius);
-            plan.Flats.Add(new Vector3(Hole.x, Hole.y, HoleRadius + 4f));
-            plan.Bare.Add(new Vector3(Hole.x, Hole.y, HoleRadius + 1.6f));
-            foreach (Vector3 spot in new[] { new Vector3(Seat.x, Seat.y, 3f), new Vector3(WestLaunch.x, WestLaunch.y, 4.4f), new Vector3(WestNest.x, WestNest.y, 3f), new Vector3(EastLaunch.x, EastLaunch.y, 4f), new Vector3(WestGate.x, WestGate.y, 3.4f), new Vector3(LakeGate.x, LakeGate.y, 3.4f), new Vector3(EastGate.x, EastGate.y, 3.6f) }) plan.Flats.Add(spot);
+            OrbBoards.Prepare(plan);
+            foreach (Vector3 spot in new[] { new Vector3(Seat.x, Seat.y, 3f), new Vector3(WestLaunch.x, WestLaunch.y, 4.4f), new Vector3(WestNest.x, WestNest.y, 3f), new Vector3(EastLaunch.x, EastLaunch.y, 4f), new Vector3(WestGate.x, WestGate.y, 3.4f), new Vector3(LakeGate.x, LakeGate.y, 3.4f), new Vector3(EastGate.x, EastGate.y, 3.6f), new Vector3(FarmGate.x, FarmGate.y, 3.4f), new Vector3(EastNest.x, EastNest.y, 3f) }) plan.Flats.Add(spot);
             // 선로가 지나는 자리. 호수 바닥에서도 소품이 끼어들지 않는다
             foreach (Vector2Int cell in Track.Links.Keys.Where(cell => cell.x > 5))
             {
@@ -167,11 +166,13 @@ namespace PAP.Orbs.EditorTools
             var parts = new IsleParts { Nest = OrbKit.Nest(site, WestNest, "TallGrass", Stone) };
             OrbGate west = OrbKit.Gate(site, WestGate, 90f, 4.6f, Stone), lake = OrbKit.Gate(site, LakeGate, 90f, 5f, Stone), east = OrbKit.Gate(site, EastGate, 90f, 5f, Stone);
             // 고원으로 오르는 계단과 지름길의 문. 얼음 구슬을 얻은 뒤에 열린다
-            OrbKit.Gate(site, V(33f, 13f), 0f, 4.6f, Stone, 3.4f);
-            OrbKit.Gate(site, V(-25.6f, 21.2f), 58f, 4.4f, Stone, 3.4f);
+            OrbGate stairs = OrbKit.Gate(site, V(33f, 13f), 0f, 4.6f, Stone, 3.4f), shortcut = OrbKit.Gate(site, V(-25.6f, 21.2f), 58f, 4.4f, Stone, 3.4f), farm = OrbKit.Gate(site, FarmGate, 0f, 4.6f, Stone);
+            parts.Nests["Volcano"] = OrbKit.Nest(site, EastNest, "TallGrass", Stone);
+            // 정상 신전의 심장. 얼음 구슬의 짝이다
+            parts.Heart = OrbKit.Heart(site, Peak + V(0f, 1.6f), OrbTheme.Ice, 0f, 34f, 0.9f);
 
             // 섬에 남은 선로와 문
-            float Lift(Vector2Int cell) => OrbWorlds.IsInside(site.Plan, Track, cell) ? 0.07f : site.Plan.Height(Track.At(cell.x, cell.y)) - Ground;
+            float Lift(Vector2Int cell) => OrbBoards.IsInside(site.Plan, Track, cell) ? 0.07f : site.Plan.Height(Track.At(cell.x, cell.y)) - Ground;
             GatePlug Plug(string name, int i, int j, OrbGate gate, Cutscene scene)
             {
                 Vector2 at = Track.At(i, j);
@@ -182,13 +183,16 @@ namespace PAP.Orbs.EditorTools
 
             GatePlug lakePlug = Plug("LakePlug", 9, 0, lake, null), eastPlug = Plug("EastPlug", 29, -4, east, site.Scene(site.Root, new Vector3(EastGate.x - 2f, Ground, EastGate.y), 34f, 50f));
 
-            parts.Worlds[(int)OrbTheme.Plain] = OrbWorlds.Plain(site, new[] { "S.  .", "... .", "....P", ".  .G" }, V(8f, -4.4f), 9, west, site.Scene(site.Root, new Vector3(WestGate.x, Ground, WestGate.y), 32f, 50f));
-            parts.Worlds[(int)OrbTheme.Desert] = OrbWorlds.Desert(site, Track, Lift, new[] { (-1, -1, true), (0, -1, false) }, V(5.4f, -6.6f), 5, rails =>
+            var boards = new OrbBoards(site, parts, 9);
+            boards.Stones(new[] { "S.  .", "... .", "....P", ".  .G" }, OrbKit.Opens(site, west));
+            boards.Rails(Track, Lift, new[] { (-1, -1, true), (0, -1, false) }, V(5.4f, -6.6f), rails =>
             {
                 rails.Join(lakePlug, 9, 0);
                 rails.Join(eastPlug, 29, -4);
-                rails.LayTrack(site.Root, cell => !OrbWorlds.IsInside(site.Plan, Track, cell)).name = "OldRails";
             });
+            boards.Channel(new[] { -1, 2, 2, 0, 0, 2, 9, 0, 0, 3, 6, 0, 1, 3, 9, 1, 1, 2, 3, 0, 2, 2, 3, 1, 2, 1, 6, 1, 3, 1, 6, 1, 3, 2, 5, 0, 3, 3, 12, 0, 2, 3, 3, 0, 2, 4, 4, 0 }, new[] { new Vector2Int(2, 4) }, OrbKit.Opens(site, farm));
+            boards.Ice(new[] { "......", "G..#..", ".....#", ".#....", "#.....", "....##" }, new Vector2Int(-1, 0), OrbKit.Opens(site, stairs, 40f), parts.Heart);
+            boards.Lava(new[] { " ooo ", " oooo", " oooo", " ooo " }, new Vector2Int(1, -1), new Vector2Int(5, 2), OrbKit.Opens(site, shortcut, 36f));
             parts.Seat = OrbKit.Seat(site, Seat, Hole);
             parts.Refuge = BuildKit.Child(site.Root, "Refuge", site.Plan.OnGround(Seat + V(2.6f, -1.6f)));
 
@@ -196,7 +200,6 @@ namespace PAP.Orbs.EditorTools
             parts.Launches.Add((toDesert, "Desert"));
             parts.Launches.Add((OrbKit.Launch(site, EastLaunch, 74f, Stone), "River"));
             parts.Effects.Add(Drain(site));
-            parts.Effects.Add(Bloom(site));
             return parts;
         }
 
@@ -211,32 +214,12 @@ namespace PAP.Orbs.EditorTools
             var effect = lake.AddComponent<LakeEffect>();
             BuildKit.SetArray(effect, "pools", new Object[] { Part("Lake"), Part("Outlet") });
             BuildKit.SetArray(effect, "falls", new List<Object> { Part("UpperFall").gameObject, Part("Spring").gameObject, Part("LowerFall").gameObject }.Concat(site.Root.GetComponentsInChildren<ParticleSystem>().Where(p => p.name == "Spray" && p.transform.parent == site.Root).Select(p => (Object)p.gameObject)).ToList());
-            BuildKit.SetFields(effect, ("scene", site.Scene(site.Root, new Vector3(Lake.x, 1f, Lake.y + 1f), 48f, 52f)));
 
             // 물이 빠지면 드러나는 것들. 물속에서도 어렴풋이 비친다
             Put(site, "SunkenBoat", 10.4f, -2.4f, 128f, new Vector3(1.5f, 0.8f, 3.4f), m => Landmarks.RowBoat(m, Shade(Structures.Wood, 0.7f)), -0.12f);
             GameObject ribs = site.Place("LakeRibs", 3.2f, -13.2f, 24f, m => Landmarks.GiantRibs(m, Hex("B9B49E"), 4), -0.2f);
             ribs.transform.localScale = Vector3.one * 0.72f;
             for (int i = 0; i < 3; i++) site.Place("SunkenPillar", -3.6f + i * 3.1f, -11.4f - i % 2, 40f * i, m => Structures.FallenPillar(m, Hex("8C8C80"), 30 + i), -0.16f).transform.localScale = Vector3.one * 0.6f;
-            return effect;
-        }
-
-        // 평야 구슬을 꽂은 동안 받침 둘레와 능선에 피어나는 꽃과 풀
-        private static IslandEffect Bloom(IslandSite site)
-        {
-            Transform holder = BuildKit.Child(site.Root, "Bloom", Vector3.zero);
-            var pieces = new List<Object>();
-            string[] kinds = { "Flower_White", "TallGrass", "Flower_Violet", "Fern" };
-            for (int i = 0; i < 150 && pieces.Count < 80; i++)
-            {
-                float angle = i * 2.399f, reach = 15.4f + i % 17 * 0.62f;
-                Vector2 at = Hole + V(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
-                if (site.Plan.Inland(at) < 1.6f || site.Plan.IsBlocked(at, 0.7f) || site.Plan.TrailDistance(at) < 0.5f || Vector2.Distance(at, Seat) < 2.6f || site.Plan.InRamp(at) || Track.Links.Keys.Any(cell => Vector2.Distance(at, Track.At(cell.x, cell.y)) < 1.7f)) continue;
-                pieces.Add(Grow(site, holder, kinds[i % 4], at, 0.9f + i % 5 * 0.12f, i * 53f).transform);
-            }
-
-            var effect = holder.gameObject.AddComponent<GrowthEffect>();
-            BuildKit.SetArray(effect, "pieces", pieces);
             return effect;
         }
 
@@ -397,8 +380,8 @@ namespace PAP.Orbs.EditorTools
                     m.Slab(Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 7f, 6.8f), new Vector3(3.9f, 0.7f, 1.3f), angle, Shade(Hex("BDB5A6"), 0.9f + (i + 4) % 3 * 0.06f), i + 9, 0.08f, 0.04f);
                 }
             });
-            // 다섯 구슬의 큰 제단
-            Put(site, "GreatAltar", center.x, center.y + 1.6f, 0f, new Vector3(4.6f, 1.6f, 4.6f), OrbKit.GreatAltar);
+            // 섬의 심장이 서는 큰 제단
+            site.Place("GreatAltar", center.x, center.y + 1.6f, 0f, OrbKit.GreatAltar);
             Put(site, "FallenPillar", 25.4f, 17.4f, 34f, new Vector3(1f, 1f, 4.6f), m => Structures.FallenPillar(m, Hex("BDB5A6"), 18));
         }
 

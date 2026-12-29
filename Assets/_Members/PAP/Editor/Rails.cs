@@ -60,18 +60,20 @@ namespace PAP.EditorTools
 
         public readonly RailTrack Track;
         public readonly Transform Root;
+        public RailYard Yard => yard;
+        public IReadOnlyList<Object> Carts => carts;
         private readonly IslandSite site;
         private readonly RailYard yard;
         private readonly List<Object> carts = new List<Object>(), stops = new List<Object>();
         private readonly Transform owner;
         private readonly System.Func<Vector2Int, float> lift;
 
-        /// <summary>owner는 레일과 발판이 딸리는 곳, lift는 칸마다 땅이 높거나 낮은 정도. 비우면 섬에 딸린 평평한 레일이다.</summary>
+        /// <summary>owner는 Finish가 까는 레일과 발판이 딸리는 곳, lift는 칸마다 땅이 높거나 낮은 정도. 비우면 섬에 딸린 평평한 레일이다.</summary>
         public RailSet(IslandSite site, string name, RailTrack track, Transform owner = null, System.Func<Vector2Int, float> lift = null)
         {
             (this.site, Track, this.lift) = (site, track, lift);
             this.owner = owner != null ? owner : site.Root;
-            Root = BuildKit.Child(this.owner, name, new Vector3(track.Origin.x, IslandPlans.Ground, track.Origin.y));
+            Root = BuildKit.Child(site.Root, name, new Vector3(track.Origin.x, IslandPlans.Ground, track.Origin.y));
             yard = Root.gameObject.AddComponent<RailYard>();
         }
 
@@ -177,7 +179,7 @@ namespace PAP.EditorTools
         /// <summary>broken에 적은 칸에는 레일을 깔지 않는다. resetAt은 수레를 되돌리는 발판 자리.</summary>
         public void Finish(Vector2 resetAt, params Vector2Int[] broken)
         {
-            LayTrack(Root, cell => !broken.Contains(cell));
+            LayTrack(owner == site.Root ? Root : owner, cell => !broken.Contains(cell));
             Transform plate = ResetPlate(site, owner, site.Plan.OnGround(resetAt, 0.08f), out BoxCollider sensor);
 
             var serialized = new SerializedObject(yard);

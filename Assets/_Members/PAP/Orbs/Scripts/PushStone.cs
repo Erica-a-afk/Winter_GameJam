@@ -27,7 +27,7 @@ namespace PAP.Orbs
         public Vector2Int Cell { get; private set; }
         public bool IsSettled { get; private set; }
 
-        private void Awake() => Cell = start;
+        public void Prepare() => Cell = start;
 
         public bool TryFindPush(Vector3 from, Vector3 move, out Vector3 way) => Cart.TryFindPush(from - transform.position, yard.transform, move, out way);
 
