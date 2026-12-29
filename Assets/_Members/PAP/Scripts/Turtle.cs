@@ -327,6 +327,7 @@ namespace PAP
 
         private void Update()
         {
+            if (SettingsMenu.IsPaused) return;
             Vector2 input = canControl ? ReadMove() : Vector2.zero;
 
             // 되돌아온 직후 누르고 있던 키 때문에 곧바로 다시 빠지지 않게 한다

@@ -104,6 +104,7 @@ namespace PAP.Orbs.EditorTools
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
+            SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>());
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
         }
