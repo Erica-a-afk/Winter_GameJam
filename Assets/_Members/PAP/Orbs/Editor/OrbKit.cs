@@ -478,13 +478,17 @@ namespace PAP.Orbs.EditorTools
             return heart;
         }
 
+        // 멀리서도 어느 지역의 구슬인지 알아보게 진하게 쓴다
+        private static readonly Color[] GhostTints = { Hex("6FA83C"), Hex("E8A24A"), Hex("2F9C96"), Hex("BFE6FF"), Hex("D9482A") };
+
         /// <summary>고리의 빈자리에 그 섬의 구슬을 흐리게 비춘다. 어느 구슬을 넣어야 하는지 보고 바로 안다.</summary>
         public static void Haunt(HeartResult heart, WorldOrb orb)
         {
             Transform ghost = heart.transform.Find("Ghost"), globe = orb.transform.Find("Model").GetChild(0);
             Transform inside = BuildKit.Child(ghost, "Inside", Vector3.zero);
-            Material faint = BuildKit.GetMaterial("Orb_GhostInside", "PAP/Ghost");
+            Material faint = BuildKit.GetMaterial("Orb_GhostInside_" + orb.Theme, "PAP/Ghost");
             faint.SetFloat("_Inside", 1f);
+            faint.SetColor("_Tint", GhostTints[(int)orb.Theme]);
             foreach (MeshFilter part in globe.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (part.name == "Glass") continue;

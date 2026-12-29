@@ -63,7 +63,13 @@ namespace PAP.Orbs
         {
             Island isle = isles[data.isle];
             turtle.WakeAt(isle, data.place, data.facing);
-            foreach ((WorldOrb orb, OrbNote _) in orbs.Zip(data.orbs, (orb, note) => (orb, note)).Where(pair => pair.note.place == OrbPlace.Held).OrderBy(pair => pair.note.index)) turtle.Take(orb);
+            foreach ((WorldOrb orb, OrbNote _) in orbs.Zip(data.orbs, (orb, note) => (orb, note)).Where(pair => pair.note.place == OrbPlace.Held).OrderBy(pair => pair.note.index))
+            {
+                // 갇혀 있던 먼 섬에서 날아오지 않게 곁에 두고 업힌다
+                orb.transform.position = turtle.transform.position + Vector3.up;
+                turtle.Take(orb);
+            }
+
             return isle;
         }
     }

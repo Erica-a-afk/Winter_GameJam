@@ -96,6 +96,7 @@ namespace PAP.Orbs
             yield return islandCamera.Enter(visited, turtle.transform);
             isAtSea = false;
             yield return fade.Reveal();
+            guide.Begin();
             turtle.SetControl(true);
             isMoving = false;
         }
