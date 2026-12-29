@@ -74,6 +74,7 @@ namespace PAP.Orbs.EditorTools
             {
                 Vector2 beside = boards.Beside(seam.First());
                 foreach (Board board in seam.Where(HasReset)) boards.resets[board] = beside;
+                if (seam.Any(HasReset)) site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 1.6f));
             }
 
             foreach (IGrouping<OrbTheme, Board> group in layout.Boards.GroupBy(board => board.Orb))
@@ -214,11 +215,12 @@ namespace PAP.Orbs.EditorTools
         {
             IslandPlan plan = site.Plan;
             float height = layout.HeightOf(board.Level);
-            bool IsFree(Vector2 at, float gap) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 1.7f) - height) < 0.35f)
+            bool IsFree(Vector2 at, float gap, float edge) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * edge) - height) < 0.35f)
                 && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > gap) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
                 && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
             // 판 뒤(북쪽)에 서면 화면에서 선로 위에 얹힌 듯 보인다. 양옆과 앞을 먼저 살피고, 판에서도 넉넉히 뗀다
-            foreach ((float gap, bool isAside) in new[] { (2.9f, true), (2.3f, true), (2.9f, false), (1.9f, false) })
+            // 벼랑 바위의 윗면은 땅 안쪽으로 1m 넘게 걸쳐 있어서 벼랑에서도 뗀다
+            foreach ((float gap, bool isAside, float edge) in new[] { (2.9f, true, 2.8f), (2.3f, true, 2.8f), (2.9f, false, 2.8f), (2.3f, true, 2.3f), (1.9f, false, 2.3f), (1.9f, false, 1.7f) })
                 foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })
                     for (int i = 0; i < 32 * 24; i++)
                     {
@@ -226,7 +228,7 @@ namespace PAP.Orbs.EditorTools
                         Rect area = board.Area;
                         if (isAside && (Mathf.Sin(angle) > 0.4f || away > MostAway)) continue;
                         Vector2 at = area.center + V(Mathf.Cos(angle) * (area.width * 0.5f + away), Mathf.Sin(angle) * (area.height * 0.5f + away));
-                        if (plan.SocketInside(at) > room && IsFree(at, gap)) return at;
+                        if (plan.SocketInside(at) > room && IsFree(at, gap, edge)) return at;
                     }
 
             throw new InvalidOperationException($"{plan.Name} {board.Name}: 되돌리는 발판을 놓을 자리가 판 옆에 없습니다");

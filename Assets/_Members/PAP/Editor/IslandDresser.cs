@@ -145,7 +145,7 @@ namespace PAP.EditorTools
                 if (random.NextDouble() > 0.45) return;
                 float size = Range(random, 0.25f, 0.55f);
                 Vector2 foot = p - up * Range(random, 1.3f, 1.9f);
-                if (plan.InPassage(foot) || plan.InRamp(foot) || plan.InWaterway(foot) || plan.TrailDistance(foot) < 0.5f) return;
+                if (plan.InPassage(foot) || plan.InRamp(foot) || plan.InWaterway(foot) || plan.TrailDistance(foot) < 0.5f || plan.IsPaved(foot)) return;
                 mesh.Slab(plan.OnGround(foot, size * 0.2f), new Vector3(size * 1.5f, size, size * 1.2f), yaw + Range(random, -40f, 40f), color, ++seed, 0.14f, 0.12f);
             });
             BuildKit.Part(root, "Cliffs", BuildKit.SaveMesh(plan.Name + "_Cliffs", mesh.ToMesh()), BuildKit.Solid);
