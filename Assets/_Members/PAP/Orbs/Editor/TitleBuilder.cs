@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PAP.EditorTools;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -12,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace PAP.Orbs.EditorTools
 {
-    /// <summary>메인화면을 만든다. 섬들 남쪽 바다의 물 위에 카메라를 두고, 이름의 O 자리에는 게임 속 구슬을 그대로 찍은 그림을 놓는다.</summary>
+    /// <summary>메인화면을 만든다. 섬들 남쪽 바다의 물 위에 카메라를 두고, 이름의 O 자리에는 게임 속 구슬 다섯을 돌려 가며 찍은 그림을 놓는다.</summary>
     public static class TitleBuilder
     {
         // 전체 지도와 같은 북쪽을 본다. 그래야 넘어갈 때 화면이 옆으로 돌지 않고 곧게 떠오른다
@@ -34,10 +35,10 @@ namespace PAP.Orbs.EditorTools
         private const float LineWidth = 620f, LineThick = 2f;
         private const string Title = "WORTLE", Prompt = "PRESS TO START";
         private const char OrbLetter = 'O';
-        private const string LightFont = BuildKit.Root + "/Fonts/NotoSansKR-DemiLight.otf", OrbPicture = BuildKit.Root + "/Textures/TitleOrb.png";
+        private const string LightFont = BuildKit.Root + "/Fonts/NotoSansKR-DemiLight.otf";
         private static readonly Color Ink = new Color(0.98f, 0.97f, 0.94f), Shade = new Color(0.02f, 0.07f, 0.11f);
         // 구슬 사진. 다른 것이 찍히지 않게 잠깐 빈 층으로 옮긴다
-        private const int PortraitSize = 512, PortraitLayer = 31;
+        private const int PortraitSize = 256, PortraitLayer = 31;
         private const float PortraitPitch = 34f;
 
         public static TitleScreen Build(Vector3 center, IslandCamera islandCamera)
@@ -148,7 +149,11 @@ namespace PAP.Orbs.EditorTools
                     area.anchoredPosition = Vector2.right * (at + width * 0.5f - whole * 0.5f);
                     if (letter == OrbLetter && size == NameSize)
                     {
-                        Image orb = SettingsMenuBuilder.Picture(area, "Orb", Color.white);
+                        var orb = new GameObject("Orb", typeof(RawImage)).GetComponent<RawImage>();
+                        orb.transform.SetParent(area, false);
+                        orb.raycastTarget = false;
+                        orb.material = BuildKit.GetMaterial("Orb_TitleOrb", "PAP/TitleOrb");
+                        BuildKit.SetFields(orb.gameObject.AddComponent<TitleOrb>(), ("picture", orb));
                         orb.rectTransform.sizeDelta = Vector2.one * OrbSize;
                         orb.rectTransform.anchoredPosition = Vector2.up * (CapDrop * size);
                     }
@@ -172,25 +177,34 @@ namespace PAP.Orbs.EditorTools
             return letters;
         }
 
-        /// <summary>불을 켠 뒤에 부른다. 첫 구슬을 찍어 이름의 O 자리에 넣는다.</summary>
-        public static void TakePortrait(TitleScreen title, GameObject orb)
+        /// <summary>불을 켠 뒤에 부른다. 구슬마다 한 바퀴를 나눠 찍어 이름의 O 자리에서 돌게 한다.</summary>
+        public static void TakePortraits(TitleScreen title, IEnumerable<WorldOrb> orbs)
+        {
+            // 메인화면의 흐림이 구슬까지 뭉개지 않게 잠깐 끈다
+            title.gameObject.SetActive(false);
+            List<Object> sheets = orbs.Select(orb => (Object)TakeTurn(orb)).ToList();
+            title.gameObject.SetActive(true);
+            var spinner = title.GetComponentInChildren<TitleOrb>();
+            BuildKit.SetArray(spinner, "sheets", sheets);
+            spinner.GetComponent<RawImage>().texture = (Texture2D)sheets[0];
+        }
+
+        // 유리는 셰이더가 따로 그리므로 속만 찍는다
+        private static Texture2D TakeTurn(WorldOrb orb)
         {
             var layers = new List<(GameObject Part, int Layer)>();
             foreach (Transform part in orb.GetComponentsInChildren<Transform>(true))
             {
                 layers.Add((part.gameObject, part.gameObject.layer));
-                part.gameObject.layer = PortraitLayer;
+                if (part.name != "Glass") part.gameObject.layer = PortraitLayer;
             }
 
             var glass = orb.GetComponent<SphereCollider>();
-            float radius = glass.radius * orb.transform.lossyScale.x * 1.02f;
-            Vector3 middle = orb.transform.TransformPoint(glass.center);
             var camera = new GameObject("Portrait").AddComponent<Camera>();
             camera.CopyFrom(Camera.main);
             camera.transform.rotation = Quaternion.Euler(PortraitPitch, 0f, 0f);
-            camera.transform.position = middle - camera.transform.forward * 6f;
             camera.orthographic = true;
-            camera.orthographicSize = radius;
+            camera.orthographicSize = glass.radius * orb.transform.lossyScale.x * 1.02f;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 20f;
             camera.cullingMask = 1 << PortraitLayer;
@@ -199,33 +213,45 @@ namespace PAP.Orbs.EditorTools
             var options = camera.GetUniversalAdditionalCameraData();
             options.renderPostProcessing = true;
             options.requiresColorTexture = options.requiresDepthTexture = true;
-            var target = new RenderTexture(PortraitSize, PortraitSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var target = new RenderTexture(PortraitSize * 2, PortraitSize * 2, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var small = new RenderTexture(PortraitSize, PortraitSize, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             camera.targetTexture = target;
-            // 메인화면의 흐림이 구슬까지 뭉개지 않게 잠깐 끈다
-            title.gameObject.SetActive(false);
-            camera.Render();
-            title.gameObject.SetActive(true);
-            RenderTexture.active = target;
-            var picture = new Texture2D(PortraitSize, PortraitSize, TextureFormat.RGBA32, false);
-            picture.ReadPixels(new Rect(0f, 0f, PortraitSize, PortraitSize), 0, 0);
+
+            var sheet = new Texture2D(PortraitSize * TitleOrb.Columns, PortraitSize * TitleOrb.Rows, TextureFormat.RGB24, false);
+            Quaternion facing = orb.transform.rotation;
+            for (int i = 0; i < TitleOrb.Frames; i++)
+            {
+                // 앞쪽이 오른쪽으로 가게 돈다
+                orb.transform.rotation = Quaternion.Euler(0f, -360f * i / TitleOrb.Frames, 0f);
+                camera.transform.position = orb.transform.TransformPoint(glass.center) - camera.transform.forward * 6f;
+                camera.Render();
+                Graphics.Blit(target, small);
+                RenderTexture.active = small;
+                sheet.ReadPixels(new Rect(0f, 0f, PortraitSize, PortraitSize), i % TitleOrb.Columns * PortraitSize, i / TitleOrb.Columns * PortraitSize);
+            }
+
             RenderTexture.active = null;
+            orb.transform.rotation = facing;
             foreach ((GameObject part, int layer) in layers) part.layer = layer;
             Object.DestroyImmediate(camera.gameObject);
             Object.DestroyImmediate(target);
+            Object.DestroyImmediate(small);
+            return SaveSheet($"{BuildKit.Root}/Textures/TitleOrb_{orb.Theme}.png", sheet);
+        }
 
-            Color[] pixels = picture.GetPixels();
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                var at = new Vector2((i % PortraitSize + 0.5f) / PortraitSize * 2f - 1f, (i / PortraitSize + 0.5f) / PortraitSize * 2f - 1f);
-                float reach = at.magnitude, rim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, reach));
-                // 유리의 테두리는 밝게, 왼쪽 위는 빛을 받아 더 밝게
-                float shine = rim * (0.5f + 0.5f * Mathf.Clamp01(Vector2.Dot(at, new Vector2(-0.6f, 0.8f))));
-                pixels[i] = Color.Lerp(pixels[i], Ink, shine * 0.85f);
-                pixels[i].a = Mathf.Clamp01((0.985f - reach) * PortraitSize * 0.25f);
-            }
-
-            picture.SetPixels(pixels);
-            title.transform.Find("TitleCanvas/Name/Letter_O/Orb").GetComponent<Image>().sprite = SaveSprite(OrbPicture, picture);
+        private static Texture2D SaveSheet(string path, Texture2D picture)
+        {
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.mipmapEnabled = true;
+            importer.maxTextureSize = PortraitSize * TitleOrb.Columns;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Sprite Gradient(string name, int width, int height, Func<float, float, float> alpha, Color color)
@@ -246,7 +272,7 @@ namespace PAP.Orbs.EditorTools
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = path == OrbPicture;
+            importer.mipmapEnabled = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
