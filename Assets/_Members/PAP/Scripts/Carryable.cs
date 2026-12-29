@@ -79,6 +79,8 @@ namespace PAP
         public virtual bool CanStack => false;
         /// <summary>업혔을 때 위에 얹힌 것이 올라가는 높이</summary>
         public float StackHeight => (restHeight - SettleDepth) * 2f;
+        /// <summary>업힐 때 등으로 뛰어오르는 높이와 시간</summary>
+        protected virtual (float Height, float Time) PickUpJump => (PickUpHeight, PickUpDuration);
         public virtual bool CanPickUp => holder == null && !isBusy;
         /// <summary>바람을 탈 만큼 가벼운지. 들고 있는 거북이도 함께 뜰 수 있다.</summary>
         public virtual bool IsLight => true;
@@ -115,9 +117,10 @@ namespace PAP
 
             // 물건마다 키가 달라서 바닥이 등딱지에 닿는 높이로 올린다
             transform.SetParent(holdPoint, true);
-            transform.DOLocalJump(Vector3.up * (lift + restHeight - SettleDepth), PickUpHeight, 1, PickUpDuration).SetLink(gameObject);
-            transform.DOLocalRotate(Vector3.zero, PickUpDuration).SetLink(gameObject);
-            transform.DOScale(1f, PickUpDuration).SetLink(gameObject);
+            (float height, float time) = PickUpJump;
+            transform.DOLocalJump(Vector3.up * (lift + restHeight - SettleDepth), height, 1, time).SetLink(gameObject);
+            transform.DOLocalRotate(Vector3.zero, time).SetLink(gameObject);
+            transform.DOScale(1f, time).SetLink(gameObject);
         }
 
         /// <summary>밑에 있던 것이 던져져 한 칸 내려앉는다.</summary>

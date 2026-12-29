@@ -61,6 +61,7 @@ namespace PAP.Orbs.EditorTools
             {
                 OrbWorlds inside = isle.Parts.Worlds[(int)isle.Recipe.Orb];
                 orbs.Add(inside == null ? null : OrbKit.Orb(isle.Recipe.Orb, inside, isle.Recipe.Glass));
+                if (orbs[^1] != null) OrbKit.Haunt(isle.Parts.Heart, orbs[^1]);
             }
 
             foreach (Isle isle in isles) isle.Island.transform.position = Straits.PlaceOf(isle.Recipe.Name);
@@ -295,7 +296,6 @@ namespace PAP.Orbs.EditorTools
             for (int i = 0; i < ways.Count; i++) wayArray.GetArrayElementAtIndex(i).vector3Value = ways[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
             BuildKit.SetArray(merge, "puzzles", parts.Puzzles.Select(puzzle => (Object)puzzle).ToList());
-            if (parts.Heart != null) BuildKit.SetFields(parts.Heart, ("site", merge));
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 

@@ -7,7 +7,7 @@ namespace PAP.Orbs
 {
     /// <summary>
     /// 작은 세계가 담긴 유리구슬. 등에 업고 다니다가 스페이스로 놓는다.
-    /// 꽂는 자리 앞이면 꽂히고, 해협을 사이에 둔 물가에서 바다를 보면 바로 건너편 섬으로 넘어가고(어느 쪽에서든 던질 수 있다), 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
+    /// 꽂는 자리나 돌고리 앞이면 그 안에 들어앉고, 해협을 사이에 둔 물가에서 바다를 보면 바로 건너편 섬으로 넘어가고(어느 쪽에서든 던질 수 있다), 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
     /// 그래서 잃어버리거나 못 가는 곳에 떨어지는 일이 없다.
     /// </summary>
     public class WorldOrb : Carryable
@@ -17,6 +17,8 @@ namespace PAP.Orbs
         private const float SeatHeight = 1.1f;
         private const float SeatTime = 0.6f;
         private const float PopTime = 0.35f;
+        // 돌고리에서 꺼낼 때 뽕 하고 솟았다가 등에 내려앉는 높이와 시간
+        private const float PopHeight = 1.9f, PopUpTime = 0.55f;
 
         // 그냥 놓을 때: 앞으로 이만큼 안에서 걸어갈 수 있는 가장 먼 자리
         private const float TossReach = 3.4f;
@@ -74,6 +76,8 @@ namespace PAP.Orbs
 
         [Tooltip("나무나 벼랑에 가렸을 때 희고 검게 깜빡이며 비치는 모습")]
         [SerializeField] private Renderer silhouette;
+        [Tooltip("돌고리 안에 높이 있을 때 밑에서도 손이 닿게 내려 둔 손잡이. 평소에는 꺼 둔다")]
+        [SerializeField] private Collider handle;
 
         private bool isTravelling;
         // 날아가는 동안 내려앉기로 한 자리. 잇달아 던져도 같은 곳에 겹치지 않는다
@@ -82,11 +86,15 @@ namespace PAP.Orbs
         public static IReadOnlyList<WorldOrb> All => Orbs;
         public OrbTheme Theme => theme;
         public MergeSite Seat { get; private set; }
+        // 이 구슬이 들어 있는 섬의 돌고리
+        private HeartResult heart;
+        private bool IsPlaced => Seat != null || heart != null;
         /// <summary>어디에도 꽂히지 않고 땅에 놓여 있는지</summary>
-        public bool IsLoose => !IsHeld && Seat == null && !isTravelling && !IsCaged;
+        public bool IsLoose => !IsHeld && !IsPlaced && !isTravelling && !IsCaged;
         // 우리에 갇힌 동안에는 땅이 바뀌어도 그 자리에 떠 있다
         private bool IsCaged => cage != null && !cage.IsOpen;
         public override bool CanStack => true;
+        protected override (float Height, float Time) PickUpJump => heart != null ? (PopHeight, PopUpTime) : base.PickUpJump;
         public override bool CanPickUp => base.CanPickUp && !isTravelling && !IsCaged && (Seat == null || !Seat.IsBusy);
 
         private void OnEnable() => Orbs.Add(this);
@@ -122,11 +130,16 @@ namespace PAP.Orbs
         public override void PickUp(Transform holdPoint, Island currentIsland, float lift = 0f)
         {
             MergeSite left = Seat;
+            HeartResult ring = heart;
             Seat = null;
+            handle.enabled = false;
+            // 고리 안에 있던 것은 base가 뽕 하고 높이 튀어나오게 한다
             base.PickUp(holdPoint, currentIsland, lift);
-            if (left == null) return;
+            heart = null;
+            if (left == null && ring == null) return;
             SoundPlayer.Play(Sound.OrbLift, transform.position);
-            left.Remove();
+            if (left != null) left.Remove();
+            else ring.Remove();
         }
 
         public override void Throw(Vector3 impulse, Collider thrower)
@@ -135,6 +148,14 @@ namespace PAP.Orbs
             Release();
             MergeSite site = MergeSite.FindEmpty(from, way);
             LaunchSpot spot = LaunchSpot.Find(from, way);
+            HeartResult ring = HeartResult.FindEmpty(from, way);
+            if (ring != null && ring.Theme == theme)
+            {
+                StartCoroutine(Sit(ring));
+                return;
+            }
+
+            if (ring != null) ring.Refuse();
             if (site != null) StartCoroutine(Sit(site));
             else if (spot != null) StartCoroutine(Fly(spot));
             else
@@ -187,7 +208,7 @@ namespace PAP.Orbs
 
         private bool IsTaken(Vector3 at) => Orbs.Exists(orb =>
         {
-            if (orb == this || orb.IsHeld || orb.Seat != null) return false;
+            if (orb == this || orb.IsHeld || orb.IsPlaced) return false;
             Vector3 gap = (orb.goal ?? orb.transform.position) - at;
             gap.y = 0f;
             return gap.magnitude < Radius * 2f;
@@ -212,14 +233,28 @@ namespace PAP.Orbs
         private IEnumerator Sit(MergeSite site)
         {
             Seat = site;
-            isTravelling = true;
             site.Reserve();
+            yield return Settle(site.SeatPoint);
+            site.Insert(this);
+        }
+
+        private IEnumerator Sit(HeartResult ring)
+        {
+            heart = ring;
+            ring.Reserve();
+            yield return Settle(ring.CradlePoint);
+            handle.enabled = true;
+            ring.Insert();
+        }
+
+        private IEnumerator Settle(Vector3 place)
+        {
+            isTravelling = true;
             transform.DOScale(SeatScale, SeatTime).SetEase(Ease.OutBack).SetLink(gameObject);
             transform.DORotate(Vector3.zero, SeatTime).SetLink(gameObject);
-            yield return transform.DOJump(site.SeatPoint, SeatHeight, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+            yield return transform.DOJump(place, SeatHeight, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             SoundPlayer.Play(Sound.OrbSeat, transform.position);
             isTravelling = false;
-            site.Insert(this);
         }
 
         private IEnumerator Fly(LaunchSpot spot)
