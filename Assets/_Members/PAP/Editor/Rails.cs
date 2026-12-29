@@ -67,13 +67,14 @@ namespace PAP.EditorTools
         private readonly List<Object> carts = new List<Object>(), stops = new List<Object>();
         private readonly Transform owner;
         private readonly System.Func<Vector2Int, float> lift;
+        private readonly float ground;
 
-        /// <summary>owner는 Finish가 까는 레일과 발판이 딸리는 곳, lift는 칸마다 땅이 높거나 낮은 정도. 비우면 섬에 딸린 평평한 레일이다.</summary>
-        public RailSet(IslandSite site, string name, RailTrack track, Transform owner = null, System.Func<Vector2Int, float> lift = null)
+        /// <summary>owner는 Finish가 까는 레일과 발판이 딸리는 곳, lift는 칸마다 땅이 높거나 낮은 정도. 비우면 섬에 딸린 평평한 레일이다. ground는 레일이 깔린 층의 높이.</summary>
+        public RailSet(IslandSite site, string name, RailTrack track, Transform owner = null, System.Func<Vector2Int, float> lift = null, float ground = IslandPlans.Ground)
         {
-            (this.site, Track, this.lift) = (site, track, lift);
+            (this.site, Track, this.lift, this.ground) = (site, track, lift, ground);
             this.owner = owner != null ? owner : site.Root;
-            Root = BuildKit.Child(site.Root, name, new Vector3(track.Origin.x, IslandPlans.Ground, track.Origin.y));
+            Root = BuildKit.Child(site.Root, name, new Vector3(track.Origin.x, ground, track.Origin.y));
             yard = Root.gameObject.AddComponent<RailYard>();
         }
 
@@ -291,7 +292,7 @@ namespace PAP.EditorTools
             }
 
             // 선로가 끝나는 자리의 나무 버팀목
-            if (ways.Count == 1 && GroundAt(center) > IslandPlans.Ground - 0.5f)
+            if (ways.Count == 1 && GroundAt(center) > ground - 0.5f)
             {
                 Vector3 end = center - ways[0] * 0.86f, side = new Vector3(ways[0].z, 0f, -ways[0].x);
                 m.Slab(end + Vector3.up * 0.16f, new Vector3(Mathf.Abs(side.x) * 1.3f + 0.2f, 0.26f, Mathf.Abs(side.z) * 1.3f + 0.2f), 0f, Shade(Tie, 0.75f), cell.x + 90, 0.03f, 0.04f);
@@ -306,7 +307,7 @@ namespace PAP.EditorTools
         // 바닥이 꺼진 데서는 나무 다리를 받친다
         private void Trestle(LowPolyMesh m, Vector3 at, Vector3 way, Vector3 side)
         {
-            float drop = GroundAt(at) - IslandPlans.Ground;
+            float drop = GroundAt(at) - ground;
             if (drop > -0.6f) return;
             for (int s = -1; s <= 1; s += 2)
             {

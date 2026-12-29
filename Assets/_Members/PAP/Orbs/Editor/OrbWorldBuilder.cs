@@ -122,12 +122,14 @@ namespace PAP.Orbs.EditorTools
 
             recipe.Build(site);
             Clear(site);
-            IsleParts parts = recipe.Connect(site);
+            IsleWorks.Sweep(site);
+            IsleParts parts = IsleWorks.Connect(site, recipe);
             foreach (OrbTheme theme in Enum.GetValues(typeof(OrbTheme)))
             {
                 OrbWorlds orb = parts.Worlds[(int)theme];
                 if (orb == null) continue;
                 recipe.Dress(orb, theme);
+                PieceScenes.Fill(orb, plan);
                 orb.Decorate();
             }
 
@@ -137,15 +139,7 @@ namespace PAP.Orbs.EditorTools
             new IslandDresser(plan, root, Props()).Dress();
             plan.IsCut = false;
 
-            GameObject wall = Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls());
-            if (recipe.Dry != null)
-            {
-                plan.Dry = recipe.Dry;
-                GameObject dryWall = Wall(root, "TurtleWall_Dry", plan.Name + "_WallDry", plan.BuildWalls());
-                dryWall.SetActive(false);
-                foreach (LakeEffect lake in parts.Effects.OfType<LakeEffect>()) BuildKit.SetFields(lake, ("wetWall", wall), ("dryWall", dryWall));
-            }
-
+            Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls());
             Vector2 inward = (plan.BeachIn - plan.BeachOut).normalized;
             Transform spawn = BuildKit.Child(root, "SpawnPoint", plan.OnGround(plan.Shore + inward * 2.4f, 0.05f));
             spawn.localRotation = Quaternion.LookRotation(new Vector3(inward.x, 0f, inward.y));
@@ -236,40 +230,43 @@ namespace PAP.Orbs.EditorTools
             var collider = wall.AddComponent<MeshCollider>();
             collider.sharedMesh = BuildKit.SaveMesh(site.Plan.Name + "_HoleWall", ring.ToMesh());
 
-            ParticleSystem splash = BuildKit.CreateBurst(holder, "Splash", new Color(0.86f, 0.95f, 1f, 0.3f), 260, 3.4f);
-            splash.transform.localPosition = Vector3.down * PlainIsle.Ground;
-            ParticleSystem.ShapeModule shape = splash.shape;
-            shape.radius = hole.z * 0.9f;
-            // 나머지 조각에서도 함께 물이 튄다
-            foreach (Socket socket in plan.Sockets.Skip(1))
+            // 덩이마다 물이 튀고, 바깥 덩이는 섬 한가운데에서 먼 쪽으로 떨어져 있다가 들어온다
+            var splashes = new List<Object>();
+            var ways = new List<Vector3>();
+            foreach (Socket socket in plan.Sockets)
             {
-                ParticleSystem other = BuildKit.CreateBurst(splash.transform, "Splash", new Color(0.86f, 0.95f, 1f, 0.3f), 260, 3.4f);
-                other.transform.localPosition = new Vector3(socket.Box.center.x - hole.x, 0f, socket.Box.center.y - hole.y);
-                ParticleSystem.ShapeModule otherShape = other.shape;
-                otherShape.radius = Mathf.Min(socket.Box.width, socket.Box.height) * 0.42f;
+                Vector2 middle = socket.Box.center, away = middle - V(0f, 4f);
+                ParticleSystem splash = BuildKit.CreateBurst(holder, "Splash", new Color(0.86f, 0.95f, 1f, 0.3f), socket.IsOuter ? 260 : 90, 3.4f);
+                splash.transform.localPosition = new Vector3(middle.x - hole.x, -PlainIsle.Ground, middle.y - hole.y);
+                ParticleSystem.ShapeModule shape = splash.shape;
+                shape.radius = Mathf.Min(socket.Box.width, socket.Box.height) * 0.42f;
+                splashes.Add(splash);
+                ways.Add(socket.IsOuter ? new Vector3(away.x, 0f, away.y).normalized : Vector3.zero);
             }
 
             Rect whole = plan.Bounds;
             var merge = holder.gameObject.AddComponent<MergeSite>();
-            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(whole.center.x, PlainIsle.Ground, whole.center.y - 4f), Mathf.Max(whole.width, whole.height * ScreenShape) * WholePerWidth, 60f)), ("splash", splash), ("refuge", parts.Refuge));
+            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(whole.center.x, PlainIsle.Ground, whole.center.y - 4f), Mathf.Max(whole.width, whole.height * ScreenShape) * WholePerWidth, 60f)), ("refuge", parts.Refuge));
             BuildKit.SetFields(merge, ("terrain", site.Root.Find("Terrain").GetComponent<Collider>()));
             BuildKit.SetArray(merge, "worlds", parts.Worlds.Select(orb => orb == null ? null : (Object)orb.Root).ToList());
+            BuildKit.SetArray(merge, "splashes", splashes);
+            var serialized = new SerializedObject(merge);
+            SerializedProperty wayArray = serialized.FindProperty("ways");
+            wayArray.arraySize = ways.Count;
+            for (int i = 0; i < ways.Count; i++) wayArray.GetArrayElementAtIndex(i).vector3Value = ways[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             BuildKit.SetArray(merge, "puzzles", parts.Puzzles.Select(puzzle => (Object)puzzle).ToList());
             if (parts.Heart != null) BuildKit.SetFields(parts.Heart, ("site", merge));
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 
-        // 해협을 사이에 둔 두 자리를 잇는다. 벼랑이 아니면 건너편에서도 되던질 수 있다
+        // 해협을 사이에 둔 두 자리를 잇는다. 던지는 쪽이 벼랑이라 건너편에서 되던질 수는 없다
         private static void Aim(LaunchSpot spot, Isle target, string source)
         {
             if (target == null) return;
-            Transform nest = target.Parts.Nests.TryGetValue(source, out Transform own) ? own : target.Parts.Nest;
+            Transform nest = target.Parts.Nests[source];
             Face(spot.transform, nest.position);
             BuildKit.SetFields(spot, ("landing", nest));
-            if (Straits.All.First(strait => strait.From == source && strait.To == target.Recipe.Name).IsOneWay) return;
-            Transform back = BuildKit.Child(nest.parent, "ThrowBack", Vector3.zero);
-            Face(back, spot.transform.position);
-            BuildKit.SetFields(back.gameObject.AddComponent<LaunchSpot>(), ("landing", spot.transform));
         }
 
         private static void Face(Transform spot, Vector3 to) =>

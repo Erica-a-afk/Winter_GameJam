@@ -1,0 +1,3 @@
+// Walk.cs가 읽을, 풀이 계산이 거북이가 설 수 있다고 본 판 둘레 칸들
+const {L}=require('./draw.js'),{ground,Cs}=require('./gen.js');const fs=require('fs');
+for(const n in L){const d=L[n],o=[];for(const b in d.bd){const[t,orb,x,y,w,h,lv]=d.bd[b],s=Cs[t],g=ground(n,d,lv),W=Math.floor(w/s+.01),H=Math.floor(h/s+.01);const p=JSON.parse(fs.readFileSync(__dirname+'/p_'+n+'.json'))[b];let c=[];if(t=='I')c=[p.entry];else if(t=='L')c=[p.start,p.goal];else for(let i=-1;i<=W;i++)for(let j=-1;j<=H;j++)if(i<0||j<0||i==W||j==H)c.push([i,j]);for(const[i,j]of c){const X=x+(i+.5)*s,Y=y+(j+.5)*s;if(g(X,Y))o.push([b,i,j,X.toFixed(2),Y.toFixed(2)].join(';'))}}fs.writeFileSync(__dirname+'/ring_'+n+'.txt',o.join('\n'));console.log(n,o.length)}

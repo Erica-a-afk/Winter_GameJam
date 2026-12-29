@@ -8,16 +8,20 @@ using UnityEngine;
 namespace PAP.Orbs
 {
     /// <summary>
-    /// 섬의 잘린 자리와 그 옆의 받침. 구슬을 꽂으면 구슬 속 땅이 솟아 섬과 하나가 되고, 빼면 다시 가라앉는다.
+    /// 섬의 잘린 자리들과 그 옆의 받침. 구슬을 꽂으면 구슬 속 땅의 덩이들이 받침 가까이부터 섬 끝까지 차례로 솟아,
+    /// 바깥에서 밀려와 뜯긴 자리에 맞물린다. 빼면 먼 덩이부터 떨어져 나간다.
     /// 푼 결과는 섬 쪽에 남으므로 여기서는 합쳐진 땅과 섬의 변화만 다룬다.
     /// </summary>
     public class MergeSite : MonoBehaviour
     {
         private const float SeatReach = 2.7f;
         private const float SeatFacing = 0.35f;
-        private const float SinkDepth = 9f;
-        private const float RiseTime = 2.6f;
-        private const float SinkTime = 1.9f;
+        private const float SinkDepth = 16f;
+        // 덩이 하나가 떠올라 맞물리는 시간과, 다음 덩이까지의 사이. 모두 붙는 데 걸리는 시간은 덩이 수와 상관없이 비슷하다
+        private const float RiseTime = 1.7f, SpreadTime = 2.7f;
+        private const float SinkTime = 1.3f, SinkSpread = 0.8f;
+        // 바깥 덩이가 떨어져 있던 거리와, 맞물리며 눌렸다 돌아오는 깊이
+        private const float Drift = 13f, Dip = 0.3f, DipTime = 0.4f;
         private const float RefugeGap = 1.3f;
         // 이보다 낮은 땅에 놓인 구슬은 물이 다시 차기 전에 옮긴다
         private const float WetHeight = 2f;
@@ -28,7 +32,7 @@ namespace PAP.Orbs
         [SerializeField] private Transform seat;
         [Tooltip("구슬 순서대로, 꽂으면 솟는 땅. 아직 없는 구슬은 비워 둔다")]
         [SerializeField] private Transform[] worlds;
-        [Tooltip("구슬 순서대로, 섬에 부서져 있다가 온전해지는 퍼즐")]
+        [Tooltip("섬에 부서져 있다가 온전해지는 퍼즐들. 같은 구슬의 것은 한꺼번에 맞물린다")]
         [SerializeField] private MergePuzzle[] puzzles;
         [SerializeField] private OrbMood mood;
         [Tooltip("잘린 자리로 떨어지지 않게 두른 투명 벽")]
@@ -38,7 +42,10 @@ namespace PAP.Orbs
         [SerializeField] private IslandEffect[] effects;
         [Tooltip("섬 전체를 비추는 화면")]
         [SerializeField] private Cutscene scene;
-        [SerializeField] private ParticleSystem splash;
+        [Tooltip("덩이 차례대로, 물이 튀는 자리")]
+        [SerializeField] private ParticleSystem[] splashes;
+        [Tooltip("덩이 차례대로, 떨어져 나가는 쪽. 섬 안의 구멍은 0이라 곧게 솟는다")]
+        [SerializeField] private Vector3[] ways;
         [Tooltip("땅이 가라앉을 때 그 위의 구슬을 옮겨 놓는 자리")]
         [SerializeField] private Transform refuge;
 
@@ -94,9 +101,8 @@ namespace PAP.Orbs
         // 구슬 속 땅이 솟는 동안 섬 전체도 함께 바뀐다
         private IEnumerator Merge(OrbTheme theme)
         {
-            MergePuzzle puzzle = puzzles[(int)theme];
-            yield return scene.Play(ChangeAll(theme, Rise((int)theme), puzzle));
-            if (puzzle != null) puzzle.Merge();
+            yield return scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme)));
+            foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
             Current = theme;
             Changed?.Invoke();
         }
@@ -107,15 +113,17 @@ namespace PAP.Orbs
             Current = null;
             Changed?.Invoke();
             RescueOrbs();
-            if (old != null && puzzles[(int)old.Value] != null) puzzles[(int)old.Value].Part();
-            yield return scene.Play(ChangeAll(null, Sink(), null));
+            foreach (MergePuzzle puzzle in PuzzlesOf(old)) puzzle.Part();
+            yield return scene.Play(ChangeAll(null, Sink(), PuzzlesOf(null)));
         }
 
-        private IEnumerator ChangeAll(OrbTheme? next, IEnumerator world, MergePuzzle puzzle)
+        private IEnumerable<MergePuzzle> PuzzlesOf(OrbTheme? theme) => puzzles.Where(puzzle => puzzle.Theme == theme);
+
+        private IEnumerator ChangeAll(OrbTheme? next, IEnumerator world, IEnumerable<MergePuzzle> joining)
         {
             mood.Spread(island.transform, seat.position, next);
             List<Coroutine> changes = effects.Where(effect => effect.WillChange(next)).Select(effect => StartCoroutine(effect.Change(next))).ToList();
-            if (puzzle != null) changes.Add(StartCoroutine(puzzle.Join()));
+            changes.AddRange(joining.Select(puzzle => StartCoroutine(puzzle.Join())));
             yield return world;
             foreach (Coroutine change in changes) yield return change;
         }
@@ -125,10 +133,26 @@ namespace PAP.Orbs
             Transform world = worlds[index];
             if (world == null) yield break;
             risen = world;
-            world.localPosition = Vector3.down * SinkDepth;
+            // 부품들이 제자리를 기억한 다음에 덩이를 떼어 놓는다
             world.gameObject.SetActive(true);
-            splash.Play();
-            yield return world.DOLocalMoveY(0f, RiseTime).SetEase(Ease.OutCubic).SetLink(gameObject).WaitForCompletion();
+            int[] order = Nearest();
+            float gap = SpreadTime / order.Length;
+            Sequence joining = DOTween.Sequence().SetLink(gameObject);
+            for (int i = 0; i < order.Length; i++)
+            {
+                Transform piece = world.GetChild(order[i]);
+                ParticleSystem splash = splashes[order[i]];
+                Vector3 away = ways[order[i]] * Drift;
+                float start = i * gap;
+                piece.localPosition = away + Vector3.down * SinkDepth;
+                joining.InsertCallback(start, splash.Play);
+                joining.Insert(start, piece.DOLocalMoveY(0f, RiseTime * 0.7f).SetEase(Ease.OutCubic));
+                joining.Insert(start, piece.DOLocalMoveX(0f, RiseTime).SetEase(Ease.InCubic));
+                joining.Insert(start, piece.DOLocalMoveZ(0f, RiseTime).SetEase(Ease.InCubic));
+                joining.Insert(start + RiseTime, piece.DOPunchPosition(Vector3.down * Dip, DipTime, 3, 0.4f));
+            }
+
+            yield return joining.WaitForCompletion();
             holeWall.enabled = false;
         }
 
@@ -136,12 +160,27 @@ namespace PAP.Orbs
         {
             if (risen == null) yield break;
             holeWall.enabled = true;
-            yield return risen.DOLocalMoveY(-SinkDepth, SinkTime).SetEase(Ease.InCubic).SetLink(gameObject).OnUpdate(() => { if (!splash.isPlaying && risen.localPosition.y < -SinkDepth * 0.3f) splash.Play(); }).WaitForCompletion();
+            int[] order = Nearest();
+            float gap = SinkSpread / order.Length;
+            Sequence parting = DOTween.Sequence().SetLink(gameObject);
+            for (int i = 0; i < order.Length; i++)
+            {
+                int index = order[order.Length - 1 - i];
+                Vector3 away = ways[index] * Drift + Vector3.down * SinkDepth;
+                parting.Insert(i * gap, risen.GetChild(index).DOLocalMove(away, SinkTime).SetEase(Ease.InCubic));
+                parting.InsertCallback(i * gap + SinkTime * 0.6f, splashes[index].Play);
+            }
+
+            yield return parting.WaitForCompletion();
             // 꺼지며 처음 자리를 되찾는 부품들이 제 높이로 가게 한다
-            risen.localPosition = Vector3.zero;
+            foreach (Transform piece in risen) piece.localPosition = Vector3.zero;
             risen.gameObject.SetActive(false);
             risen = null;
         }
+
+        // 받침에서 가까운 덩이부터 센 차례
+        private int[] Nearest() =>
+            Enumerable.Range(0, splashes.Length).OrderBy(i => (splashes[i].transform.position - seat.position).sqrMagnitude).ToArray();
 
         private void RescueOrbs()
         {

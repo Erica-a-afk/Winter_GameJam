@@ -79,9 +79,9 @@ namespace PAP.Orbs.EditorTools
         // ---------------------------------------------------------------- 던지는 곳과 받는 곳
 
         /// <summary>바다 쪽으로 트인 반달 돌마루. 양옆의 큰 돌 둘이 건너편 섬을 액자처럼 두른다.</summary>
-        public static LaunchSpot Launch(IslandSite site, Vector2 at, float yaw, Color stone)
+        public static LaunchSpot Launch(IslandSite site, string target, Color stone)
         {
-            at = Straits.LaunchStand(site.Plan, at, out yaw);
+            Vector2 at = Straits.LaunchStand(site.Plan, target, out float yaw);
             GameObject floor = site.Place("LaunchSpot", at.x, at.y, yaw, m =>
             {
                 for (int ring = 0; ring < 3; ring++)
@@ -112,9 +112,9 @@ namespace PAP.Orbs.EditorTools
         }
 
         /// <summary>날아온 구슬이 떨어지는 폭신한 둥지. 낮은 돌이 둥글게 둘러 있다.</summary>
-        public static Transform Nest(IslandSite site, Vector2 at, string soft, Color stone)
+        public static Transform Nest(IslandSite site, string source, string soft, Color stone)
         {
-            at = Straits.NestStand(site.Plan, at);
+            Vector2 at = Straits.NestStand(site.Plan, source);
             GameObject nest = site.Place("OrbNest", at.x, at.y, 0f, m =>
             {
                 for (int i = 0; i < 15; i++)
