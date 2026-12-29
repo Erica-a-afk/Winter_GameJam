@@ -153,6 +153,8 @@ namespace PAP.EditorTools
         public Func<Vector2, bool> Dry;
 
         private readonly List<Feature> features = new List<Feature>();
+        // 이미 새긴 땅을 그 높이에서 얕게 파는 것들
+        private readonly List<Feature> dips = new List<Feature>();
 
         // ---------------------------------------------------------------- 설계 도구
 
@@ -172,14 +174,29 @@ namespace PAP.EditorTools
         public void Disc(Vector2 center, float radius, float height, float edge = 1f) =>
             Add(p => Smooth(0.5f - (Vector2.Distance(p, center) - radius + Wobble(p)) / edge), _ => height);
 
-        /// <summary>뾰족한 봉우리. 원래 땅보다 높을 때만 덮는다.</summary>
-        public void Peak(Vector2 center, float radius, float height, float power = 1.2f)
+        /// <summary>둘러싼 선 안쪽을 통째로 한 높이로 올린 층. 가장자리는 벼랑이 된다.</summary>
+        public void Raise(Vector2[] corners, float height, float edge = 1f)
         {
+            var area = new Socket(corners, false);
+            Add(p => area.Away(p) > edge + 1f ? 0f : Smooth(0.5f + (area.Inside(p) - Wobble(p) * 0.6f) / edge), _ => height);
+        }
+
+        /// <summary>층을 넘나드는 얕은 골. 땅의 높낮이를 그대로 따라가며 depth만큼만 판다.</summary>
+        public void Dip(Vector2[] line, float halfWidth, float depth, float edge = 1.4f)
+        {
+            Vector2[] smooth = IslandSite.Smoothed(line, 1f).ToArray();
+            dips.Add(new Feature { Weight = p => Smooth(0.5f - (LineDistance(p, smooth) - halfWidth + Wobble(p) * 0.4f) / edge), Height = _ => depth });
+        }
+
+        /// <summary>뾰족한 봉우리. foot은 봉우리가 선 땅의 높이이고, 비우면 섬의 바닥이다.</summary>
+        public void Peak(Vector2 center, float radius, float height, float power = 1.2f, float? foot = null)
+        {
+            float ground = foot ?? BaseHeight;
             Add(p => Vector2.Distance(p, center) < radius ? 1f : 0f, p =>
             {
                 float angle = Mathf.Atan2(p.y - center.y, p.x - center.x);
                 float r = Vector2.Distance(p, center) / radius * (1f + 0.09f * Mathf.Sin(angle * 5f + Seed) + 0.05f * Mathf.Sin(angle * 11f));
-                return BaseHeight + (height - BaseHeight) * Mathf.Pow(Mathf.Clamp01(1f - r), power);
+                return ground + (height - ground) * Mathf.Pow(Mathf.Clamp01(1f - r), power);
             });
         }
 
@@ -303,6 +320,7 @@ namespace PAP.EditorTools
                 if (weight > 0f) height = Mathf.Lerp(height, feature.Height(p), weight);
             }
 
+            foreach (Feature dip in dips) height -= dip.Weight(p) * dip.Height(p);
             return height;
         }
 

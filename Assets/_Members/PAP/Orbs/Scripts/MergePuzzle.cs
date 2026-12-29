@@ -10,8 +10,8 @@ namespace PAP.Orbs
     /// </summary>
     public abstract class MergePuzzle : MonoBehaviour
     {
-        // 구슬 속 땅이 거의 다 솟았을 때 조각들이 맞물린다
-        private const float JoinDelay = 1.5f;
+        // 섬 둘레의 조각이 거의 다 붙었을 때 판의 조각들도 맞물린다
+        private const float JoinDelay = 3.9f;
         private const float JoinTime = 0.9f;
         private const float JoinSpread = 0.8f;
         private const float JoinHop = 0.7f;
@@ -19,6 +19,8 @@ namespace PAP.Orbs
         // 땅을 찾는 광선의 높이와, 땅 위에 놓였다고 보는 높이 차이
         private const float SkyHeight = 30f, GroundDrop = 1.5f;
 
+        [Tooltip("이 판이 온전해지는 구슬")]
+        [SerializeField] private OrbTheme theme;
         [Tooltip("구슬 속 땅. 잘린 자리 위에 있는 부품은 이것과 함께 솟고 가라앉는다")]
         [SerializeField] private Transform world;
         [Tooltip("섬에 흩어져 있는 부서진 조각. 부서진 자세로 저장되어 있다")]
@@ -34,6 +36,7 @@ namespace PAP.Orbs
         private Vector3[] brokenPlaces;
         private Quaternion[] brokenTurns;
 
+        public OrbTheme Theme => theme;
         public bool IsMerged { get; private set; }
         public bool IsSolved { get; private set; }
 

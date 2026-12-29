@@ -3,13 +3,15 @@ using UnityEngine;
 
 namespace PAP.Orbs
 {
-    /// <summary>판석 위에서 한 칸씩 밀리는 선돌. 받침에 들면 내려앉아 다시는 움직이지 않는다.</summary>
+    /// <summary>판 위에서 밀리는 선돌, 얼음덩이, 통나무. 제 짝인 받침에 들면 내려앉아 다시는 움직이지 않는다.</summary>
     public class PushStone : MonoBehaviour, IPushable
     {
         private const float LeanTime = 0.18f;
         private const float LeanGap = 0.15f;
         private const float RepeatPause = 0.35f;
         private const float SlideTime = 0.55f;
+        // 여러 칸을 한 번에 미끄러질 때 칸마다 더 걸리는 시간
+        private const float GlideTime = 0.16f;
         private const float SettleDepth = 0.16f;
         private const float SettleTime = 0.4f;
         private const float NudgeAngle = 2.4f;
@@ -18,12 +20,15 @@ namespace PAP.Orbs
 
         [SerializeField] private StoneYard yard;
         [SerializeField] private Vector2Int start;
+        [Tooltip("맞는 받침의 종류")]
+        [SerializeField] private int kind;
         [SerializeField] private Transform model;
         [SerializeField] private ParticleSystem dust;
 
         private float leanTimer;
         private float lastLean;
 
+        public int Kind => kind;
         public Vector2Int Cell { get; private set; }
         public bool IsSettled { get; private set; }
 
@@ -40,11 +45,11 @@ namespace PAP.Orbs
             yard.Push(this, way);
         }
 
-        public Tween SlideTo(Vector2Int cell)
+        public Tween SlideTo(Vector2Int cell, int count)
         {
             Cell = cell;
             dust.Play();
-            return transform.DOMove(yard.PlaceOf(cell), SlideTime).SetEase(Ease.InOutSine).SetLink(gameObject);
+            return transform.DOMove(yard.PlaceOf(cell), SlideTime + (count - 1) * GlideTime).SetEase(Ease.InOutSine).SetLink(gameObject);
         }
 
         /// <summary>막혀서 꿈쩍도 하지 않는다.</summary>

@@ -1,142 +1,47 @@
-// 다섯 섬을 처음부터 끝까지 돌 수 있는지 본다. 저장소 맨 위에서: node task/tools/flow.js [now]
-//   그냥 돌리면 기획대로(강 섬 계단이 이어지고, 옮기기로 한 퍼즐이 옮겨진 뒤)를 보고, now를 붙이면 2026-12-29에 잰 씬 그대로를 본다.
-//
-// 상태 = 섬마다 푼 퍼즐 + 구슬마다 놓인 자리. 할 수 있는 행동을 모두 훑어, 엔딩까지 갈 길이 끊긴 상태가 있는지 센다.
-// 거북이는 구슬 없이 언제든 헤엄쳐 어느 섬의 해변으로든 갈 수 있고, 푼 결과는 되돌아가지 않는다.
-const Now = process.argv[2] === "now";
-const Isles = ["평야", "사막", "강", "얼음", "화산"], Orbs = ["평야", "사막", "강", "얼음", "화산"];
-const [P, D, R, I, V] = [0, 1, 2, 3, 4];
-
-// 섬 안의 구역. need(그 섬에서 푼 퍼즐을 보는 함수, 꽂힌 구슬)가 참이면 해변에서 걸어갈 수 있다.
-// 문을 여닫는 모든 조합으로 씬에서 잰 표를 식으로 옮긴 것이다. "바닥"은 받침이 있는, 언제나 갈 수 있는 곳이다
-const Regions = [
-  { isle: P, name: "바닥", need: () => true },
-  { isle: P, name: "서쪽 곶", need: s => s(P) || (!Now && s(R)) },
-  { isle: P, name: "동쪽 마을", need: s => s(D) || (s(I) && s(V)) },
-  { isle: D, name: "바닥", need: () => true },
-  { isle: D, name: "메사", need: (s, orb) => orb === P },
-  { isle: D, name: "무덤", need: (s, orb) => orb === P && s(P) },
-  { isle: D, name: "동쪽 곶", need: s => s(D) || s(V) },
-  { isle: R, name: "바닥", need: () => true },
-  { isle: R, name: "동문 밖", need: s => s(R) || (Stair(s) && s(I) && s(P)) },
-  { isle: R, name: "절벽 위", need: s => Stair(s) || (s(R) && s(P) && s(I)) },
-  { isle: R, name: "동쪽 곶", need: s => (s(R) && s(P)) || (Stair(s) && s(I)) },
-  { isle: I, name: "바닥", need: () => true },
-  { isle: I, name: "빙벽 위", need: s => s(R) },
-  { isle: I, name: "북서 곶", need: s => s(D) && (s(I) || s(V)) },
-  { isle: V, name: "바닥", need: () => true },
-  { isle: V, name: "대장간 안", need: s => s(I) },
-  { isle: V, name: "서남 곶", need: s => s(P) || (s(R) && s(V)) }
-];
-function Stair(s) { return !Now && s(D); } // 지금 씬은 계단 앞이 바닷물이라 문을 열어도 못 오른다
-const at = (isle, name) => { const i = Regions.findIndex(r => r.isle === isle && r.name === name); if (i < 0) throw name; return i; };
-
-// 구슬이 처음 있는 자리
-const Start = [at(P, "바닥"), at(D, "무덤"), at(R, "절벽 위"), at(I, "빙벽 위"), at(V, "대장간 안")];
-// 퍼즐이 바닥이 아닌 곳에 있으면 그 구역에 갈 수 있어야 푼다
-const PuzzleAt = (isle, orb) => Now ? null : isle === P && orb === I ? at(P, "동쪽 마을") : isle === R && orb === P ? at(R, "동문 밖") : null;
-// 해협 너머로 던지기. 벼랑 둘(사막 -> 평야, 화산 -> 평야)은 한쪽으로만 던진다
-const Throws = [
-  [at(P, "서쪽 곶"), at(D, "바닥")], [at(D, "바닥"), at(P, "서쪽 곶")], [at(D, "동쪽 곶"), at(P, "서쪽 곶")],
-  [at(P, "동쪽 마을"), at(R, "바닥")], [at(R, "바닥"), at(P, "동쪽 마을")],
-  [at(R, "동쪽 곶"), at(I, "바닥")], [at(I, "바닥"), at(R, "동쪽 곶")],
-  [at(I, "북서 곶"), at(V, "바닥")], [at(V, "바닥"), at(I, "북서 곶")], [at(V, "서남 곶"), at(P, "동쪽 마을")]
-];
-// 섬마다 심장을 깨우는 구슬
-const Hearts = [I, R, V, P, D];
-
-// 심장만 깨우거나 아무 데도 새로 이어 주지 않는 퍼즐은 상태에서 뺀다. 심장은 다섯 구슬이 제자리에 모인 뒤에 풀어도 된다
-const Useful = [[P, P], [P, D], [P, I], [P, V], [D, P], [D, D], [D, V], [R, P], [R, D], [R, R], [R, I], [I, D], [I, R], [I, I], [I, V], [V, P], [V, R], [V, I], [V, V]].concat(Now ? [] : [[P, R]]);
-const bit = Array.from({ length: 5 }, () => Array(5).fill(-1)); Useful.forEach(([isle, orb], i) => bit[isle][orb] = i);
-const solved = (done, isle, orb) => bit[isle][orb] >= 0 && (done >> bit[isle][orb] & 1) === 1;
+// 처음부터 엔딩까지 막히는 상태가 없는지 본다. 저장소 맨 위에서: node task/tools/flow.js [x]  (x를 붙이면 가장 짧은 길을 적는다)
+// 층, 비탈, 판은 Layouts.cs에서, 던지는 방향은 Straits.cs에서 읽는다.
+// 1) 지름길을 하나도 쓰지 않는다고 보고 모든 상태를 훑는다. 2) 지름길까지 섞어 아무렇게나 놀아 본 상태에서도 엔딩에 닿는지 본다.
+const fs = require("fs"), E = "Assets/_Members/PAP/Orbs/Editor/", N = ["Plain", "Desert", "River", "Ice", "Volcano"], K = ["평야", "사막", "강", "얼음", "화산"];
+const lay = fs.readFileSync(E + "Layouts.cs", "utf8"), way = fs.readFileSync(E + "Straits.cs", "utf8");
+const boards = [], isles = N.map((n, i) => {
+  const part = lay.slice(lay.indexOf(`["${n}"]`)).split("Trails =")[0], isle = { steps: [], own: [] };
+  for (const m of part.matchAll(/new Step\("(\w+)", "(\w)", "(\w)"/g)) isle.steps.push([m[1], m[2], m[3]]);
+  for (const m of part.matchAll(/new Board\("(\w+)", BoardKind\.\w+, OrbTheme\.(\w+), "(\w)"/g)) { isle.own.push(boards.length); boards.push({ i, name: m[1], orb: N.indexOf(m[2]), level: m[3], bit: 1n << BigInt(boards.length) }); }
+  const to = name => isle.steps.find(s => s[0] === name)[2];
+  isle.treasure = to("t2"); isle.heart = boards.find(b => b.i === i && b.name === "h2"); isle.bits = isle.own.reduce((a, k) => a | boards[k].bit, 0n);
+  return isle;
+});
+const throws = [...way.matchAll(/From = "(\w+)".*?To = "(\w+)".*?\}/g)].map(m => ({ from: N.indexOf(m[1]), to: N.indexOf(m[2]), level: /Level = "(\w)"/.exec(m[0])?.[1] || "C" }));
+// 섬에서 열린 문으로 닿는 층
 const memo = new Map();
-// seat: 그 구역이 있는 섬에 꽂힌 구슬(-1이면 없음)
-function open(done, region, seat) {
-  const key = (done * 32 + region) * 8 + seat + 1; let got = memo.get(key);
-  if (got === undefined) { const r = Regions[region]; memo.set(key, got = !!r.need(orb => solved(done, r.isle, orb), seat)); }
-  return got;
-}
-const floor = Isles.map((_, i) => at(i, "바닥"));
-// 구슬을 꽂지 않아도 갈 수 있는 구역에 놓인 구슬은 바닥에 있는 것과 같다
-const settle = (done, region) => open(done, region, -1) ? floor[Regions[region].isle] : region;
-// 이미 열린 길 때문에 풀어도 더는 아무것도 바꾸지 않는 퍼즐은 푼 것으로 친다. 갈 수 있는 곳이 똑같은 상태를 한 번만 보기 위해서다
-const same = new Map();
-function trim(done) {
-  let got = same.get(done); if (got !== undefined) return got;
-  got = done;
-  for (let isle = 0; isle < 5; isle++) for (const b of bit[isle]) {
-    if (b < 0 || got >> b & 1) continue;
-    const rest = bit[isle].filter(x => x >= 0 && x !== b && !(got >> x & 1)); let matters = false;
-    for (let m = 0; m < 1 << rest.length && !matters; m++) { const base = rest.reduce((d, x, i) => m >> i & 1 ? d | 1 << x : d, got); matters = Regions.some((g, i) => g.isle === isle && [-1, 0, 1, 2, 3, 4].some(o => open(base, i, o) !== open(base | 1 << b, i, o))); }
-    if (!matters) got |= 1 << b;
+const levels = (i, open) => { const key = i + ":" + (open & isles[i].bits); let got = memo.get(key); if (got) return got; got = new Set(["F"]); for (let more = true; more;) { more = false; for (const [name, a, b] of isles[i].steps) { const board = boards.find(q => q.i === i && q.name === name); if (board && !(open & board.bit)) continue; if (got.has(a) !== got.has(b)) { got.add(a); got.add(b); more = true; } } } memo.set(key, got); return got; };
+const moves = ([open, seats], shortcuts) => {
+  const out = [];
+  for (const b of boards) { if (open & b.bit || seats[b.orb] !== b.i || (!shortcuts && b.name[0] === "s") || !levels(b.i, open).has(b.level)) continue; out.push([[open | b.bit, seats], `${K[b.i]} 섬에 ${K[b.orb]} 구슬: ${b.name}`]); }
+  for (let i = 1; i < 5; i++) if (seats[i] < 0 && levels(i, open).has(isles[i].treasure)) { const s = seats.slice(); s[i] = i; out.push([[open, s], `${K[i]} 구슬 얻음`]); }
+  for (const t of throws) if (levels(t.from, open).has(t.level)) seats.forEach((at, orb) => { if (at !== t.from) return; const s = seats.slice(); s[orb] = t.to; out.push([[open, s], `${K[orb]} 구슬 ${K[t.from]} → ${K[t.to]}`]); });
+  return out;
+};
+const key = s => s[0].toString(36) + "|" + s[1].join(), isEnd = ([open, seats]) => isles.every((q, i) => open & q.heart.bit && seats[q.heart.orb] === i);
+const Most = 1500000;
+const explore = (start, shortcuts, most) => { const at = [start], from = [-1], how = [""], seen = new Map([[key(start), 0]]), back = [[]], ends = []; for (let h = 0; h < at.length && at.length < most; h++) { if (isEnd(at[h])) ends.push(h); for (const [next, text] of moves(at[h], shortcuts)) { const k = key(next); let n = seen.get(k); if (n === undefined) { n = at.length; seen.set(k, n); at.push(next); from.push(h); how.push(text); back.push([]); } back[n].push(h); } } return { at, from, how, back, ends }; };
+const start = [0n, [0, -1, -1, -1, -1]], all = explore(start, false, Most), good = new Uint8Array(all.at.length), walk = [...all.ends]; walk.forEach(k => good[k] = 1); while (walk.length) for (const p of all.back[walk.pop()]) if (!good[p]) { good[p] = 1; walk.push(p); }
+const dead = good.length - good.reduce((a, b) => a + b, 0); console.log(`지름길 없이: 상태 ${all.at.length}${all.at.length >= Most ? " (너무 많아 멈춤)" : ""}, 엔딩까지 못 가는 상태 ${dead}`);
+const path = []; for (let k = all.ends[0]; k > 0; k = all.from[k]) path.unshift(all.how[k]); if (process.argv[2]) console.log(path.join("\n")); console.log(`가장 짧은 길 ${path.length}수, 던지기 ${path.filter(p => p.includes("→")).length}번`);
+// 풀 수 있는 것은 모두 풀고 구슬만 옮겨 엔딩을 찾는다. 푸는 것은 아무것도 막지 않으므로 여기서 닿으면 원래 상태에서도 닿는다
+// 문이 모두 열리면 구슬은 고리를 따라 어디로든 가므로, 새로 풀리는 판이 끝까지 이어지는지만 본다
+const settle = s => { for (;;) { const m = moves(s, true).find(q => !q[1].includes("→")); if (!m) return s; s = m[0]; } }, sure = new Map(), full = (1n << BigInt(boards.length)) - 1n;
+const reaches = s => {
+  s = settle(s); const line = [];
+  while (s[0] !== full) {
+    const k = key(s); if (sure.has(k)) break; line.push(k);
+    const seen = new Set([k]), q = [s]; let next = null;
+    for (let h = 0; h < q.length && !next; h++) for (const [n] of moves(q[h], true)) { const t = settle(n); if (t[0] !== s[0] || t[1].filter(x => x >= 0).length > s[1].filter(x => x >= 0).length) { next = t; break; } const k2 = key(t); if (!seen.has(k2)) { seen.add(k2); q.push(t); } }
+    if (!next) return false; s = next;
   }
-  same.set(done, got); return got;
-}
-const Size = 32, Room = Size ** 5;
-const pack = (done, spots) => spots.reduce((k, s) => k * Size + s, 0) + done * Room;
-function unpack(key) { const done = Math.floor(key / Room); let rest = key % Room; const spots = Array(5); for (let i = 4; i >= 0; i--) { spots[i] = rest % Size; rest = Math.floor(rest / Size); } return [done, spots]; }
-
-function* moves(key) {
-  const [done, spots] = unpack(key), next = (more, orb, spot) => { const now = trim(done | more), to = spots.slice(); if (orb >= 0) to[orb] = spot; return pack(now, to.map(s => settle(now, s))); };
-  for (let isle = 0; isle < 5; isle++) {
-    const base = floor[isle];
-    for (let seat = -1; seat < 5; seat++) {
-      if (seat >= 0 && spots[seat] !== base) continue;
-      if (seat >= 0 && bit[isle][seat] >= 0 && !solved(done, isle, seat)) { const where = PuzzleAt(isle, seat); if (where === null || open(done, where, seat)) yield [next(1 << bit[isle][seat], -1), 0, `${Isles[isle]} 섬에서 ${Orbs[seat]} 구슬 퍼즐을 푼다`, -1]; }
-      for (let orb = 0; orb < 5; orb++) {
-        const from = spots[orb]; if (orb === seat || Regions[from].isle !== isle || !open(done, from, seat)) continue;
-        if (from !== base) yield [next(0, orb, base), 0, `${Isles[isle]} 섬 ${Regions[from].name}에서 ${Orbs[orb]} 구슬을 가져온다`, orb];
-        if (seat >= 0) for (let to = 0; to < Regions.length; to++) if (to !== from && Regions[to].isle === isle && !open(done, to, -1) && open(done, to, seat)) yield [next(0, orb, to), 0, `${Orbs[orb]} 구슬을 ${Regions[to].name}에 둔다`, orb];
-        for (const [a, b] of Throws) if (Regions[a].isle === isle && open(done, a, seat)) yield [next(0, orb, b), 1, `${Orbs[orb]} 구슬을 ${Isles[isle]} -> ${Isles[Regions[b].isle]} 섬으로 던진다`, orb];
-      }
-    }
-  }
-}
-
-// 섬에서 섬으로 가는 데 필요한 던지기 횟수. 못 가면 Infinity
-const ways = new Map();
-function throwsFrom(done) {
-  let got = ways.get(done); if (got) return got;
-  got = Isles.map((_, i) => Isles.map((_, j) => i === j ? 0 : Infinity));
-  for (const [a, b] of Throws) if (open(done, a, -1) && open(done, b, -1)) got[Regions[a].isle][Regions[b].isle] = 1;
-  for (let k = 0; k < 5; k++) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) got[i][j] = Math.min(got[i][j], got[i][k] + got[k][j]);
-  ways.set(done, got); return got;
-}
-const heartsReady = done => Hearts.every((orb, isle) => { const where = PuzzleAt(isle, orb); return where === null || open(done, where, -1); });
-// 모든 구슬이 바닥에 있고 섬이 모두 양쪽으로 이어졌으면, 그 뒤로는 무엇을 해도 엔딩에 갈 수 있다. 길은 늘기만 하기 때문이다
-const isFree = (done, spots) => spots.every(s => floor.includes(s)) && heartsReady(done) && throwsFrom(done).every(row => row.every(x => x < Infinity)) && Throws.every(([a, b]) => !open(done, a, -1) || open(done, b, -1));
-const isEnd = (done, spots) => heartsReady(done) && Hearts.every((orb, isle) => spots[orb] === floor[isle]);
-
-// ---- 막히는 상태 찾기
-const first = pack(0, Start.map(s => settle(0, s))), id = new Map([[first, 0]]), list = [first], back = [[]], good = [];
-for (let n = 0; n < list.length; n++) {
-  const [done, spots] = unpack(list[n]);
-  if (isEnd(done, spots) || isFree(done, spots)) { good.push(n); continue; }
-  for (const [to] of moves(list[n])) { let m = id.get(to); if (m === undefined) { m = list.length; id.set(to, m); list.push(to); back.push([]); } if (m !== n) back[m].push(n); }
-}
-const isGood = new Uint8Array(list.length); good.forEach(n => isGood[n] = 1);
-for (let i = 0; i < good.length; i++) for (const n of back[good[i]]) if (!isGood[n]) { isGood[n] = 1; good.push(n); }
-const bad = list.map((_, n) => n).filter(n => !isGood[n]);
-const tell = key => { const [done, spots] = unpack(key); return `푼 것(풀 까닭이 없어진 것도 넣음): ${Useful.filter(([i, o]) => solved(done, i, o)).map(([i, o]) => Isles[i] + "섬-" + Orbs[o]).join(", ") || "없음"} / 구슬: ${spots.map((s, o) => `${Orbs[o]}=${Isles[Regions[s].isle]}섬 ${Regions[s].name}`).join(", ")}`; };
-console.log(Now ? "[지금 씬 그대로]" : "[기획대로]");
-console.log(`훑은 상태 ${list.length}개, 막히는 상태 ${bad.length}개`);
-const most = Math.max(...bad.map(n => unpack(list[n])[0].toString(2).replace(/0/g, "").length), -1);
-bad.filter(n => unpack(list[n])[0].toString(2).replace(/0/g, "").length === most).slice(0, 3).forEach(n => console.log("  막힘 예: " + tell(list[n])));
-
-// ---- 가장 적게 던지는 순서
-const far = throwsFrom((1 << Useful.length) - 1), least = spots => spots.reduce((sum, s, orb) => sum + far[Regions[s].isle][Hearts.indexOf(orb)], 0);
-const cost = new Map([[first, 0]]), came = new Map(), steps = []; const put = (f, key) => (steps[f] ??= []).push(key); put(least(unpack(first)[1]), first);
-let end = null, looked = 0;
-for (let f = 0; f < steps.length && end === null && looked < 6e6; f++) for (let i = 0; steps[f] && i < steps[f].length; i++) {
-  const key = steps[f][i], [done, spots] = unpack(key), g = cost.get(key); if (g + least(spots) !== f) continue;
-  looked++; if (isEnd(done, spots)) { end = key; break; }
-  for (const [to, price, text, orb] of moves(key)) { const now = g + price; if (now < (cost.get(to) ?? Infinity)) { cost.set(to, now); came.set(to, [key, text, price ? orb : -1]); put(now + least(unpack(to)[1]), to); } }
-}
-if (end === null) console.log("엔딩까지 가는 순서가 없다");
-else {
-  const path = []; for (let key = end; key !== first; key = came.get(key)[0]) path.unshift(came.get(key));
-  const total = Array(5).fill(0); path.forEach(([, , orb]) => { if (orb >= 0) total[orb]++; });
-  console.log(`가장 적게 던지면 ${cost.get(end)}번. 구슬마다: ${total.map((n, o) => Orbs[o] + " " + n).join(", ")}`);
-  path.forEach(([, text], i) => console.log(`  ${i + 1}. ${text}`)); console.log(`  ${path.length + 1}. 구슬을 제자리에 꽂고 남은 심장을 깨운다: ${Hearts.map((o, i) => Isles[i] + "섬=" + Orbs[o]).join(", ")}`);
-}
-process.exitCode = bad.length || end === null ? 1 : 0;
+  for (const k of line) sure.set(k, 1); return true;
+};
+let seed = 5, tried = 0, stuck = 0; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n); }, until = Date.now() + 15000, sampled = new Set();
+while (Date.now() < until) { let s = start; for (let n = 10 + rnd(140); n--;) { let m = moves(s, true); if (!m.length) break; if (rnd(3)) { const t = m.filter(q => q[1].includes("→")); if (t.length) m = t; } s = m[rnd(m.length)][0]; const k = key(s); if (sampled.has(k)) continue; sampled.add(k); tried++; if (!reaches(s)) { stuck++; if (stuck < 4) console.log("막힘", s[1].map((a, o) => K[o] + "@" + (K[a] || "없음")).join(" "), boards.filter(b => s[0] & b.bit).map(b => N[b.i] + "." + b.name).join(" ")); } } }
+console.log(`지름길까지 섞어 놀아 본 상태 ${tried}, 엔딩까지 못 가는 상태 ${stuck}`);
+process.exit(dead || stuck || !all.ends.length ? 1 : 0);

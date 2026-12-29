@@ -44,7 +44,7 @@ namespace PAP.Orbs.EditorTools
                 var pieces = new List<Object>();
                 foreach (Vector2 at in spots)
                 {
-                    GameObject plant = PlainIsle.Grow(site, holder, Kinds[theme][random.Next(6)], at, LowPolyMesh.Range(random, 1f, 1.6f), LowPolyMesh.Range(random, 0f, 360f));
+                    GameObject plant = IsleWorks.Grow(site, holder, Kinds[theme][random.Next(6)], at, LowPolyMesh.Range(random, 1f, 1.6f), LowPolyMesh.Range(random, 0f, 360f));
                     // 돋았다 사라지는 것이라 길을 막지 않는다
                     foreach (Collider collider in plant.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
                     pieces.Add(plant.transform);
