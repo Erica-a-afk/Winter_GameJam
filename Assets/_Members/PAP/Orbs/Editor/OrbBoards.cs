@@ -38,7 +38,7 @@ namespace PAP.Orbs.EditorTools
         // 섬의 바위 빛이 도는 돌
         private readonly Color stoneTone;
         // 판의 얼음과 판석. 판석에는 이끼가 옅게만 껴서 풀밭과 갈린다
-        private readonly Material iceSheet, boardStone;
+        private readonly Material iceSheet, boardStone, boardLava;
 
         // 지금 짓는 판
         private Board board;
@@ -59,6 +59,10 @@ namespace PAP.Orbs.EditorTools
             iceSheet.SetColor("_Clear", new Color(0.27f, 0.52f, 0.63f));
             boardStone = BuildKit.GetSurface("Orb_BoardStone");
             boardStone.SetFloat("_Moss", 0.2f);
+            boardLava = BuildKit.GetMaterial("Orb_BoardLava", "PAP/Lava");
+            boardLava.CopyPropertiesFromMaterial(BuildKit.LavaLake);
+            // 판의 용암은 바닥에서 4cm 떠 있다. 그보다 깊이 출렁이면 땅이 둥글게 뚫고 나온다
+            boardLava.SetFloat("_Heave", 0.3f);
         }
 
         /// <summary>구슬 다섯의 땅과 판 열다섯을 모두 짓는다. resultsOf는 판을 풀면 벌어지는 일이다.</summary>
@@ -597,7 +601,7 @@ namespace PAP.Orbs.EditorTools
             if (Opens(3)) Sheet(V(-1f, -gutter), V(-gutter, gutter));
             // 물은 오르내리므로 높이 0에 두고, 눈에 보이는 면만 둑 안쪽에 맞춘다
             Transform water = BuildKit.Child(model, "Water", Vector3.zero);
-            GameObject surface = BuildKit.Part(water, "Surface", BuildKit.SaveMesh(site.MeshName("ChannelWater"), sheet.ToMesh(true)), isLava ? BuildKit.LavaLake : BuildKit.Puddle);
+            GameObject surface = BuildKit.Part(water, "Surface", BuildKit.SaveMesh(site.MeshName("ChannelWater"), sheet.ToMesh(true)), isLava ? boardLava : BuildKit.Puddle);
             surface.transform.localPosition = Vector3.up * 0.04f;
             BuildKit.NoShadow(surface);
             water.gameObject.SetActive(false);
@@ -836,7 +840,7 @@ namespace PAP.Orbs.EditorTools
                     sheet.FlowQuad(L(a), L(b), L(c), L(d), a * 0.3f, b * 0.3f, c * 0.3f, d * 0.3f);
                 }
 
-            GameObject lava = BuildKit.Part(root, "PitLava", BuildKit.SaveMesh(site.MeshName("PitLava"), sheet.ToMesh(true)), BuildKit.LavaLake);
+            GameObject lava = BuildKit.Part(root, "PitLava", BuildKit.SaveMesh(site.MeshName("PitLava"), sheet.ToMesh(true)), boardLava);
             lava.transform.localPosition = Vector3.down * 0.03f;
             BuildKit.NoShadow(lava);
             lava.transform.SetParent(world.Root, true);
@@ -937,7 +941,7 @@ namespace PAP.Orbs.EditorTools
                     sheet.FlowQuad(L(a), L(b), L(c), L(d), a * 0.3f, b * 0.3f, c * 0.3f, d * 0.3f);
                 }
 
-            GameObject lava = BuildKit.Part(root, "SlabLava", BuildKit.SaveMesh(site.MeshName("SlabLava"), sheet.ToMesh(true)), BuildKit.LavaLake);
+            GameObject lava = BuildKit.Part(root, "SlabLava", BuildKit.SaveMesh(site.MeshName("SlabLava"), sheet.ToMesh(true)), boardLava);
             lava.transform.localPosition = Vector3.down * 0.03f;
             BuildKit.NoShadow(lava);
             lava.transform.SetParent(world.Root, true);
