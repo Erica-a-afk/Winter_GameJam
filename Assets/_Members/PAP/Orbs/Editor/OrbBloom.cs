@@ -44,7 +44,11 @@ namespace PAP.Orbs.EditorTools
                 var pieces = new List<Object>();
                 foreach (Vector2 at in spots)
                 {
-                    GameObject plant = IsleWorks.Grow(site, holder, Kinds[theme][random.Next(6)], at, LowPolyMesh.Range(random, 1f, 1.6f), LowPolyMesh.Range(random, 0f, 360f));
+                    string kind = Kinds[theme][random.Next(6)];
+                    float scale = LowPolyMesh.Range(random, 1f, 1.6f), yaw = LowPolyMesh.Range(random, 0f, 360f);
+                    // 낮고 넓은 것은 벼랑 끝에 놓이면 반쯤 허공에 뜬다. 그런 자리에는 좁은 것을 심는다
+                    if (IsFlat(kind, out float reach) && !IsLevel(site.Plan, at, reach * scale)) kind = Kinds[theme].First(other => !IsFlat(other, out _));
+                    GameObject plant = IsleWorks.Grow(site, holder, kind, at, scale, yaw);
                     // 돋았다 사라지는 것이라 길을 막지 않는다
                     foreach (Collider collider in plant.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(collider);
                     pieces.Add(plant.transform);
@@ -56,6 +60,17 @@ namespace PAP.Orbs.EditorTools
                 parts.Effects.Add(effect);
             }
         }
+
+        // 높이가 너비에 못 미치는 큰 것인지. reach는 한가운데에서 끝까지의 거리다
+        private static bool IsFlat(string kind, out float reach)
+        {
+            Bounds bounds = OrbKit.Prop(kind).GetComponentsInChildren<MeshFilter>().Select(part => part.sharedMesh.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            reach = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            return reach > 0.6f && bounds.size.y < reach * 1.5f;
+        }
+
+        private static bool IsLevel(IslandPlan plan, Vector2 at, float reach) =>
+            Enumerable.Range(0, 16).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * (reach * (i < 8 ? 0.5f : 0.95f))) - plan.Height(at)) < 0.45f);
 
         private static bool IsFree(IslandPlan plan, Vector2 at) =>
             plan.Inland(at) > 1.4f && plan.Height(at) > 1.7f && !plan.IsBlocked(at, 0.9f) && plan.TrailDistance(at) > 1.1f && !plan.InRamp(at) && !plan.InPassage(at) && !plan.InWaterway(at)
