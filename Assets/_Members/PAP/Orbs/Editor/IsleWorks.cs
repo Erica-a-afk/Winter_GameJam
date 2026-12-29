@@ -47,7 +47,7 @@ namespace PAP.Orbs.EditorTools
                 return burrows.TryGetValue(board.Opens, out YardResult burrow) ? new[] { opened, burrow } : new[] { opened };
             });
 
-            parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y));
+            parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y), layout);
             parts.Refuge = BuildKit.Child(site.Root, "Refuge", plan.OnGround(FindRefuge(plan, layout.Seat)));
             // 이제부터 까는 길돌과 풀은 받침과 우리의 바닥을 비킨다
             plan.Paved.AddRange(layout.Footprints());

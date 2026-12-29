@@ -58,7 +58,8 @@ namespace PAP.Orbs.EditorTools
             iceSheet.SetColor("_Deep", new Color(0.075f, 0.235f, 0.33f));
             iceSheet.SetColor("_Clear", new Color(0.27f, 0.52f, 0.63f));
             boardStone = BuildKit.GetSurface("Orb_BoardStone");
-            boardStone.SetFloat("_Moss", 0.2f);
+            // 숲의 구슬을 꽂아도 판에는 이끼가 끼지 않는다. 풀이 타일을 뚫은 것처럼 보이기 때문이다
+            boardStone.SetFloat("_Moss", 0f);
             boardLava = BuildKit.GetMaterial("Orb_BoardLava", "PAP/Lava");
             boardLava.CopyPropertiesFromMaterial(BuildKit.LavaLake);
             // 판의 용암은 바닥에서 4cm 떠 있다. 그보다 깊이 출렁이면 땅이 둥글게 뚫고 나온다

@@ -20,18 +20,29 @@ namespace PAP.Orbs.EditorTools
         /// <summary>구슬이 앉는 높이. 받침 바닥에서 구슬 한가운데까지</summary>
         private const float SeatHeight = 1.46f;
 
+        // 돌 홈 한가운데에서 판까지 비우는 거리
+        private const float GrooveRoom = 0.8f;
+
         /// <summary>구슬이 꼭 맞게 앉는 낮은 돌받침. 잘린 자리 쪽으로 물길 같은 홈이 이어진다.</summary>
-        public static Transform Seat(IslandSite site, Vector2 at, Vector2 hole)
+        public static Transform Seat(IslandSite site, Vector2 at, Vector2 hole, IsleLayout layout)
         {
             float yaw = Mathf.Atan2(hole.x - at.x, hole.y - at.y) * Mathf.Rad2Deg, reach = 2f;
-            while (reach < Vector2.Distance(at, hole) && site.Plan.SocketInside(Vector2.MoveTowards(at, hole, reach)) < -0.6f) reach += 0.2f;
+            // 돌 홈은 판에 닿기 전에 끝난다. 판까지 뻗으면 타일을 가로질러 뚫고 나온다
+            bool IsClear(Vector2 spot) => site.Plan.SocketInside(spot) < -0.6f && layout.BoardDistance(spot) > GrooveRoom;
+            while (reach < Vector2.Distance(at, hole) && IsClear(Vector2.MoveTowards(at, hole, reach))) reach += 0.2f;
+            for (float d = 2.2f; d < reach; d += 0.9f)
+            {
+                Vector2 stone = Vector2.MoveTowards(at, hole, d);
+                site.Plan.Paved.Add(new Vector3(stone.x, stone.y, 0.8f));
+            }
+
             GameObject stand = site.Place("OrbSeat", at.x, at.y, yaw, m =>
             {
                 m.Turned(Vector3.zero, Vector3.up, Stone, 32, new Vector2(0f, -0.3f), new Vector2(1.9f, -0.3f), new Vector2(1.9f, 0.1f), new Vector2(1.8f, 0.16f), new Vector2(1.2f, 0.18f), new Vector2(0f, 0.18f));
                 m.Turned(Vector3.zero, Vector3.up, Shade(Stone, 1.08f), 28, new Vector2(0.86f, 0.1f), new Vector2(0.72f, 0.3f), new Vector2(0.5f, 0.42f), new Vector2(0.46f, 0.6f), new Vector2(0.62f, 0.78f), new Vector2(0.8f, 0.92f), new Vector2(0.78f, 1f), new Vector2(0.66f, 0.98f), new Vector2(0.4f, 0.8f), new Vector2(0f, 0.76f));
                 m.Turned(Vector3.zero, Vector3.up, Gold, 28, new Vector2(0.77f, 0.99f), new Vector2(0.75f, 1.04f), new Vector2(0.67f, 1.02f), new Vector2(0.65f, 0.98f));
                 // 잘린 자리까지 이어지는 돌 홈
-                for (float d = 2.2f; d < reach; d += 0.9f)
+                for (float d = 2.2f; d + 0.41f < reach; d += 0.9f)
                     for (int s = -1; s <= 1; s += 2) m.Slab(new Vector3(s * 0.42f, 0.03f, d), new Vector3(0.34f, 0.24f, 0.82f), 0f, Shade(Stone, 0.86f + (int)(d * 7f) % 4 * 0.05f), (int)(d * 10f) + s, 0.06f, 0.04f);
             });
             site.Block(stand, new Vector3(0f, 0.7f, 0f), new Vector3(1.3f, 1.4f, 1.3f));

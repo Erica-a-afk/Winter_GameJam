@@ -11,7 +11,7 @@ namespace PAP.Orbs.EditorTools
     public static class BurrowKit
     {
         // 어귀는 화면 쪽(남쪽)을 본다
-        private const float Width = 2f, Tall = 1.75f, BarDepth = -0.45f;
+        private const float Width = 2f, Tall = 1.7f, BarDepth = -0.05f;
         private const int Bars = 6;
         private static readonly Color Dark = Hex("08090B");
 
@@ -34,22 +34,22 @@ namespace PAP.Orbs.EditorTools
                     Rock(m, new Vector3(s * 1.5f, 0.7f, 1.2f), new Vector3(0.9f, 1.25f, 0.9f), s * 24f, seed + 4 + s);
                 }
 
-                // 이마에 걸친 넓적한 바위와 뒤를 덮은 바위
-                Rock(m, new Vector3(0.05f, 2.02f, 0.15f), new Vector3(1.75f, 0.46f, 0.95f), 3f, seed + 9);
-                Rock(m, new Vector3(-0.1f, 1.1f, 1.55f), new Vector3(1.5f, 1.45f, 0.75f), -8f, seed + 12);
+                // 이마에 걸친 바위와 뒤를 덮은 바위. 비스듬히 내려다보아도 어귀가 보이게 이마를 뒤로 물렸다
+                Rock(m, new Vector3(0.05f, 2f, 0.72f), new Vector3(1.7f, 0.4f, 0.72f), 3f, seed + 9);
+                Rock(m, new Vector3(-0.1f, 1f, 1.7f), new Vector3(1.5f, 1.3f, 0.7f), -8f, seed + 12);
                 // 굴 안은 빛이 들지 않는다
                 m.Slab(new Vector3(0f, 0.9f, 0.86f), new Vector3(2.4f, 2f, 0.1f), 0f, Dark, 1, 0f, 0f);
-                m.Slab(new Vector3(0f, 0.02f, 0.45f), new Vector3(2.1f, 0.05f, 1.1f), 0f, Dark, 2, 0f, 0f);
-                m.Slab(new Vector3(0f, 1.62f, 0.35f), new Vector3(2.1f, 0.06f, 0.9f), 0f, Dark, 3, 0f, 0f);
+                m.Slab(new Vector3(0f, 0.02f, 0.25f), new Vector3(2f, 0.07f, 1.5f), 0f, Dark, 2, 0f, 0f);
+                m.Slab(new Vector3(0f, 1.66f, 0.5f), new Vector3(2.1f, 0.06f, 0.8f), 0f, Dark, 3, 0f, 0f);
                 for (int s = -1; s <= 1; s += 2) m.Slab(new Vector3(s * 1.02f, 0.85f, 0.5f), new Vector3(0.06f, 1.8f, 0.8f), 0f, Dark, 4 + s, 0f, 0f);
                 // 닳은 디딤돌
-                m.Slab(new Vector3(0f, -0.02f, -0.75f), new Vector3(1.9f, 0.14f, 0.8f), 2f, Shade(stone, 0.92f), seed + 20, 0.06f, 0.03f);
+                m.Slab(new Vector3(0f, -0.02f, -0.95f), new Vector3(1.9f, 0.14f, 0.8f), 2f, Shade(stone, 0.92f), seed + 20, 0.06f, 0.03f);
             });
 
             void Rock(LowPolyMesh m, Vector3 center, Vector3 half, float yaw, int look)
             {
                 var rock = new Chunk(center, half, Quaternion.Euler(0f, yaw, 0f), look, 6, 28);
-                rock.Draw(m, Shade(stone, 0.92f + Mathf.Abs(look) % 4 * 0.05f), look);
+                rock.Draw(m, Shade(stone, 0.78f + Mathf.Abs(look) % 4 * 0.05f), look);
                 rock.Cover(m, soft, 0.72f, 0.04f, 0.8f, look);
             }
 
