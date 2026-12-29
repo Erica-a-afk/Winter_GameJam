@@ -218,7 +218,114 @@ namespace PAP.Orbs.EditorTools
                 site.Block(horn, Vector3.up * 1.05f, new Vector3(1.1f, 2.1f, 1.1f));
             }
 
+            BuildCrag(site, floor.transform, at, yaw);
             return floor.AddComponent<LaunchSpot>();
+        }
+
+        // 곶 끝의 둥근 땅은 돌마루보다 이만큼 뒤에 한가운데가 있다
+        private const float TipBack = 2f;
+
+        /// <summary>
+        /// 던지는 벼랑의 앞면. 돌마루 둘레를 비워 두느라 암벽이 서지 않아 맨 흙벽이 드러나는 곳에 층진 바위를 쌓고,
+        /// 발치에는 무너진 돌을, 벼랑 끝에는 매달린 뿌리(얼음 섬은 고드름)를 붙인다. 구슬이 나는 앞쪽 바다는 비워 둔다.
+        /// </summary>
+        private static void BuildCrag(IslandSite site, Transform floor, Vector2 at, float yaw)
+        {
+            IslandPlan plan = site.Plan;
+            float top = floor.localPosition.y;
+            bool isIcy = Straits.NameOf(plan) == "Ice";
+            var random = new System.Random(plan.Seed + 14);
+            BuildKit.Model(floor, "Crag", site.MeshName("LaunchCrag"), Vector3.zero, 0f, m =>
+            {
+                // 층마다 두께와 내민 정도가 달라서 비바람에 깎인 턱이 생긴다
+                int row = 0;
+                for (float high = -0.25f; high > -top - 0.4f; row++)
+                {
+                    float thick = Range(random, 0.7f, 1.5f), ledge = Range(random, -0.15f, 0.45f) - high * 0.05f, tone = Range(random, 0.15f, 0.8f);
+                    for (float angle = -62f + Range(random, 0f, 9f); angle < 62f;)
+                    {
+                        float wide = Range(random, 11f, 24f), middle = angle + wide * 0.5f, reach = Edge(middle);
+                        angle += wide;
+                        // 군데군데 떨어져 나간 자리
+                        if (row > 0 && random.NextDouble() < 0.14) continue;
+                        Color color = Shade(Color.Lerp(plan.Colors.Rock, plan.Colors.RockLight, tone), Range(random, 0.88f, 1.1f));
+                        var size = new Vector3(reach * wide * Mathf.Deg2Rad * 1.12f, thick * 1.08f, Range(random, 1.5f, 2f));
+                        // 줄이 반듯하면 쌓은 담처럼 보인다. 맨 위 줄은 돌마루보다 솟지 않게 내리기만 한다
+                        float shift = Range(random, -0.4f, row == 0 ? 0f : 0.3f);
+                        size.y *= Range(random, 0.85f, 1.35f);
+                        m.Slab(Around(middle, reach - 0.75f + ledge + Range(random, -0.3f, 0.3f), high + shift - size.y * 0.5f), size, middle + Range(random, -13f, 13f), color, row * 40 + (int)middle, 0.18f, 0.16f, Quaternion.Euler(Range(random, -5f, 5f), 0f, Range(random, -6f, 6f)));
+                    }
+
+                    high -= thick;
+                }
+
+                // 무너져 쌓인 돌. 벼랑에 가까울수록 크다. 건너는 물길 앞에는 작은 것만 둔다
+                for (int i = 0; i < 34; i++)
+                {
+                    float angle = Range(random, -105f, 105f), far = Range(random, 0.1f, 1f);
+                    bool isAhead = Mathf.Abs(angle) < 32f;
+                    float size = Mathf.Lerp(0.95f, 0.28f, far) * Range(random, 0.75f, 1.15f) * (isAhead ? 0.6f : 1f);
+                    Color color = Shade(Color.Lerp(plan.Colors.Rock, plan.Colors.RockLight, Range(random, 0.1f, 0.7f)), Range(random, 0.85f, 1.05f));
+                    Vector3 spot = Around(angle, Edge(angle) + 0.3f + far * (isAhead ? 0.8f : 2.1f), -top + size * 0.15f);
+                    new Chunk(spot, new Vector3(size, size * 0.72f, size * 0.85f), Quaternion.Euler(Range(random, -24f, 24f), Range(random, 0f, 360f), Range(random, -24f, 24f)), 900 + i, 7, 8).Draw(m, color, 900 + i);
+                }
+
+                // 한 틈에서 여러 가닥이 나와 무리를 짓고, 무리 사이는 고르지 않게 비운다
+                for (float angle = -60f; angle < 60f; angle += Range(random, 12f, 30f))
+                {
+                    int strands = random.Next(2, 6);
+                    float high = Range(random, -1.5f, -0.6f);
+                    for (int i = 0; i < strands; i++)
+                    {
+                        float side = angle + Range(random, -3.5f, 3.5f);
+                        if (isIcy) Icicles(side, Edge(side) + 0.25f);
+                        else Root(side, Edge(side), high + Range(random, -0.15f, 0.15f), Range(random, 0.7f, 3.2f));
+                    }
+                }
+
+                void Icicles(float angle, float reach)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float side = angle + (k - 1) * 2.6f, tall = Range(random, 0.5f, 1.7f);
+                        m.Tube(Around(side, reach, -0.4f), Around(side, reach, -0.4f - tall), Range(random, 0.09f, 0.15f), 0.012f, 6, Hex("CFE6F2"), Hex("9CC6DC"));
+                    }
+                }
+
+                void Root(float angle, float reach, float high, float tall)
+                {
+                    const int bends = 9;
+                    float thick = Range(random, 0.025f, 0.075f), drift = Range(random, -7f, 7f);
+                    Vector3 aside = Quaternion.Euler(0f, angle, 0f) * Vector3.right * Mathf.Sign(drift);
+                    Color bark = Shade(Hex("6B4E36"), Range(random, 0.8f, 1.15f));
+                    // 바위 틈에서 나와 앞으로 휘었다가 아래로 늘어진다
+                    Vector3 last = Around(angle, reach - 0.2f, high);
+                    for (int k = 1; k <= bends; k++)
+                    {
+                        float t = k / (float)bends;
+                        Vector3 next = Around(angle + drift * t + Range(random, -0.6f, 0.6f), reach + 0.75f * Mathf.Sin(Mathf.Min(t * 2.6f, 1.57f)) + Range(random, -0.04f, 0.04f), high - tall * Mathf.Pow(t, 1.6f));
+                        m.Tube(last, next, thick * (1.22f - t * 0.8f), thick * (1.1f - t * 0.8f), 6, bark, Shade(bark, 0.9f));
+                        if (k > 2 && k % 2 == 1) m.Tube(next, next + aside * 0.32f + Vector3.down * 0.4f, thick * 0.4f, 0.01f, 5, bark, Shade(bark, 0.85f));
+                        last = next;
+                    }
+                }
+            });
+
+            // 곶 한가운데에서 그 쪽으로 땅이 끝나는 곳까지의 거리
+            float Edge(float angle)
+            {
+                float reach = 3f;
+                while (reach < 11f)
+                {
+                    Vector3 spot = Quaternion.Euler(0f, yaw, 0f) * Around(angle, reach, 0f);
+                    if (plan.Inland(at + new Vector2(spot.x, spot.z)) < 0f) break;
+                    reach += 0.1f;
+                }
+
+                return reach;
+            }
+
+            Vector3 Around(float angle, float reach, float y) => new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * reach, y, Mathf.Cos(angle * Mathf.Deg2Rad) * reach - TipBack);
         }
 
         /// <summary>날아온 구슬이 떨어지는 폭신한 둥지. 낮은 돌이 둥글게 둘러 있다.</summary>
@@ -232,6 +339,16 @@ namespace PAP.Orbs.EditorTools
                     float angle = i * 24f;
                     if (i % 5 == 2) continue;
                     m.Slab(Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0.02f, 2.5f + i % 3 * 0.1f), new Vector3(0.86f, 0.2f + i % 4 * 0.05f, 0.5f), angle + i * 7 % 9 - 4f, Shade(stone, 0.88f + i % 4 * 0.05f), i, 0.09f, 0.05f);
+                }
+
+                // 눈밭과 재 위에서도 둥지가 보이도록 마른 가지를 엮어 두른다. 밝은 땅에는 짙은 가지를 쓴다
+                Color twig = soft == "SnowDrift" || soft == "DryGrass" ? Hex("6E5038") : Hex("B0946C");
+                for (int i = 0; i < 66; i++)
+                {
+                    float angle = i * 137.5f, reach = 1.95f + i * 7 % 10 * 0.03f, high = 0.06f + i * 3 % 8 * 0.035f;
+                    Quaternion turn = Quaternion.Euler(0f, angle, 0f);
+                    Vector3 middle = turn * new Vector3(0f, high, reach), half = turn * new Vector3(0.62f, i % 5 * 0.03f - 0.06f, (i % 7 - 3) * 0.05f);
+                    m.Tube(middle - half, middle + half, 0.034f + i % 3 * 0.008f, 0.018f, 5, Shade(twig, 0.8f + i % 6 * 0.07f), Shade(twig, 0.9f + i % 5 * 0.06f));
                 }
             });
             for (int i = 0; i < 14; i++)
