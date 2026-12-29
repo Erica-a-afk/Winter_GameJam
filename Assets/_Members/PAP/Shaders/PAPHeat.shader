@@ -18,7 +18,7 @@ Shader "PAP/Heat"
         #include "PAPCommon.hlsl"
 
         // 화면 높이에 견준 흔들림 폭, 거북이 곁에 남기는 세기, 붉은 기운의 밝기
-        #define SWAY 0.0048
+        #define SWAY 0.006
         #define NEAR_SHARE 0.35
         #define GLOW 0.2
 
@@ -44,14 +44,16 @@ Shader "PAP/Heat"
             #endif
             float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
             ring = smoothstep(_PAPFogShape.x * 0.6, _PAPFogShape.y, distance(world, _PAPFogFocus.xyz));
-            low = exp(-max(world.y - _PAPFogFocus.y, 0.0) * 0.16);
+            // 바다 위는 비운다. 물속 바위의 테두리가 검은 줄로 비치고, 붉은 빛이 물빛과 섞여 보라로 뜬다
+            float land = smoothstep(-0.7, 0.05, world.y);
+            low = exp(-max(world.y - _PAPFogFocus.y, 0.0) * 0.16) * land;
 
             float aspect = _ScreenParams.x / _ScreenParams.y, time = _Time.y;
             // 결은 옆으로 넓고, 위로 빠르게 피어오른다
             float2 wave = float2(uv.x * aspect * 13.0, uv.y * 24.0 - time * 2.6);
             float2 fine = float2(uv.x * aspect * 30.0 + 9.0, uv.y * 46.0 - time * 4.4);
             float2 sway = float2(ValueNoise(wave) + ValueNoise(fine) * 0.5, ValueNoise(wave + 17.3) + ValueNoise(fine + 5.1) * 0.5) - 0.75;
-            sway *= float2(1.0 / aspect, 0.6) * SWAY * 2.0 * _PAPHeat * lerp(NEAR_SHARE, 1.0, ring);
+            sway *= float2(1.0 / aspect, 0.6) * SWAY * 2.0 * land * _PAPHeat * lerp(NEAR_SHARE, 1.0, ring);
             return SampleSceneColor(saturate(uv + sway)) - SampleSceneColor(uv);
         }
         ENDHLSL
