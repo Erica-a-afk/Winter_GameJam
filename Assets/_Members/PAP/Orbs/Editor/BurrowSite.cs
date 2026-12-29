@@ -35,6 +35,7 @@ namespace PAP.Orbs.EditorTools
             var found = new List<BurrowSite>();
             foreach ((string opener, Vector2 stand) in new[] { ("g3", stands[0]), ("s", stands[1]) })
             {
+                if (opener == "s" && !layout.HasSecondBurrow) continue;
                 Vector2 near = FindSpot(plan, layout, layout.Seat, stand, FromSeat, taken), far = FindSpot(plan, layout, stand, layout.Seat, FromStand, taken);
                 found.Add(new BurrowSite(opener, near, far));
             }

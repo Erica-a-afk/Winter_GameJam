@@ -115,6 +115,8 @@ namespace PAP.Orbs.EditorTools
 
         /// <summary>거북이 굴의 입구. 둘씩 짝이고 앞은 받침 곁, 뒤는 던지는 곳 곁이다. 땅을 고를 때 Burrows가 빈자리를 찾아 채운다</summary>
         public BurrowSite[] Burrows = Array.Empty<BurrowSite>();
+        /// <summary>지름길(s)을 연 판이 굴까지 하나 더 여는지. 아니면 그 판은 지름길 문만 연다</summary>
+        public bool HasSecondBurrow = true;
 
         public static IsleLayout Of(IslandPlan plan) => Layouts.All[plan.Name.Replace("Orb_", "")];
 

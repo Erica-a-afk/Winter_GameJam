@@ -74,7 +74,7 @@ namespace PAP.Orbs.EditorTools
             var box = sensor.gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(1.8f, 1.2f, 0.7f);
-            Transform inside = BuildKit.Child(frame.transform, "Inside", new Vector3(0f, 0.02f, 0.45f));
+            Transform inside = BuildKit.Child(frame.transform, "Inside", new Vector3(0f, 0.02f, 1.6f));
             Transform exit = BuildKit.Child(frame.transform, "Exit", new Vector3(0f, 0.05f, -1.9f));
             exit.localRotation = Quaternion.Euler(0f, 180f, 0f);
             var mouth = sensor.gameObject.AddComponent<Burrow>();

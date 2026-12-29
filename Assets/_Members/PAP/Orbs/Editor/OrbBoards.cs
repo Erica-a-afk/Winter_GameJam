@@ -25,7 +25,9 @@ namespace PAP.Orbs.EditorTools
         // 판 둘레에서 비워 두는 너비
         private const float Apron = 1.3f;
         // 되돌리는 장치가 판과 한 화면에 드는 거리
-        private const float MostAway = 5f;
+        private const float MostAway = 4f;
+        // 발판이 판의 뒤(북쪽)에 서거나 받침에서 멀어지면 그만큼 멀다고 친다
+        private const float BehindCost = 1.5f, SeatPull = 0.03f;
 
         private static readonly Color Gold = Hex("D2A24A");
 
@@ -76,12 +78,11 @@ namespace PAP.Orbs.EditorTools
         public static void Build(IslandSite site, IsleParts parts, IsleLayout layout, int seed, Func<Board, YardResult[]> resultsOf)
         {
             var boards = new OrbBoards(site, parts, layout, seed);
-            // 한 이음매의 판들은 자리가 같으니 되돌리는 발판도 같은 곳에 둔다
-            foreach (IGrouping<int, Board> seam in layout.Boards.GroupBy(board => board.Seam))
+            // 같은 이음매의 판이라도 저마다 놓인 칸이 다르다. 되돌리는 발판은 제 칸 바로 옆에 둔다
+            foreach (Board board in layout.Boards.Where(HasReset))
             {
-                Vector2 beside = boards.Beside(seam.First());
-                foreach (Board board in seam.Where(HasReset)) boards.resets[board] = beside;
-                if (seam.Any(HasReset)) site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 1.6f));
+                Vector2 beside = boards.resets[board] = boards.Beside(board);
+                site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 1.6f));
             }
 
             foreach (IGrouping<OrbTheme, Board> group in layout.Boards.GroupBy(board => board.Orb))
@@ -237,26 +238,56 @@ namespace PAP.Orbs.EditorTools
             return reset;
         }
 
-        // 판 바로 옆의 빈자리. 되도록 구슬 속 땅 위에서 찾고, 없으면 섬 쪽에 둔다
+        // 판에서 실제로 무언가 놓인 칸들. 누름쇠는 칸 밖으로 나와 있어 둘레 칸까지 센다
+        private static List<Vector2Int> Taken(Board board)
+        {
+            var cells = new List<Vector2Int>();
+            string[] rows = board.Rows ?? new string[0];
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                    if (rows[y][x] != ' ') cells.Add(new Vector2Int(x, board.Kind == BoardKind.Stones ? rows.Length - 1 - y : y));
+            if (board.Kind == BoardKind.Rails) cells.AddRange(new RailTrack(board.Corner, board.Cells).Links.Keys);
+            else if (board.Cells != null)
+                for (int i = 0; i < board.Cells.Length; i += 4) cells.Add(new Vector2Int(board.Cells[i], board.Cells[i + 1]));
+            for (int i = 0; i < board.Links.Length; i += 3) cells.Add(new Vector2Int(board.Links[i], board.Links[i + 1]));
+            cells.AddRange(board.Stones);
+            cells.AddRange(board.Carts);
+            if (board.Goal.x >= 0) cells.AddRange(RailTrack.Ways.Select(way => board.Goal + way));
+            return cells.Distinct().ToList();
+        }
+
+        // 놓인 칸들 바로 옆의 빈자리. 되도록 구슬 속 땅 위에서 찾고, 없으면 섬 쪽에 둔다
         private Vector2 Beside(Board board)
         {
             IslandPlan plan = site.Plan;
             float height = layout.HeightOf(board.Level);
-            bool IsFree(Vector2 at, float gap, float edge) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * edge) - height) < 0.35f)
-                && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > gap) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
-                && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
-            // 판 뒤(북쪽)에 서면 화면에서 선로 위에 얹힌 듯 보인다. 양옆과 앞을 먼저 살피고, 판에서도 넉넉히 뗀다
+            Rect[] cells = Taken(board).Select(cell => new Rect(board.At(cell) - Vector2.one * (board.Cell * 0.5f), Vector2.one * board.Cell)).ToArray();
+            float Away(Vector2 at) => cells.Min(cell => Distance(cell, at + V(0f, 0.8f)));
+            bool IsFree(Vector2 at, float edge) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * edge) - height) < 0.35f)
+                && layout.Boards.Where(other => other.Seam != board.Seam).All(other => Distance(other.Area, at) > 2.3f) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
+                && resets.All(other => other.Key.Seam == board.Seam || Vector2.Distance(other.Value, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
+            // 뒤(북쪽)에 서면 화면에서 판 위에 얹힌 듯 보인다
+            bool IsBehind(Vector2 at) => cells.Any(cell => Mathf.Abs(cell.center.x - at.x) < 2.2f && cell.center.y < at.y);
+            Rect area = board.Area;
             // 벼랑 바위의 윗면은 땅 안쪽으로 1m 넘게 걸쳐 있어서 벼랑에서도 뗀다
-            foreach ((float gap, bool isAside, float edge, float most) in new[] { (2.9f, true, 2.8f, MostAway), (2.3f, true, 2.8f, MostAway), (2.9f, false, 2.8f, MostAway), (2.3f, true, 2.3f, MostAway), (1.9f, false, 2.3f, MostAway), (1.9f, false, 1.7f, MostAway), (1.9f, false, 1.7f, 99f) })
-                foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })
-                    for (int i = 0; i < 32 * 24; i++)
-                    {
-                        float angle = i % 32 * Mathf.PI / 16f, away = 2.2f + i / 32 * 0.4f;
-                        Rect area = board.Area;
-                        if (away > most || (isAside && Mathf.Sin(angle) > 0.4f)) continue;
-                        Vector2 at = area.center + V(Mathf.Cos(angle) * (area.width * 0.5f + away), Mathf.Sin(angle) * (area.height * 0.5f + away));
-                        if (plan.SocketInside(at) > room && IsFree(at, gap, edge)) return at;
-                    }
+            foreach ((float gap, float edge, float most) in new[] { (2.1f, 2.8f, MostAway), (2.1f, 2.3f, MostAway), (1.8f, 1.7f, MostAway), (1.8f, 1.7f, 99f) })
+                foreach (float room in new[] { 1.7f, 1f, -99f })
+                {
+                    Vector2? best = null;
+                    float bestCost = float.MaxValue;
+                    for (float x = area.xMin - Mathf.Min(most, 12f); x <= area.xMax + Mathf.Min(most, 12f); x += 0.4f)
+                        for (float y = area.yMin - Mathf.Min(most, 12f); y <= area.yMax + Mathf.Min(most, 12f); y += 0.4f)
+                        {
+                            Vector2 at = V(x, y);
+                            float away = Away(at);
+                            if (away < gap || away > most) continue;
+                            float cost = away + (IsBehind(at) ? BehindCost : 0f) + Vector2.Distance(at, layout.Seat) * SeatPull;
+                            if (cost >= bestCost || plan.SocketInside(at) <= room || !IsFree(at, edge)) continue;
+                            (best, bestCost) = (at, cost);
+                        }
+
+                    if (best is { } spot) return spot;
+                }
 
             throw new InvalidOperationException($"{plan.Name} {board.Name}: 되돌리는 발판을 놓을 자리가 판 옆에 없습니다");
         }
