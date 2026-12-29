@@ -43,9 +43,10 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetFields(air, ("scape", Object.FindFirstObjectByType<Soundscape>()), ("turtle", turtle), ("sun", GameObject.Find("Sun").GetComponent<Light>()));
 
             var sheet = new Mesh { vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
-            // 어디를 보고 있어도 그려지게
+            sheet = BuildKit.SaveMesh("Orb_AirSheet", sheet);
+            // 어디를 보고 있어도 그려지게. 저장하면서 범위를 다시 재므로 그 뒤에 넣는다
             sheet.bounds = new Bounds(Vector3.zero, Vector3.one * 10000f);
-            GameObject fog = BuildKit.Part(root, "Fog", BuildKit.SaveMesh("Orb_AirSheet", sheet), BuildKit.GetMaterial("Orb_Air", "PAP/Air"));
+            GameObject fog = BuildKit.Part(root, "Fog", sheet, BuildKit.GetMaterial("Orb_Air", "PAP/Air"));
             BuildKit.NoShadow(fog);
 
             string[] names = Enum.GetNames(typeof(OrbTheme));
