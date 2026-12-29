@@ -10,17 +10,21 @@ namespace PAP
 {
     /// <summary>
     /// Esc로 여닫는 글자 설정창. 여는 동안 시간이 멈추고 게임 화면은 옅은 막 뒤로 물러난다.
-    /// 위아래로 줄을 고르고 좌우나 Enter로 값을 바꾼다. 마우스는 올리면 고르고 누르면 바꾼다.
+    /// 위쪽의 그래픽과 음악 가운데 하나만 펼쳐지고, 계속하기와 처음부터와 끝내기는 늘 아래에 있다.
+    /// 위아래로 줄을 고르고 좌우나 Enter로 값을 바꾼다. Tab을 누르면 갈래가 바로 넘어간다. 마우스는 올리면 고르고 누르면 바꾼다.
     /// </summary>
     public class SettingsMenu : MonoBehaviour
     {
         private const float FadeTime = 0.3f;
         // 화면 크기는 넘겨 보는 동안 화면이 번쩍이지 않게, 손을 멈춘 뒤에 바꾼다
         private const float ScreenDelay = 0.7f;
+        // 줄 대신 맨 위의 갈래를 고른 상태
+        private const int OnTabs = -1;
 
         [SerializeField] private CanvasGroup group;
         [Tooltip("고른 줄 앞에 붙는 작은 세모")]
         [SerializeField] private RectTransform marker;
+        [SerializeField] private SettingsTabs tabs;
         [SerializeField] private SettingsRow[] rows;
         [SerializeField] private Light sun;
         [SerializeField] private AudioMixer mixer;
@@ -37,6 +41,7 @@ namespace PAP
         private bool isAsking;
         private int answer;
         private int chosen;
+        private int page;
         private float screenTime = float.MaxValue;
         private Vector2 pointer;
 
@@ -88,6 +93,7 @@ namespace PAP
 
             if (move != 0) Choose(FindOpenRow(move));
             if (turn != 0) Change(turn);
+            if (keyboard.tabKey.wasPressedThisFrame) TurnPage(1);
             if (Pressed(keyboard.enterKey, keyboard.spaceKey) > 0) Confirm();
             if (isOpen) UsePointer();
         }
@@ -99,7 +105,7 @@ namespace PAP
             isOpen = IsPaused = true;
             Time.timeScale = 0f;
             pointer = Mouse.current.position.ReadValue();
-            Choose(0);
+            Choose(Array.FindIndex(rows, row => row.Option == GameOption.Resume));
             Fade(1f);
         }
 
@@ -134,9 +140,17 @@ namespace PAP
             bool isClicked = Mouse.current.leftButton.wasPressedThisFrame;
             if (now == pointer && !isClicked) return;
             pointer = now;
+            int tab = tabs.FindAt(now);
+            if (tab >= 0)
+            {
+                if (chosen != OnTabs) Choose(OnTabs);
+                if (isClicked && tab != page) TurnPage(tab - page);
+                return;
+            }
+
             for (int i = 0; i < rows.Length; i++)
             {
-                if (!GameOptions.CanChange(rows[i].Option) || !RectTransformUtility.RectangleContainsScreenPoint(rows[i].Area, now)) continue;
+                if (!IsOpenRow(i) || !RectTransformUtility.RectangleContainsScreenPoint(rows[i].Area, now)) continue;
                 if (i != chosen) Choose(i);
                 if (isClicked) Confirm();
                 return;
@@ -195,10 +209,24 @@ namespace PAP
 
         private int FindOpenRow(int way)
         {
-            int next = chosen;
-            do next = (next + way + rows.Length) % rows.Length;
-            while (!GameOptions.CanChange(rows[next].Option));
+            // 갈래까지 한 바퀴로 돈다
+            int next = chosen, count = rows.Length + 1;
+            do next = (next + 1 + way + count) % count - 1;
+            while (next != OnTabs && !IsOpenRow(next));
             return next;
+        }
+
+        private bool IsShown(SettingsRow row) => GameOptions.PageOf(row.Option) is var own && (own == SettingsPage.Always || (int)own == page);
+        private bool IsOpenRow(int row) => IsShown(rows[row]) && GameOptions.CanChange(rows[row].Option);
+
+        private void TurnPage(int way)
+        {
+            page = (page + way + tabs.Count) % tabs.Count;
+            SoundPlayer.Play(Sound.Accept);
+            // 접힌 갈래의 줄을 고르고 있었으면 갈래로 올라간다
+            if (chosen != OnTabs && !IsShown(rows[chosen])) chosen = OnTabs;
+            isQuitAsked = false;
+            Refresh();
         }
 
         private void Choose(int row)
@@ -211,6 +239,12 @@ namespace PAP
 
         private void Confirm()
         {
+            if (chosen == OnTabs)
+            {
+                TurnPage(1);
+                return;
+            }
+
             switch (rows[chosen].Option)
             {
                 case GameOption.Resume:
@@ -230,6 +264,12 @@ namespace PAP
 
         private void Change(int way)
         {
+            if (chosen == OnTabs)
+            {
+                TurnPage(way);
+                return;
+            }
+
             GameOption option = rows[chosen].Option;
             if (option is GameOption.Resume or GameOption.Restart or GameOption.Quit) return;
             options.Step(option, way);
@@ -259,14 +299,16 @@ namespace PAP
 
         private void Refresh()
         {
+            tabs.Show(page);
             for (int i = 0; i < rows.Length; i++)
             {
+                rows[i].gameObject.SetActive(IsShown(rows[i]));
                 GameOption option = rows[i].Option;
                 string text = option == GameOption.Quit && isQuitAsked ? "한 번 더 누르면 꺼짐" : options.ValueOf(option);
                 rows[i].Show(text, i == chosen, !GameOptions.CanChange(option));
             }
 
-            marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, rows[chosen].Area.anchoredPosition.y);
+            marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, (chosen == OnTabs ? tabs.Area : rows[chosen].Area).anchoredPosition.y);
         }
     }
 }
