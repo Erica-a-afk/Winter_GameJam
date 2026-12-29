@@ -80,9 +80,16 @@ namespace PAP.Orbs.EditorTools
 
             // On은 구멍 가운데에서 잰 자리를 받는다
             Vector3 hole = world.On(Vector2.zero);
-            GameObject thing = BuildKit.Model(world.Root, name, $"Orb_Ice_{world.Theme}_{name}_{Mathf.RoundToInt(x)}", world.On(V(x - hole.x, z - hole.z)), yaw, build);
+            Vector3 foot = world.On(V(x - hole.x, z - hole.z));
+            // 조각 밖에서는 On이 땅보다 0.3m 낮은 높이를 준다. 섬 땅의 높이로 올린다
+            land ??= IceIsle.Plan();
+            foot.y = Mathf.Max(foot.y, land.Height(V(x, z)));
+            GameObject thing = BuildKit.Model(world.Root, name, $"Orb_Ice_{world.Theme}_{name}_{Mathf.RoundToInt(x)}", foot, yaw, build);
             OrbWorlds.Block(thing, Vector3.up * (size.y * 0.5f), size);
         }
+
+        // 조각 밖의 땅 높이를 재는 데 쓴다
+        private static IslandPlan land;
 
         private static Chunk Cut(Vector3 center, Vector3 half, Vector3 angles, int seed, int breaks = 7) => new Chunk(center, half, Quaternion.Euler(angles), seed, breaks, 10);
 

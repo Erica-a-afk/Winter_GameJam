@@ -91,9 +91,16 @@ namespace PAP.Orbs.EditorTools
 
             // On은 구멍 가운데에서 잰 자리를 받는다
             Vector3 hole = world.On(Vector2.zero);
-            GameObject thing = BuildKit.Model(world.Root, name, $"Orb_Desert_{world.Theme}_{name}_{Mathf.RoundToInt(at.x)}_{Mathf.RoundToInt(at.y)}", world.On(at - V(hole.x, hole.z)), yaw, build);
+            Vector3 foot = world.On(at - V(hole.x, hole.z));
+            // 조각 밖에서는 On이 땅보다 0.3m 낮은 높이를 준다. 섬 땅의 높이로 올린다
+            land ??= DesertIsle.Plan();
+            foot.y = Mathf.Max(foot.y, land.Height(at));
+            GameObject thing = BuildKit.Model(world.Root, name, $"Orb_Desert_{world.Theme}_{name}_{Mathf.RoundToInt(at.x)}_{Mathf.RoundToInt(at.y)}", foot, yaw, build);
             OrbWorlds.Block(thing, Vector3.up * (size.y * 0.5f), size);
         }
+
+        // 조각 밖의 땅 높이를 재는 데 쓴다
+        private static IslandPlan land;
 
         private static Vector3 Round(float angle, float reach, float y = 0f) => new Vector3(Mathf.Cos(angle) * reach, y, Mathf.Sin(angle) * reach);
 
