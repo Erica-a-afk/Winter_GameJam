@@ -18,7 +18,6 @@ namespace PAP.Orbs.EditorTools
         public override IslandPlan Plan() => RiverIsle.Plan();
         public override void Build(IslandSite site) => RiverIsle.Build(site);
         public override IsleParts Connect(IslandSite site) => RiverIsle.Connect(site);
-        public override void Dress(OrbWorlds world, OrbTheme theme) => RiverPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -96,9 +95,6 @@ namespace PAP.Orbs.EditorTools
             plan.AddTrail(0.9f, V(-18f, -2.6f), V(-16.6f, -2.6f));
             plan.AddTrail(0.9f, V(-40f, -5f), V(-41f, 8f), V(-45f, 17f));
             plan.AddTrail(0.9f, V(6f, -25f), V(17f, -18f), V(22f, -9f), V(26f, -7f), V(34f, -8f), V(46f, 0f), V(45.4f, 9f), V(45f, 14f), V(47f, 21f), V(57f, 28f));
-            // 동문 밖에서 선돌 터와 우물로
-            plan.AddTrail(0.8f, V(41f, -7f), V(45f, -11f), V(50f, -14f));
-            plan.AddTrail(0.8f, V(46f, 0f), V(50f, -1f), V(52f, -3f));
             plan.AddTrail(0.8f, V(21f, -6f), V(20.4f, 8f), V(12f, 17.4f));
             plan.AddTrail(0.8f, V(10f, 27f), V(7f, 31f), V(4f, 34f));
             plan.AddTrail(0.8f, V(10f, 28.6f), V(22f, 31f));
