@@ -310,14 +310,83 @@ namespace PAP.Orbs.EditorTools
         private static void BuildFloor(LowPolyMesh m, int look, Color tone)
         {
             for (int k = 0; k < 4; k++)
-                m.Slab(new Vector3(k % 2 - 0.5f, -0.07f, k / 2 - 0.5f), new Vector3(0.95f, 0.16f, 0.95f), 0f, Shade(tone, 0.78f + (look * 7 + k * 5) % 6 * 0.035f), look * 4 + k, 0.045f, 0.03f);
+                Worn(m, new Vector3(k % 2 - 0.5f, -0.07f, k / 2 - 0.5f), new Vector3(0.96f, 0.16f, 0.96f), Shade(tone, 0.76f + (look * 7 + k * 5) % 6 * 0.045f), look * 4 + k, 0.045f);
         }
 
-        // 속에서 얼어붙은 금이 비치는 얼음 한 칸
+        // 식어 굳은 용암 껍질 네 조각. 붉은 용암과 멀리서도 갈리도록 재처럼 옅다
+        private static void BuildCrust(LowPolyMesh m, int look, float step, float size, float height, float thick)
+        {
+            for (int k = 0; k < 4; k++)
+                Worn(m, new Vector3((k % 2 - 0.5f) * step, height, (k / 2 - 0.5f) * step), new Vector3(size, thick, size), Shade(Hex("5C5856"), 1.05f + (look + k * 3) % 5 * 0.11f), look * 4 + k, 0.065f);
+        }
+
+        /// <summary>
+        /// 모서리가 저마다 다르게 닳은 판석. 여섯에 넷은 한 귀퉁이가 크게 깨졌다. 윗면은 늘 평평해 물건이 그 위로 미끄러진다.
+        /// </summary>
+        private static void Worn(LowPolyMesh m, Vector3 center, Vector3 size, Color color, int seed, float wear)
+        {
+            var random = new System.Random(seed * 7919 + 13);
+            float top = size.y * 0.5f, least = Mathf.Min(size.x, size.z) * 0.5f, shade = Range(random, 0.94f, 1.06f);
+            int broken = random.Next(6);
+            var rim = new List<(Vector2 At, float In, float Down, bool IsBroken)>();
+            for (int i = 0; i < 4; i++)
+            {
+                // 네 귀퉁이와 그 사이 변의 이 빠진 자리를 차례로 돈다
+                var corner = new Vector2(i < 2 ? -size.x : size.x, i == 0 || i == 3 ? -size.z : size.z) * 0.5f;
+                bool isBroken = i == broken;
+                float cut = least * Range(random, 0.08f, 0.22f), deep = wear * (isBroken ? Range(random, 3f, 4.6f) : Range(random, 0.5f, 1.5f)), down = Mathf.Min(deep * 0.8f, size.y * 0.6f);
+                Vector2 a = corner - new Vector2(Mathf.Sign(corner.x) * cut, 0f), b = corner - new Vector2(0f, Mathf.Sign(corner.y) * cut);
+                rim.Add((i % 2 == 0 ? a : b, deep, down, isBroken));
+                rim.Add((i % 2 == 0 ? b : a, deep, down, isBroken));
+                float along = Range(random, -0.3f, 0.3f), nick = Range(random, 0f, wear * 0.8f), worn = wear * Range(random, 0.4f, 1.6f);
+                Vector2 side = i % 2 == 0 ? new Vector2(corner.x - Mathf.Sign(corner.x) * nick, size.z * along) : new Vector2(size.x * along, corner.y - Mathf.Sign(corner.y) * nick);
+                rim.Add((side, worn, Mathf.Min(worn * 0.8f, size.y * 0.5f), false));
+            }
+
+            Color face = Shade(color, shade), edge = Shade(color, shade * 1.1f), fresh = Shade(color, shade * 1.22f), wall = Shade(color, shade * 0.72f);
+            for (int i = 0; i < rim.Count; i++)
+            {
+                var (a, b) = (rim[i], rim[(i + 1) % rim.Count]);
+                Vector3 insideA = Point(a.At - a.At.normalized * a.In, top), insideB = Point(b.At - b.At.normalized * b.In, top), lipA = Point(a.At, top - a.Down), lipB = Point(b.At, top - b.Down);
+                m.Tri(Point(Vector2.zero, top), insideA, insideB, face);
+                m.Quad(lipA, lipB, insideB, insideA, a.IsBroken && b.IsBroken ? fresh : edge);
+                m.Quad(Point(a.At, -top), Point(b.At, -top), lipB, lipA, wall);
+            }
+
+            Vector3 Point(Vector2 p, float y) => center + new Vector3(p.x, y, p.y);
+        }
+
+        // 바닥에 붙은 가늘고 납작한 띠. 얼음 속의 금과 물길 바닥에 쓴다
+        private static void Streak(LowPolyMesh m, Vector3 from, Vector3 to, float widthFrom, float widthTo, Color color)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, to - from).normalized;
+            m.Quad(from - side * widthFrom, to - side * widthTo, to + side * widthTo, from + side * widthFrom, color);
+        }
+
+        // 속에서 얼어붙은 금이 비치는 얼음 한 칸. 칸끼리는 틈 없이 이어져 한 판으로 읽힌다
         private static void BuildIce(LowPolyMesh m, int look, float size)
         {
-            m.Slab(Vector3.down * 0.07f, new Vector3(size * 1.004f, 0.18f, size * 1.004f), 0f, Color.Lerp(Hex("8FBFD9"), Hex("B9DCEC"), look % 5 / 5f), look, 0.012f, 0f);
-            for (int k = 0; k < 2; k++) m.Slab(new Vector3(((look + k * 3) % 5 - 2) * 0.125f, 0.022f, ((look * 3 + k) % 5 - 2) * 0.125f) * size, new Vector3(0.03f, 0.006f, size * 0.56f), look * 37f + k * 80f, Hex("DDF0F8"), look + k, 0f, 0f);
+            Worn(m, Vector3.down * 0.07f, new Vector3(size * 1.004f, 0.18f, size * 1.004f), Color.Lerp(Hex("8FBFD9"), Hex("B9DCEC"), look % 5 / 5f), look, 0.014f);
+            var random = new System.Random(look * 131 + 7);
+            for (int k = 0; k < 2 + look % 2; k++)
+            {
+                // 한쪽에서 뻗어 가며 꺾이고 가늘어지다가 갈라진다
+                float heading = Range(random, 0f, Mathf.PI * 2f);
+                Vector3 at = Ahead(heading) * (size * Range(random, 0.2f, 0.42f)) + Vector3.up * 0.024f;
+                heading += Mathf.PI + Range(random, -0.5f, 0.5f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float width = 0.017f * (1f - i / 5f);
+                    Vector3 next = Inside(at + Ahead(heading) * (size * Range(random, 0.08f, 0.16f)));
+                    Streak(m, at, next, width, width * 0.75f, Hex("DDF0F8"));
+                    if (i == 1 || i == 3) Streak(m, next, Inside(next + Ahead(heading + (i == 1 ? 0.9f : -0.9f)) * (size * 0.13f)), width * 0.7f, 0.002f, Hex("DDF0F8"));
+                    at = next;
+                    heading += Range(random, -0.7f, 0.7f);
+                }
+            }
+
+            Vector3 Ahead(float angle) => new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 Inside(Vector3 p) => new Vector3(Mathf.Clamp(p.x, -size * 0.47f, size * 0.47f), p.y, Mathf.Clamp(p.z, -size * 0.47f, size * 0.47f));
         }
 
         // 둥근 받침과 네모난 받침. 밑동이 같은 모양인 것만 앉는다
@@ -362,24 +431,36 @@ namespace PAP.Orbs.EditorTools
             {
                 m.Turned(Vector3.zero, Vector3.up, Shade(stoneTone, 0.95f), 22, new Vector2(0f, 0.02f), new Vector2(0.7f, 0.02f), new Vector2(0.72f, 0.42f), new Vector2(0.62f, 0.54f), new Vector2(0f, 0.54f));
                 m.Turned(new Vector3(0f, 0.24f, 0f), Vector3.up, Gold, 28, new Vector2(0.7f, -0.06f), new Vector2(0.77f, 0f), new Vector2(0.7f, 0.07f));
-                m.Slab(new Vector3(0f, 1.42f, 0f), new Vector3(0.94f, 2f, 0.74f), 8f + look * 23f, stoneTone, look + 7, 0.18f, 0.1f, Quaternion.Euler(3f, 0f, 2f));
-                m.Blob(new Vector3(0f, 2.38f, 0f), new Vector3(0.42f, 0.1f, 0.32f), Hex("4E6B35"), Hex("8A9A4C"), look, 0.2f, 3);
+                // 큰 면 몇 개로 깨뜨려 세운 선돌. 이끼는 위를 보는 면에만 앉는다
+                var stone = new Chunk(new Vector3(0f, 1.4f, 0f), new Vector3(0.56f, 1.12f, 0.46f), Quaternion.Euler(3f, 8f + look * 23f, 2f), look + 7, 6, 28);
+                stone.Draw(m, Shade(stoneTone, 1.04f), look + 7);
+                stone.Cover(m, Shade(Hex("6F8440"), 0.8f), 0.62f, 0.03f, 0.8f, look);
                 return;
             }
 
             // 네모난 밑동 위에 층층이 쌓은 돌
-            m.Slab(Vector3.up * 0.28f, new Vector3(1.36f, 0.54f, 1.36f), 0f, Shade(stoneTone, 0.9f), look, 0.06f, 0.03f);
+            Worn(m, Vector3.up * 0.28f, new Vector3(1.36f, 0.54f, 1.36f), Shade(stoneTone, 0.9f), look, 0.05f);
             for (int i = 0; i < 4; i++) m.Slab(Quaternion.Euler(0f, i * 90f, 0f) * new Vector3(0f, 0.24f, 0.69f), new Vector3(1.42f, 0.12f, 0.06f), i * 90f, Gold, i, 0.01f, 0f);
-            for (int i = 0; i < 3; i++) m.Slab(Vector3.up * (0.82f + i * 0.5f), new Vector3(1.12f - i * 0.16f, 0.5f, 1.12f - i * 0.16f), i * 9f - 6f, Shade(stoneTone, 0.96f + i % 2 * 0.1f), look + i + 11, 0.1f, 0.05f);
+            for (int i = 0; i < 3; i++) new Chunk(Vector3.up * (0.82f + i * 0.5f), new Vector3(0.6f - i * 0.08f, 0.275f, 0.6f - i * 0.08f), Quaternion.Euler(0f, i * 9f - 6f, 0f), look + i + 11, 0, 20).Draw(m, Shade(stoneTone, 1f + i % 2 * 0.1f), look + i + 11);
         }
 
+        // 쇠 썰매에 얹힌 얼음덩이. 썰매를 두른 금테가 미는 것이라는 표시다
         private static void BuildIceBlock(LowPolyMesh m, int look)
         {
             Color ice = Color.Lerp(Hex("8DBBD6"), Hex("BFE0EE"), look % 4 / 4f);
-            m.Slab(Vector3.up * 0.86f, new Vector3(1.5f, 1.7f, 1.5f), 0f, ice, look, 0.12f, 0.06f);
+            m.Turned(Vector3.zero, Vector3.up, Structures.Iron, 28, new Vector2(0f, 0.02f), new Vector2(0.84f, 0.02f), new Vector2(0.92f, 0.16f), new Vector2(0.92f, 0.3f), new Vector2(0.66f, 0.34f));
             m.Turned(new Vector3(0f, 0.24f, 0f), Vector3.up, Gold, 28, new Vector2(0.9f, -0.05f), new Vector2(0.95f, 0f), new Vector2(0.9f, 0.05f));
-            for (int k = 0; k < 4; k++) m.Slab(Quaternion.Euler(0f, k * 90f, 0f) * new Vector3((look + k) % 3 * 0.24f - 0.24f, 0.9f, 0.755f), new Vector3(0.04f, 0.9f, 0.012f), k * 90f, Hex("E6F4FA"), look + k, 0f, 0f, Quaternion.Euler(0f, k * 90f, 28f - k * 17f));
-            m.Blob(new Vector3(0.05f, 1.72f, 0f), new Vector3(0.62f, 0.13f, 0.58f), Hex("DCE8EF"), Hex("F2F7FA"), look, 0.16f, 3);
+            var block = new Chunk(Vector3.up * 1f, new Vector3(0.66f, 0.74f, 0.66f), Quaternion.identity, look, 3, 24);
+            block.Draw(m, Shade(ice, 0.92f), look);
+            block.Cover(m, Hex("EDF3F7"), 0.92f, 0.05f, 1f, look);
+        }
+
+        // 바닥에 박혀 움직이지 않는 바위. 금테도 받침도 없이 넓게 퍼져 앉는다
+        private static Chunk BuildBoulder(LowPolyMesh m, Vector3 half, Color color, int look)
+        {
+            var rock = new Chunk(Vector3.up * (half.y * 0.45f), half, Quaternion.Euler(0f, look * 40f, 0f), look, 16, 30);
+            rock.Draw(m, color, look);
+            return rock;
         }
 
         // ---------------------------------------------------------------- 사막: 선로와 수레
@@ -438,10 +519,12 @@ namespace PAP.Orbs.EditorTools
             Vector2 at = track.At(cell.x, cell.y);
             GameObject plug = BuildKit.Model(site.Root, "RailPlug", site.MeshName("RailPlug"), new Vector3(at.x, ground, at.y), 0f, m =>
             {
-                for (int s = -1; s <= 1; s += 2) m.Slab(new Vector3(0.5f, 0.6f, s * 0.95f), new Vector3(1.1f, 1.6f, 0.7f), 0f, Shade(stoneTone, 0.9f + s * 0.05f), 4 + s, 0.1f, 0.05f);
-                m.Slab(new Vector3(0.9f, 0.7f, 0f), new Vector3(0.6f, 1.7f, 1.6f), 0f, Shade(stoneTone, 1.05f), 9, 0.1f, 0.05f);
-                m.Tube(new Vector3(0.6f, 0.6f, 0f), new Vector3(0f, 0.6f, 0f), 0.42f, 0.42f, 14, Structures.Iron, Shade(Structures.Iron, 1.3f));
-                m.Tube(new Vector3(0f, 0.6f, 0f), new Vector3(-0.12f, 0.6f, 0f), 0.56f, 0.5f, 14, Gold, Shade(Gold, 1.1f));
+                for (int s = -1; s <= 1; s += 2) new Chunk(new Vector3(0.5f, 0.6f, s * 0.97f), new Vector3(0.58f, 0.85f, 0.38f), Quaternion.identity, 4 + s, 0, 14).Draw(m, Shade(stoneTone, 0.95f + s * 0.05f), 4 + s);
+                new Chunk(new Vector3(0.9f, 0.7f, 0f), new Vector3(0.33f, 0.92f, 0.86f), Quaternion.identity, 9, 0, 14).Draw(m, Shade(stoneTone, 1.1f), 9);
+                // 돌에서 튀어나온 쇠 굴대와 끝의 넓은 금빛 누름판. 가운데는 수레에 받혀 움푹 닳았다
+                m.Tube(new Vector3(0.62f, 0.6f, 0f), new Vector3(0f, 0.6f, 0f), 0.34f, 0.34f, 10, Shade(Structures.Iron, 0.8f), Shade(Structures.Iron, 1.3f));
+                m.Turned(new Vector3(0f, 0.6f, 0f), Vector3.left, Gold, 14, new Vector2(0.3f, -0.03f), new Vector2(0.57f, 0f), new Vector2(0.5f, 0.12f), new Vector2(0.36f, 0.12f), new Vector2(0.3f, 0.06f));
+                m.Turned(new Vector3(0f, 0.6f, 0f), Vector3.left, Shade(Structures.Iron, 1.5f), 14, new Vector2(0.31f, 0.06f), new Vector2(0f, 0.045f));
             });
             site.Block(plug, new Vector3(0.6f, 0.8f, 0f), new Vector3(1.4f, 1.6f, 2.4f));
             return plug;
@@ -480,17 +563,34 @@ namespace PAP.Orbs.EditorTools
                 {
                     // 네 모서리의 둑돌과, 막힌 쪽을 메운 돌
                     Vector3 corner = (Way(i) + Way((i + 1) % 4)) * 0.69f;
-                    m.Slab(corner + Vector3.down * 0.05f, new Vector3(0.56f, 0.38f, 0.56f), 0f, Shade(stone, 0.88f + (look + i) % 4 * 0.05f), look + i, 0.06f, 0.03f);
-                    if (!Opens(i)) m.Slab(Way(i) * 0.69f + Vector3.down * 0.05f, new Vector3(i % 2 == 0 ? 0.86f : 0.56f, 0.38f, i % 2 == 0 ? 0.56f : 0.86f), 0f, Shade(stone, 0.95f), look + i + 9, 0.06f, 0.03f);
+                    Worn(m, corner + Vector3.down * 0.05f, new Vector3(0.56f, 0.38f, 0.56f), Shade(stone, 0.86f + (look + i) % 4 * 0.06f), look + i, 0.05f);
+                    if (!Opens(i)) Worn(m, Way(i) * 0.69f + Vector3.down * 0.05f, new Vector3(i % 2 == 0 ? 0.86f : 0.56f, 0.38f, i % 2 == 0 ? 0.56f : 0.86f), Shade(stone, 0.95f), look + i + 9, 0.05f);
                     // 돌릴 수 있는 칸에는 손잡이처럼 선돌이 섰다
-                    if (isTurning) m.Slab(corner + Vector3.up * 0.42f, new Vector3(0.4f, 0.78f, 0.4f), 45f, Shade(stone, 1.06f + i % 2 * 0.06f), look + i + 20, 0.09f, 0.05f);
+                    if (isTurning) new Chunk(corner + Vector3.up * 0.42f, new Vector3(0.22f, 0.44f, 0.22f), Quaternion.Euler(0f, 45f, 0f), look + i + 20, 3, 8).Draw(m, Shade(stone, 1.12f + i % 2 * 0.06f), look + i);
                 }
 
+                // 흐르는 것에 씻긴 옅은 바닥이 트인 쪽으로만 이어져, 말라 있어도 어디로 흐르는지 보인다
+                Color bed = isLava ? Hex("8A5A48") : Shade(stone, isTurning ? 0.8f : 1.2f);
+                // 판 밑의 땅보다, 돌리는 칸에서는 금빛 원판보다 조금 위
+                Vector3 lift = Vector3.up * (isTurning ? -0.008f : -0.11f);
+                Wash(Vector3.zero, Vector3.forward, 0.37f, 0.37f, 1f);
+                for (int i = 0; i < 4; i++)
+                    if (Opens(i)) Wash(Way(i) * 0.685f, Way(i), 0.38f, 0.315f, 1.04f + (look + i) % 2 * 0.06f);
+
+                void Wash(Vector3 middle, Vector3 way, float half, float reach, float shade) =>
+                    Streak(m, middle - way * reach + lift, middle + way * reach + lift, half, half, Shade(bed, shade));
+
                 if (isTurning) m.Turned(Vector3.down * 0.02f, Vector3.up, Gold, 32, new Vector2(1.02f, 0f), new Vector2(1f, 0.05f), new Vector2(0.95f, 0.05f), new Vector2(0.94f, 0f));
-                if (kind == 2) m.Turned(Vector3.zero, Vector3.up, Shade(stone, 1.2f), 26, new Vector2(0.98f, 0f), new Vector2(0.94f, 0.42f), new Vector2(0.78f, 0.44f), new Vector2(0.72f, 0f));
+                // 물받이는 옅은 돌을 둥글게 두른 그릇이다. 흘러드는 쪽만 트여 있다
+                for (int i = 0; i < 8 && kind == 2; i++)
+                {
+                    if (i % 2 == 0 && Opens(i / 2)) continue;
+                    m.Slab(Quaternion.Euler(0f, i * 45f, 0f) * new Vector3(0f, 0.2f, 0.84f), new Vector3(0.69f, 0.46f + i % 3 * 0.03f, 0.26f), i * 45f, Shade(stone, 1.24f + i % 3 * 0.07f), look + i + 70, 0.05f, 0.02f);
+                }
+
                 if (kind != 1) return;
                 Vector3 mouth = Way(Enumerable.Range(0, 4).First(Opens));
-                for (int i = 0; i < 6; i++) m.Slab(mouth * -0.75f + new Vector3((i % 3 - 1) * 0.12f, 0.3f + i % 2 * 0.35f, (i % 3 - 1) * 0.7f), new Vector3(0.7f, 1f + i % 2 * 0.6f, 0.8f), i * 31f, Shade(Hex("5A6066"), 0.9f + i % 3 * 0.12f), look + i + 40, 0.18f, 0.1f);
+                for (int i = 0; i < 6; i++) new Chunk(mouth * -0.75f + new Vector3((i % 3 - 1) * 0.12f, 0.3f + i % 2 * 0.35f, (i % 3 - 1) * 0.7f), new Vector3(0.4f, 0.56f + i % 2 * 0.32f, 0.44f), Quaternion.Euler(0f, i * 31f, 0f), look + i + 40, 5, 6).Draw(m, Shade(Hex("5A6066"), 0.95f + i % 3 * 0.12f), look + i);
             });
 
             var sheet = new LowPolyMesh();
@@ -562,7 +662,7 @@ namespace PAP.Orbs.EditorTools
                     {
                         case 'i': Piece("MixIce", local, m => BuildIce(m, look, MixCell)); break;
                         case '#':
-                            Piece("MixRock", local, m => m.Rock(Vector3.up * 0.45f, new Vector3(0.98f, 1f, 0.96f), stoneTone, look, 15, look * 40f));
+                            Piece("MixRock", local, m => BuildBoulder(m, new Vector3(0.98f, 1.14f, 0.96f), stoneTone, look));
                             Wall(local + Vector3.up * 0.9f, new Vector3(1.9f, 1.8f, 1.9f));
                             break;
                         case 'o':
@@ -570,7 +670,7 @@ namespace PAP.Orbs.EditorTools
                         case 'b':
                             bool isPit = mark == 'o' || (Has('R') && Has('V'));
                             if (isPit) pits.Add(cell);
-                            spots.Add(AddSpot(cell, local, look, isPit ? null : Has('V') ? m => BuildIceWall(m, look) : m => BuildBasin(m, look), isPit ? m => BuildFloor(m, look, Hex("4A4148")) : m => BuildIce(m, look, MixCell)));
+                            spots.Add(AddSpot(cell, local, look, isPit ? null : Has('V') ? m => BuildIceWall(m, look) : m => BuildBasin(m, look), isPit ? m => BuildCrust(m, look, 1f, 0.96f, -0.07f, 0.16f) : m => BuildIce(m, look, MixCell)));
                             break;
                         case 'E':
                             Piece("MixTile", local, m => BuildFloor(m, look));
@@ -678,7 +778,7 @@ namespace PAP.Orbs.EditorTools
         {
             BuildIce(m, look, MixCell);
             for (int i = 0; i < 4; i++)
-                m.Slab(new Vector3((i % 2 - 0.5f) * 0.92f, 0.62f + (look + i * 3) % 4 * 0.12f, (i / 2 - 0.5f) * 0.92f), new Vector3(1.02f, 1.5f + (look + i * 3) % 4 * 0.24f, 1f), (look + i * 5) % 9 - 4f, Color.Lerp(Hex("8DBBD6"), Hex("CBE6F1"), (look + i) % 4 / 4f), look + i, 0.16f, 0.1f);
+                new Chunk(new Vector3((i % 2 - 0.5f) * 0.92f, 0.62f + (look + i * 3) % 4 * 0.12f, (i / 2 - 0.5f) * 0.92f), new Vector3(0.54f, 0.8f + (look + i * 3) % 4 * 0.13f, 0.53f), Quaternion.Euler(0f, (look + i * 5) % 9 - 4f, 0f), look * 4 + i, 3, 12).Draw(m, Shade(Color.Lerp(Hex("8DBBD6"), Hex("CBE6F1"), (look + i) % 4 / 4f), 0.86f), look + i);
         }
 
         // 거북이가 닿을 금테 두른 발판
@@ -758,11 +858,7 @@ namespace PAP.Orbs.EditorTools
                         continue;
                     }
 
-                    Piece("IceRock", local, m =>
-                    {
-                        m.Rock(Vector3.up * 0.35f, new Vector3(0.74f, 0.8f, 0.72f), Hex("6E8496"), look, 15, look * 40f);
-                        m.Blob(Vector3.up * 0.98f, new Vector3(0.52f, 0.16f, 0.5f), Hex("DCE8EF"), Hex("F2F7FA"), look, 0.16f, 3);
-                    });
+                    Piece("IceRock", local, m => BuildBoulder(m, new Vector3(0.78f, 0.95f, 0.76f), Hex("6E8496"), look).Cover(m, Hex("EDF3F7"), 0.92f, 0.05f, 1f, look));
                     Wall(local + Vector3.up * 0.8f, new Vector3(IceCell * 0.96f, 1.6f, IceCell * 0.96f));
                 }
 
@@ -822,11 +918,7 @@ namespace PAP.Orbs.EditorTools
                     int look = x * 11 + y * 23 + seed;
                     Transform holder = BuildKit.Child(root, "LavaSlab", local);
                     Transform model = BuildKit.Child(holder, "Model", Vector3.zero);
-                    BuildKit.Model(model, "Slab", site.MeshName("LavaSlab"), Vector3.zero, 0f, m =>
-                    {
-                        // 육각으로 갈라진 현무암을 넷으로 맞춘 판
-                        for (int k = 0; k < 4; k++) m.Slab(new Vector3((k % 2 - 0.5f) * 0.83f, -0.04f, (k / 2 - 0.5f) * 0.83f), new Vector3(0.8f, 0.24f, 0.8f), 0f, Shade(Hex("4A4148"), 0.8f + (look + k * 3) % 5 * 0.09f), look * 4 + k, 0.09f, 0.04f);
-                    });
+                    BuildKit.Model(model, "Slab", site.MeshName("LavaSlab"), Vector3.zero, 0f, m => BuildCrust(m, look, 0.83f, 0.8f, -0.04f, 0.24f));
                     GameObject cracks = BuildKit.Model(model, "Cracks", site.MeshName("SlabCracks"), Vector3.zero, 0f, m =>
                     {
                         m.Slab(Vector3.up * 0.05f, new Vector3(0.07f, 0.04f, 1.5f), 0f, Color.white, look, 0f, 0f);
@@ -852,7 +944,7 @@ namespace PAP.Orbs.EditorTools
                 if (cell == start || cell == goal)
                 {
                     // 디딤돌처럼 판까지 이어지는 턱 없는 돌바닥
-                    Piece("LavaStep", local, m => m.Slab(Vector3.down * 0.06f, new Vector3(1.7f, 0.2f, 0.9f), side.x != 0 ? 90f : 0f, Hex("8A8078"), look, 0.06f, 0.03f));
+                    Piece("LavaStep", local, m => Worn(m, Vector3.down * 0.06f, side.x != 0 ? new Vector3(0.9f, 0.2f, 1.7f) : new Vector3(1.7f, 0.2f, 0.9f), Hex("8A8078"), look, 0.06f));
                     continue;
                 }
 
