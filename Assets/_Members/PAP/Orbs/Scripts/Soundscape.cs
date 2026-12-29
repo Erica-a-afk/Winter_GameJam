@@ -66,6 +66,15 @@ namespace PAP.Orbs
             UseMusic(bank.EndingMusic);
         }
 
+        /// <summary>크레딧에서 비추는 섬. 음악은 그대로 이어지고 자연 소리와 공기만 따라간다. null이면 바다.</summary>
+        public void Show(Island island)
+        {
+            isEnding = false;
+            Isle = Array.IndexOf(isles, island);
+        }
+
+        public void EndMusic() => UseMusic(null);
+
         /// <summary>지금 있는 섬. 바다면 -1.</summary>
         public int Isle { get; private set; } = -1;
 

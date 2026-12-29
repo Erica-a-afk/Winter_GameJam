@@ -124,7 +124,8 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetFields(game, ("progress", progress), ("ending", Object.FindFirstObjectByType<Ending>()), ("fade", WorldBuilder.CreateFade()));
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
-            AirBuilder.Build(turtle.transform);
+            WorldAir air = AirBuilder.Build(turtle.transform);
+            CreditsBuilder.Build(isles.Select(isle => isle.Island).ToArray(), islandCamera, air);
             TitleBuilder.TakePortraits(title, orbs);
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);
@@ -188,6 +189,8 @@ namespace PAP.Orbs.EditorTools
             Sightlines.Clear(site, IsleLayout.Of(plan));
             OrbKit.FrameReveals(site);
 
+            Mesh pits = Pitfalls.BuildWalls(plan, collider);
+            if (pits != null) Wall(root, "PitWall", plan.Name + "_PitWall", pits);
             Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls(false));
             // 빈손이면 어디서든 바다로 뛰어들 수 있고, 구슬을 업었을 때만 막는다
             Wall(root, SeaWall, plan.Name + "_SeaWall", plan.BuildWalls(true));

@@ -88,7 +88,7 @@ namespace PAP.Orbs.EditorTools
         }
 
         // 셰이더가 늘 카메라를 둘러싸게 그리므로 크기는 카메라가 떠오르는 동안 화면에서 빠지지 않을 만큼이면 된다
-        private static void BuildSky(Transform root)
+        internal static void BuildSky(Transform root)
         {
             var ball = new LowPolyMesh();
             ball.Blob(Vector3.zero, Vector3.one * FarPlane, Color.white, Color.white, 1, 0f, 3);
@@ -122,7 +122,7 @@ namespace PAP.Orbs.EditorTools
             return profile;
         }
 
-        private static RectTransform Group(string name, Transform parent, float height)
+        internal static RectTransform Group(string name, Transform parent, float height)
         {
             var area = (RectTransform)new GameObject(name, typeof(RectTransform), typeof(CanvasGroup)).transform;
             area.SetParent(parent, false);
@@ -132,7 +132,7 @@ namespace PAP.Orbs.EditorTools
         }
 
         // 글자를 하나씩 따로 놓는다. 글자 사이를 띄우고, 이름은 한 글자씩 떠오르게 하려는 것이다
-        private static List<Object> Spell(RectTransform parent, string words, int size, float tracking)
+        internal static List<Object> Spell(RectTransform parent, string words, int size, float tracking)
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(LightFont);
             font.RequestCharactersInTexture(words, size);
@@ -200,7 +200,8 @@ namespace PAP.Orbs.EditorTools
             foreach (Transform part in orb.GetComponentsInChildren<Transform>(true))
             {
                 layers.Add((part.gameObject, part.gameObject.layer));
-                if (part.name != "Glass") part.gameObject.layer = PortraitLayer;
+                // 가려졌을 때 비치는 점무늬와 고를 때 뜨는 테두리도 뺀다
+                if (part.name is not ("Glass" or "Silhouette" or "Outline")) part.gameObject.layer = PortraitLayer;
             }
 
             var glass = orb.GetComponent<SphereCollider>();
@@ -258,7 +259,7 @@ namespace PAP.Orbs.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static Sprite Gradient(string name, int width, int height, Func<float, float, float> alpha, Color color)
+        internal static Sprite Gradient(string name, int width, int height, Func<float, float, float> alpha, Color color)
         {
             var picture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             for (int x = 0; x < width; x++)

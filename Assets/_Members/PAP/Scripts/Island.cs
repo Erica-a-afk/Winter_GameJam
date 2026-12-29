@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace PAP
@@ -110,6 +111,10 @@ namespace PAP
             if (best != null) return best;
             return current != null ? current : FindArea(point);
         }
+
+        /// <summary>그 자리를 화면 한가운데 가장 가깝게 비추는 카메라 구역.</summary>
+        public CameraArea FindFacing(Vector3 point) =>
+            cameraAreas.Where(area => area.DistanceTo(point) <= 0f).OrderByDescending(area => area.GetMargin(point, 16f / 9f)).FirstOrDefault() ?? FindArea(point);
 
         /// <summary>그 자리를 맡은 카메라 구역.</summary>
         public CameraArea FindArea(Vector3 point)

@@ -55,6 +55,8 @@ namespace PAP.Orbs
             Cutscene.Changed += OnCutscene;
             HeartResult.Completed += turtle.Quicken;
             SettingsMenu.Restarted += Restart;
+            SettingsMenu.Rescued += Rescue;
+            ending.Finished += Reload;
         }
 
         private void OnDisable()
@@ -62,6 +64,8 @@ namespace PAP.Orbs
             Cutscene.Changed -= OnCutscene;
             HeartResult.Completed -= turtle.Quicken;
             SettingsMenu.Restarted -= Restart;
+            SettingsMenu.Rescued -= Rescue;
+            ending.Finished -= Reload;
         }
 
         private void Start()
@@ -114,6 +118,30 @@ namespace PAP.Orbs
         {
             isSaving = false;
             SaveFile.Delete();
+            Reload();
+        }
+
+        // 끼었을 때. 연출이나 굴을 지나는 중에는 저절로 끝나므로 기다리게 둔다
+        private void Rescue()
+        {
+            if (!isMoving && !isAtSea && !ending.IsOver && turtle.CanControl) StartCoroutine(ReturnToBeach());
+        }
+
+        private IEnumerator ReturnToBeach()
+        {
+            isMoving = true;
+            turtle.SetControl(false);
+            yield return fade.Cover();
+            turtle.WakeAtBeach(visited);
+            yield return islandCamera.Enter(visited, turtle.transform);
+            yield return fade.Reveal();
+            turtle.SetControl(true);
+            isMoving = false;
+        }
+
+        // 씬을 새로 열어 메인화면으로 돌아간다. 크레딧이 끝났을 때는 저장이 남아 있어 하던 자리에서 다시 이어진다
+        private static void Reload()
+        {
             DOTween.KillAll();
             Scene scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR

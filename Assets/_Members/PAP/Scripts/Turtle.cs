@@ -120,7 +120,7 @@ namespace PAP
         private bool isPickedOnIce;
         private Vector3 pickPosition;
         private Vector3 pickedFrom;
-        // 업은 차례대로 아래부터 쌓인다. 던질 때도 맨 아래, 먼저 업은 것부터 나간다
+        // 업은 차례대로 아래부터 쌓인다. 던질 때는 맨 위, 마지막에 업은 것부터 나간다
         private readonly List<Carryable> stack = new List<Carryable>();
         private float speed = MoveSpeed;
         private float walked;
@@ -131,10 +131,11 @@ namespace PAP
         private bool isFloating;
 
         public bool IsCarrying => stack.Count > 0;
-        private Carryable Held => IsCarrying ? stack[0] : null;
+        private Carryable Held => IsCarrying ? stack[^1] : null;
         public bool IsInSea => canControl && transform.position.y < SeaHeight;
 
         public void SetControl(bool enabled) => canControl = enabled;
+        public bool CanControl => canControl;
 
         /// <summary>걸음이 한 단계 빨라진다.</summary>
         public void Quicken() => speed += MoveSpeed * QuickenStep;
@@ -237,6 +238,13 @@ namespace PAP
             island.Visit(transform);
             Teleport(place, facing);
             RememberDryPlace();
+        }
+
+        /// <summary>기어 올라오는 모습 없이 그 섬 해변에 바로 선다. 업은 것은 그대로 업고 있다.</summary>
+        public void WakeAtBeach(Island home)
+        {
+            WakeAt(home, home.SpawnPoint.position, Quaternion.LookRotation(Flat(home.SpawnPoint.position) - Flat(home.ShorePoint.position)));
+            waitForRelease = true;
         }
 
         /// <summary>업고 있던 것을 다시 업는다.</summary>
@@ -598,13 +606,13 @@ namespace PAP
         private bool FindGround(out RaycastHit hit) =>
             Physics.Raycast(new Ray(transform.position + Vector3.up * 0.3f, Vector3.down), out hit, 0.6f, ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore);
 
-        // 손 닿는 곳에 더 업을 것이 있으면 업고, 없으면 맨 아래 것부터 던진다
+        // 손 닿는 곳에 더 업을 것이 있으면 업고, 없으면 맨 위의 것부터 던진다
         private void UseHands()
         {
             Carryable item = FindReachable();
             if (item == null)
             {
-                if (IsCarrying) ThrowFirst();
+                if (IsCarrying) ThrowTop();
                 return;
             }
 
@@ -624,21 +632,15 @@ namespace PAP
             stack.Add(item);
         }
 
-        private void ThrowFirst()
+        private void ThrowTop()
         {
             throwPosition = transform.position;
             throwRotation = transform.rotation;
-            Carryable first = Held;
-            stack.RemoveAt(0);
-            first.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
+            Carryable top = Held;
+            stack.RemoveAt(stack.Count - 1);
+            top.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
             body.Throw();
             SoundPlayer.Play(Sound.Throw, transform.position);
-            float lift = 0f;
-            foreach (Carryable item in stack)
-            {
-                item.SettleTo(lift);
-                lift += item.StackHeight;
-            }
         }
 
         // 지금 스페이스를 누르면 집히는 물건에만 흰 선을 두른다

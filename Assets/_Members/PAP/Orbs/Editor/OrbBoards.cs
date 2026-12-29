@@ -37,7 +37,7 @@ namespace PAP.Orbs.EditorTools
         // 판의 얼음과 판석. 판석에는 이끼가 옅게만 껴서 풀밭과 갈린다
         // 판의 돌과, 밀고 밟는 장치에 눈과 모래와 재가 덮이는 정도. 섬이 어떻게 바뀌어도 장치는 또렷해야 한다
         private const float BoardCover = 0.35f, DeviceCover = 0.15f;
-        private readonly Material iceSheet, boardStone, boardLava, device;
+        private readonly Material iceSheet, boardStone, boardLava, channelWater, device;
 
         // 지금 짓는 판
         private Board board;
@@ -67,6 +67,12 @@ namespace PAP.Orbs.EditorTools
             boardLava.CopyPropertiesFromMaterial(BuildKit.LavaLake);
             // 판의 용암은 바닥에서 4cm 떠 있다. 그보다 깊이 출렁이면 땅이 둥글게 뚫고 나온다
             boardLava.SetFloat("_Heave", 0.3f);
+            // 얕아도 바닥의 풀이 비치지 않게, 고인 물보다 짙고 푸르다
+            channelWater = BuildKit.GetMaterial("Orb_ChannelWater", "PAP/Stream");
+            channelWater.CopyPropertiesFromMaterial(BuildKit.Puddle);
+            channelWater.SetVector("_Absorb", new Vector4(13f, 9f, 7f, 0f));
+            channelWater.SetColor("_Shallow", new Color(0.02f, 0.30f, 0.52f));
+            channelWater.SetColor("_Deep", new Color(0.012f, 0.18f, 0.36f));
         }
 
         /// <summary>구슬 다섯의 땅과 판 열다섯을 모두 짓는다. resultsOf는 판을 풀면 벌어지는 일이다.</summary>
@@ -560,7 +566,8 @@ namespace PAP.Orbs.EditorTools
             Vector3 at = new Vector3(cell.x, 0f, cell.y) * ChannelCell;
             Transform holder = BuildKit.Child(root, isTurning ? "TurnTile" : kind == 1 ? "SpringTile" : kind == 2 ? "SinkTile" : "ChannelTile", at);
             int look = cell.x * 7 + cell.y * 13 + 60;
-            Color stone = isLava ? Hex(isTurning ? "6E6064" : "3F383D") : Hex(isTurning ? "A79E8C" : "77787A");
+            // 돌리는 칸은 따뜻한 빛의 돌이라 박혀 있는 둑과 한눈에 갈린다
+            Color stone = isLava ? Hex(isTurning ? "8A6248" : "5E565C") : Hex(isTurning ? "A5784A" : "8E908C");
             bool Opens(int way) => (links & (1 << way)) != 0;
             Vector3 Way(int way) => new Vector3(RailTrack.Ways[way].x, 0f, RailTrack.Ways[way].y);
             const float gutter = 0.42f;
@@ -572,28 +579,39 @@ namespace PAP.Orbs.EditorTools
                 {
                     // 네 모서리의 둑돌과, 막힌 쪽을 메운 돌
                     Vector3 corner = (Way(i) + Way((i + 1) % 4)) * 0.69f;
-                    Worn(m, corner + Vector3.down * 0.05f, new Vector3(0.56f, 0.38f, 0.56f), Shade(stone, 0.86f + (look + i) % 4 * 0.06f), look + i, 0.05f);
+                    if (isTurning)
+                    {
+                        // 돌리는 칸은 물길만 파인 반듯한 돌판 하나로 보인다. 물길을 가리는 것은 세우지 않고 귀퉁이에 금빛 못만 박는다
+                        m.Slab(corner, new Vector3(0.57f, 0.5f, 0.57f), 0f, stone, look, 0.03f, 0f);
+                        if (!Opens(i)) m.Slab(Way(i) * 0.69f, new Vector3(i % 2 == 0 ? 0.84f : 0.57f, 0.5f, i % 2 == 0 ? 0.57f : 0.84f), 0f, stone, look, 0.03f, 0f);
+                        m.Slab(corner + Vector3.up * 0.27f, new Vector3(0.2f, 0.08f, 0.2f), 45f, Gold, look, 0.03f, 0f);
+                        continue;
+                    }
+
+                    Worn(m, corner + Vector3.down * 0.05f, new Vector3(0.56f, 0.38f, 0.56f), Shade(stone, 0.92f + (look + i) % 4 * 0.05f), look + i, 0.05f);
                     if (!Opens(i)) Worn(m, Way(i) * 0.69f + Vector3.down * 0.05f, new Vector3(i % 2 == 0 ? 0.86f : 0.56f, 0.38f, i % 2 == 0 ? 0.56f : 0.86f), Shade(stone, 0.95f), look + i + 9, 0.05f);
-                    // 돌릴 수 있는 칸에는 손잡이처럼 선돌이 섰다
-                    if (isTurning) new Chunk(corner + Vector3.up * 0.42f, new Vector3(0.22f, 0.44f, 0.22f), Quaternion.Euler(0f, 45f, 0f), look + i + 20, 3, 8).Draw(m, Shade(stone, 1.12f + i % 2 * 0.06f), look + i);
                 }
 
-                // 흐르는 것에 씻긴 옅은 바닥이 트인 쪽으로만 이어져, 말라 있어도 어디로 흐르는지 보인다
-                Color bed = isLava ? Hex("8A5A48") : Shade(stone, isTurning ? 0.8f : 1.2f);
-                // 판 밑의 땅보다, 돌리는 칸에서는 금빛 원판보다 조금 위
-                Vector3 lift = Vector3.up * (isTurning ? -0.008f : -0.11f);
-                Wash(Vector3.zero, Vector3.forward, 0.37f, 0.37f, 1f);
-                for (int i = 0; i < 4; i++)
-                    if (Opens(i)) Wash(Way(i) * 0.685f, Way(i), 0.38f, 0.315f, 1.04f + (look + i) % 2 * 0.06f);
-
-                void Wash(Vector3 middle, Vector3 way, float half, float reach, float shade) =>
-                    Streak(m, middle - way * reach + lift, middle + way * reach + lift, half, half, Shade(bed, shade));
-
-                if (isTurning) m.Turned(Vector3.down * 0.02f, Vector3.up, Gold, 32, new Vector2(1.02f, 0f), new Vector2(1f, 0.05f), new Vector2(0.95f, 0.05f), new Vector2(0.94f, 0f));
                 if (kind != 1) return;
                 Vector3 mouth = Way(Enumerable.Range(0, 4).First(Opens));
                 for (int i = 0; i < 6; i++) new Chunk(mouth * -0.75f + new Vector3((i % 3 - 1) * 0.12f, 0.3f + i % 2 * 0.35f, (i % 3 - 1) * 0.7f), new Vector3(0.4f, 0.56f + i % 2 * 0.32f, 0.44f), Quaternion.Euler(0f, i * 31f, 0f), look + i + 40, 5, 6).Draw(m, Shade(Hex("5A6066"), 0.95f + i % 3 * 0.12f), look + i);
             });
+
+            // 짙은 홈이 트인 쪽으로만 칸 끝까지 이어져, 말라 있어도 어디로 흐를지 한 줄로 읽힌다. 땅에 묻히지 않는 높이라야 한다.
+            // 판이 부서져 있는 동안에는 숨어 있다가 맞물릴 때 나온다
+            Transform bed = BuildKit.Child(model, "Bed", Vector3.zero);
+            BuildKit.NoShadow(BuildKit.Model(bed, "Groove", site.MeshName("ChannelBed"), Vector3.zero, 0f, m =>
+            {
+                Color dark = Hex(isLava ? "1E1512" : "1B2932");
+                Vector3 lift = Vector3.down * 0.012f;
+                Wash(Vector3.zero, Vector3.forward, gutter, gutter);
+                for (int i = 0; i < 4; i++)
+                    if (Opens(i)) Wash(Way(i) * (0.5f + gutter * 0.5f), Way(i), gutter, 0.5f - gutter * 0.5f);
+
+                void Wash(Vector3 middle, Vector3 way, float half, float reach) =>
+                    Streak(m, middle - way * reach + lift, middle + way * reach + lift, half, half, dark);
+            }));
+            bed.gameObject.SetActive(false);
 
             var sheet = new LowPolyMesh();
             void Sheet(Vector2 a, Vector2 b) => sheet.FlowQuad(new Vector3(a.x, 0f, a.y), new Vector3(a.x, 0f, b.y), new Vector3(b.x, 0f, b.y), new Vector3(b.x, 0f, a.y), a * 0.3f, V(a.x, b.y) * 0.3f, b * 0.3f, V(b.x, a.y) * 0.3f);
@@ -604,7 +622,7 @@ namespace PAP.Orbs.EditorTools
             if (Opens(3)) Sheet(V(-1f, -gutter), V(-gutter, gutter));
             // 물은 오르내리므로 높이 0에 두고, 눈에 보이는 면만 둑 안쪽에 맞춘다
             Transform water = BuildKit.Child(model, "Water", Vector3.zero);
-            GameObject surface = BuildKit.Part(water, "Surface", BuildKit.SaveMesh(site.MeshName("ChannelWater"), sheet.ToMesh(true)), isLava ? boardLava : BuildKit.Puddle);
+            GameObject surface = BuildKit.Part(water, "Surface", BuildKit.SaveMesh(site.MeshName("ChannelWater"), sheet.ToMesh(true)), isLava ? boardLava : channelWater);
             surface.transform.localPosition = Vector3.up * 0.04f;
             BuildKit.NoShadow(surface);
             water.gameObject.SetActive(false);
@@ -622,11 +640,12 @@ namespace PAP.Orbs.EditorTools
             }
 
             var tile = holder.gameObject.AddComponent<ChannelTile>();
-            BuildKit.SetFields(tile, ("yard", yard), ("model", model), ("water", water), ("spill", spill));
+            BuildKit.SetFields(tile, ("yard", yard), ("model", model), ("water", water), ("bed", bed), ("spill", spill));
             if (kind == 2) BuildKit.SetFields(tile, ("wheel", Wheel(holder, model, Way(Enumerable.Range(0, 4).First(Opens)), isLava)));
             SetCell(tile, "cell", cell);
             BuildKit.SetChoice(tile, "links", links);
             BuildKit.SetFlag(tile, "isFixed", !isTurning);
+            BuildKit.SetFlag(tile, "isLava", isLava);
             Settle(holder, 0.8f);
             return tile;
         }

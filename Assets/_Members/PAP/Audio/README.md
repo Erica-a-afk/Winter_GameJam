@@ -7,7 +7,8 @@
 - 폴더 이름이 믹서 그룹입니다. `Ambience`는 자연 소리, `Turtle`·`Orb`·`Island`·`Puzzle`·`Gate`·`UI`는 효과음(SFX) 아래입니다.
 - 크기는 `PAP_Mixer.mixer`에서 맞춥니다. 씬을 다시 지어도 그대로 남습니다.
 - 지역마다 깔리는 소리는 평야 바람, 사막 모래바람, 강 물소리와 폭포, 얼음 서리, 화산 용암 끓는 소리입니다. 받은 바람·강물·거품 녹음에 바람결, 모래, 서리, 거품을 직접 만들어 섞었습니다. 가끔 들리는 `Gust`·`SandGust`·`FishJump`·`Frost`·`LavaPop`도 같은 방식입니다.
-- 배경음악은 비어 있습니다. `BGM` 폴더에 음악을 넣고 `SoundBank.asset`의 바다·섬 다섯·엔딩 자리에 끌어다 놓으면 됩니다.
+- 배경음악은 엔딩(`BGM/Ending.ogg`)에만 있습니다. 바다와 섬 다섯은 비어 있으니, `BGM` 폴더에 음악을 넣고 `SoundBank.asset`의 자리에 끌어다 놓으면 됩니다.
+- 엔딩 음악은 "Ending Scene" 관현악 판(nene, CC0)의 끝을 잦아들게 하고 뒤에 고요를 붙여, 크레딧이 끝나기 전에 처음부터 다시 나오지 않게 했습니다. 크레딧 길이(`Credits.cs`)를 바꾸면 이 길이도 맞춰야 합니다.
 
 ## 받은 음원
 
@@ -31,6 +32,7 @@
 | cave_in_-_starninjas_0.ogg | https://opengameart.org/content/cave-in |
 | corsica_s-walking_in_snow.7z | https://opengameart.org/content/42-snow-and-gravel-footsteps |
 | deep_rumble.ogg | https://opengameart.org/content/underwater-or-space-engine-rumble |
+| ending_scene_orchestral.wav | https://opengameart.org/content/ending-scene |
 | fire-1_0.ogg | https://opengameart.org/content/fire-crackling |
 | move_boulder_0.ogg | https://opengameart.org/content/moving-boulder |
 | qubodup-rustle.7z | https://opengameart.org/content/20-rustles-dry-leaves |

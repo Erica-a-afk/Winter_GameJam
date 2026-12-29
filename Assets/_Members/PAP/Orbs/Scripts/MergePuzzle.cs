@@ -40,6 +40,7 @@ namespace PAP.Orbs
         private Vector3[] brokenPlaces;
         private Quaternion[] brokenTurns;
         private float home;
+        private bool isShown;
 
         public OrbTheme Theme => theme;
         public bool IsMerged { get; private set; }
@@ -58,6 +59,7 @@ namespace PAP.Orbs
         /// <summary>판의 섬 쪽 반을 켜거나 끈다.</summary>
         public void Show(bool isShown)
         {
+            this.isShown = isShown;
             foreach (Transform child in transform) child.gameObject.SetActive(isShown);
         }
 
@@ -129,7 +131,10 @@ namespace PAP.Orbs
             foreach (Transform piece in Pieces)
             {
                 if (piece == null) continue;
-                piece.SetParent(IsOnIsle(terrain, piece.position) ? transform : world, true);
+                bool isOnIsle = IsOnIsle(terrain, piece.position);
+                piece.SetParent(isOnIsle ? transform : world, true);
+                // 숨은 판으로 옮긴 돌은 함께 숨고, 구슬 속 땅으로 옮긴 돌은 그 땅이 나올 때 보인다
+                piece.gameObject.SetActive(!isOnIsle || isShown);
             }
         }
 
@@ -137,6 +142,8 @@ namespace PAP.Orbs
         {
             if (brokenPlaces != null) return;
             home = transform.localPosition.y;
+            // 제 구슬이 있어야 나오는 판은 숨은 채로 저장되어 있다
+            isShown = isResident;
             brokenPlaces = new Vector3[shards.Length];
             brokenTurns = new Quaternion[shards.Length];
             for (int i = 0; i < shards.Length; i++) (brokenPlaces[i], brokenTurns[i]) = (shards[i].localPosition, shards[i].localRotation);

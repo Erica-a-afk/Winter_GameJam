@@ -30,19 +30,19 @@ namespace PAP.Orbs
 
         protected override Transform[] Pieces => Array.Empty<Transform>();
 
-        protected override void OnMerged() => Flow();
+        protected override void OnMerged()
+        {
+            foreach (ChannelTile tile in tiles) tile.Open();
+            Flow();
+        }
 
         protected override void OnParted()
         {
             isMoving = false;
             foreach (ChannelTile tile in tiles)
             {
-                if (IsSolved)
-                {
-                    tile.SetWet(false, 0f);
-                    tile.Spill(Vector3.zero);
-                }
-                else tile.Snap();
+                if (!IsSolved) tile.Snap();
+                tile.Close();
             }
         }
 

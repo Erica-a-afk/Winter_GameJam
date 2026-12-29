@@ -7,6 +7,13 @@ float4 _IsleSites[15]; // 섬마다 셋. xy = 옆 섬과 땅을 가르는 기준
 float4 _IsleWave[5]; // xy = 물결이 퍼지는 자리, z = 반지름, w = 물결의 빛
 float4 _IsleFrom[5], _IsleTo[5];
 
+// 모래와 눈과 재는 섬을 통째로 덮지 않는다. 바람에 쓸린 듯 군데군데 쌓여서, 그 사이로 섬 본래의 땅과 나무가 넓게 남는다
+float DriftOf(float2 at)
+{
+    float wide = ValueNoise(at * 0.105 + 7.0), blown = ValueNoise(float2(at.x * 0.15 + at.y * 0.07, at.y * 0.40 - at.x * 0.13) + 31.0);
+    return smoothstep(0.47, 0.60, wide * 0.62 + blown * 0.38 + (ValueNoise(at * 0.9 + 3.0) - 0.5) * 0.13);
+}
+
 float4 IsleMood(float3 world, out float rim)
 {
     rim = 0;
@@ -31,7 +38,12 @@ float4 IsleMood(float3 world, out float rim)
     float reach = distance(world.xz, _IsleWave[isle].xy) + (ValueNoise(world.xz * 1.3) - 0.5) * 1.3;
     float t = smoothstep(-0.45, 0.45, _IsleWave[isle].z - reach);
     rim = saturate(1.0 - abs(t * 2.0 - 1.0)) * _IsleWave[isle].w;
-    return lerp(_IsleFrom[isle], _IsleTo[isle], t);
+    float4 mood = lerp(_IsleFrom[isle], _IsleTo[isle], t);
+    // 쌓이지 않은 자리에도 그 세계의 기운은 옅게 돈다. 숲과 비는 섬을 덮어 가리지 않으므로 그대로 둔다
+    float thin = lerp(0.16, 1.0, DriftOf(world.xz));
+    mood.xy *= thin;
+    mood.z = max(mood.z, mood.z * thin);
+    return mood;
 }
 
 // 눈이 쌓이고, 그을고, 이끼가 끼고, 젖는다. up은 면이 하늘을 보는 정도. 젖은 정도를 돌려준다

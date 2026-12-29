@@ -130,14 +130,61 @@ namespace PAP.Orbs
             IsBusy = false;
         }
 
+        // 섬이 바뀌는 장면은 설정에서 고른 배속으로 흐른다. 거북이는 그동안 멈춰 있다
+        private static IEnumerator Hurry(IEnumerator show)
+        {
+            Pace.IsHurried = true;
+            yield return show;
+            Pace.IsHurried = false;
+        }
+
         // 구슬 속 땅이 솟는 동안 섬 전체도 함께 바뀐다
         private IEnumerator Merge(OrbTheme theme)
         {
             foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
             SoundPlayer.Play(Sound.IsleRise, seat.position);
             SoundPlayer.Play(MoodSounds[(int)theme], seat.position);
-            yield return scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme)));
+            yield return Hurry(scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme))));
             foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
+            Current = theme;
+            Changed?.Invoke();
+        }
+
+        // ---------------------------------------------------------------- 크레딧
+
+        /// <summary>이 섬에서 판을 가장 많이 푼 구슬. 푼 수가 같거나 하나도 없으면 preferred를 고른다.</summary>
+        public OrbTheme FavoriteOf(OrbTheme preferred)
+        {
+            if (Current != null) return Current.Value;
+            return puzzles.Where(puzzle => puzzle.IsSolved).GroupBy(puzzle => puzzle.Theme).OrderByDescending(group => group.Count()).ThenBy(group => group.Key == preferred ? 0 : 1)
+                .Select(group => group.Key).DefaultIfEmpty(preferred).First();
+        }
+
+        /// <summary>그 구슬의 판 가운데 푼 것의 한가운데. 푼 것이 없으면 아무 판이나 고른다.</summary>
+        public Vector3 ShowpieceOf(OrbTheme theme)
+        {
+            MergePuzzle piece = PuzzlesOf(theme).OrderBy(puzzle => puzzle.IsSolved ? 0 : 1).First();
+            // 멈춰 있는 먼지와 물보라는 엉뚱한 자리에 있다고 나오므로 눈에 보이는 부품만 잰다
+            Renderer[] looks = piece.GetComponentsInChildren<MeshRenderer>();
+            if (looks.Length == 0) return piece.transform.position;
+            Bounds bounds = looks[0].bounds;
+            foreach (Renderer look in looks) bounds.Encapsulate(look.bounds);
+            return bounds.center;
+        }
+
+        /// <summary>구슬 없이, 화면도 옮기지 않고 땅만 솟게 한다.</summary>
+        public void Perform(OrbTheme theme)
+        {
+            if (Current == theme) return;
+            isReserved = true;
+            StartCoroutine(Run(Stage(theme)));
+        }
+
+        private IEnumerator Stage(OrbTheme theme)
+        {
+            foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
+            SoundPlayer.Play(Sound.IsleRise, seat.position);
+            yield return ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme));
             Current = theme;
             Changed?.Invoke();
         }
@@ -150,7 +197,7 @@ namespace PAP.Orbs
             RescueOrbs();
             foreach (MergePuzzle puzzle in PuzzlesOf(old)) puzzle.Part();
             foreach (MergePuzzle puzzle in Residents(old)) puzzle.Emerge();
-            yield return scene.Play(ChangeAll(null, Sink(), PuzzlesOf(null)));
+            yield return Hurry(scene.Play(ChangeAll(null, Sink(), PuzzlesOf(null))));
         }
 
         private IEnumerable<MergePuzzle> PuzzlesOf(OrbTheme? theme) => puzzles.Where(puzzle => puzzle.Theme == theme);

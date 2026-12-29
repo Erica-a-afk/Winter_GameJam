@@ -95,7 +95,6 @@ namespace PAP.Orbs
             }
 
             if (!IsSolved) return;
-            Flow();
             if (exit != null) exitPlate.localPosition += Vector3.down * ExitDepth;
             if (!hasPlug) return;
             press.PressNow();
@@ -124,13 +123,15 @@ namespace PAP.Orbs
 
         protected override void OnMerged()
         {
-            if (!IsSolved) Flow();
+            foreach (ChannelTile tile in tiles) tile.Open();
+            Flow();
         }
 
         protected override void OnParted()
         {
             isMoving = false;
             if (!IsSolved) Snap();
+            foreach (ChannelTile tile in tiles) tile.Close();
         }
 
         private void Update()

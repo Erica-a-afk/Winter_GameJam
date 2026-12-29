@@ -90,6 +90,15 @@ namespace PAP
             SetBlend(EndingBlend);
         }
 
+        /// <summary>크레딧. 화면이 덮여 있는 동안 우선순위가 가장 높은 화면으로 바로 넘어간다.</summary>
+        public IEnumerator Stage(float shadowDistance)
+        {
+            island = null;
+            pipeline.shadowDistance = shadowDistance;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            yield return WaitForBlend();
+        }
+
         /// <summary>이제부터 거북이가 화면을 벗어나기 직전마다 다음 화면으로 바꿔 간다.</summary>
         public void Follow(Island visited, Transform turtle)
         {
