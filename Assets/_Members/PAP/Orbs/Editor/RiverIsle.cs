@@ -19,6 +19,7 @@ namespace PAP.Orbs.EditorTools
         public override string Soft => "Fern";
         public override IslandPlan Plan() => RiverIsle.Plan();
         public override void Build(IslandSite site) => RiverIsle.Build(site);
+        public override void Dress(OrbWorlds world, OrbTheme theme) => RiverPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -74,7 +75,15 @@ namespace PAP.Orbs.EditorTools
         {
             GameObject mill = Put(site, "WheelHouse", -21f, 2f, 90f, new Vector3(4.4f, 3f, 3.8f), Structures.WheelHouse);
             BuildKit.Model(mill.transform, "WaterWheel", "Orb_WaterWheel", new Vector3(0f, 1.9f, -3f), 0f, Structures.WaterWheel).AddComponent<Spinner>();
-            for (int i = 0; i < 2; i++) Put(site, "Aqueduct", -26f, 14f - i * 8f, 0f, new Vector3(3.2f, 2f, 7.4f), m => Structures.Aqueduct(m, 7.4f, 2.4f), -0.2f);
+            // 벼랑 위에서 방앗간으로 물을 대던 수로의 토막들
+            Lodge(site, PlaceKit.StoneChannel, -14f, 5f, 90f, V(4.8f, 2f));
+            Lodge(site, PlaceKit.StoneChannel, -36f, 17f, 90f, V(4.8f, 2f));
+            Lodge(site, PlaceKit.MillWheel, -14.6f, 0.6f, 30f, V(3f, 2.4f));
+            // 서남쪽 숲의 갈대 웅덩이와 어부의 자리
+            Lodge(site, PlaceKit.ReedPool, -22f, -15f, 0f, V(4.2f, 4.1f));
+            Lodge(site, PlaceKit.NetRack, -27f, -13.6f, 14f, V(2f, 0.8f));
+            Lodge(site, PlaceKit.MooringPosts, -18.6f, -13f, 0f, V(1.7f, 1.7f));
+            Lodge(site, PlaceKit.ReedPool, 42f, 20f, 70f, V(4.2f, 4.1f));
             Put(site, "Totem", -38.6f, 13f, -20f, new Vector3(1f, 3f, 1f), m => Landmarks.Totem(m, 3.6f, 8));
             Put(site, "Watchtower", -40f, 22f, 0f, new Vector3(3.7f, 4f, 3.7f), m => Landmarks.Watchtower(m, 6f, Stone, 22));
             Put(site, "RowBoat", 0.6f, -32f, -34f, new Vector3(1.5f, 0.8f, 3.6f), m => Landmarks.RowBoat(m, Structures.WoodLight), 0.05f);
@@ -85,6 +94,14 @@ namespace PAP.Orbs.EditorTools
             Put(site, "Well", 50f, -5f, 0f, new Vector3(2f, 1.6f, 2f), Structures.Well);
             Put(site, "FallenPillar", 42f, 22f, 40f, new Vector3(1f, 1f, 4.6f), m => Structures.FallenPillar(m, Stone, 81));
             Put(site, "Watchtower", 62f, 32f, 0f, new Vector3(3.7f, 4f, 3.7f), m => Landmarks.Watchtower(m, 8f, Stone, 27));
+        }
+
+        // 바라는 자리에서 가장 가까운 빈자리에 PlaceKit의 부품을 놓고, 소품이 겹쳐 나지 않게 자리를 적어 둔다
+        private static void Lodge(IslandSite site, Func<Transform, Vector3, float, GameObject> make, float x, float z, float yaw, Vector2 size)
+        {
+            if (IsleLayout.Of(site.Plan).FindOpen(site.Plan, V(x, z), Mathf.Max(size.x, size.y) * 0.5f) is not { } at) return;
+            make(site.Root, site.Plan.OnGround(at), yaw);
+            site.Plan.Obstacles.Add(new Obstacle { Center = at, Half = size * 0.5f, Yaw = yaw });
         }
     }
 }
