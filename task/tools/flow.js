@@ -9,7 +9,7 @@ const memo=new Map(),lv=(i,s)=>{const m=['g1','g2','g3','s'].map(g=>has(s,i,g)),
 const end=([s,at])=>[0,1,2,3,4].every(i=>'abc'.split('').every(k=>shard(s,i,k)))&&new Set(at).size==5&&!at.includes(-1);
 const step=([s,at])=>{const out=[];for(const b of boards)if(!(s&b.bit)&&at[b.o]==b.i&&lv(b.i,s).has(L[R[b.i]].seam[b.k].lv))out.push([[s|b.bit,at],K[b.i]+'+'+K[b.o]+' '+b.k+'→'+b.opens]);
  for(let i=1;i<5;i++)if(at[i]<0&&has(s,i,'orb')&&lv(i,s).has('M')){const a=at.slice();a[i]=i;out.push([[s,a],K[i]+' 구슬 얻음'])}
- at.forEach((i,o)=>{if(i<0||!lv(i,s).has('C'))return;const a=at.slice();a[o]=(i+1)%5;out.push([[s,a],K[o]+' 구슬 던짐 '+K[i]+'→'+K[(i+1)%5]])});return out};
+ at.forEach((i,o)=>{if(i<0)return;for(const to of[(i+1)%5,(i+4)%5]){const a=at.slice();a[o]=to;out.push([[s,a],K[o]+' 구슬 던짐 '+K[i]+'→'+K[to]])}});return out};
 // 푸는 것은 아무것도 막지 않는다. 그래서 풀 수 있는 것을 다 푼 뒤의 상태로 줄여 구슬 자리만 살핀다
 const settle=s=>{for(;;){const m=step(s).find(m=>!m[1].includes('던짐'));if(!m)return s;s=m[0]}};
 const all=(1n<<75n)-1n,sure=new Map();

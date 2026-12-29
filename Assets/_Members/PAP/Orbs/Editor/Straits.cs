@@ -30,7 +30,7 @@ namespace PAP.Orbs.EditorTools
 
         private static readonly Dictionary<string, Vector2> Places = new Dictionary<string, Vector2>
         {
-            ["Plain"] = V(0f, 0f), ["Desert"] = V(7.9f, -80f), ["River"] = V(122.9f, -78.3f), ["Ice"] = V(163.9f, -4.4f), ["Volcano"] = V(72.9f, 50f)
+            ["Plain"] = V(0f, 0f), ["Desert"] = V(7.8f, -80.1f), ["River"] = V(122.8f, -78.3f), ["Ice"] = V(163.9f, -4.4f), ["Volcano"] = V(72.9f, 50f)
         };
 
         public static readonly Strait[] All =
@@ -45,7 +45,7 @@ namespace PAP.Orbs.EditorTools
         public static Vector3 PlaceOf(string isle) => new Vector3(Places[isle].x, 0f, Places[isle].y);
 
         /// <summary>섬 고리 안쪽의 잔잔한 바다. 거북이가 떠서 기다린다.</summary>
-        public static readonly Vector3 Hub = new Vector3(73.52f, 0f, -22.54f);
+        public static readonly Vector3 Hub = new Vector3(73.48f, 0f, -22.56f);
 
         /// <summary>그 섬에서 해협으로 뻗는 곶을 땅에 더한다. 던지는 곶은 벼랑 위, 받는 곶은 물가 높이다.</summary>
         public static void Shape(IslandPlan plan, IsleLayout layout)

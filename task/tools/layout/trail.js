@@ -1,11 +1,11 @@
 // 길: 받침에서 비탈, 비탈 위에서 판·다음 비탈·보물·심장·던지는 곳까지. 1m 격자 A*
 const {L,si,inl,reg,line2}=require('./draw.js');const M={line2};
 function trails(n){const d=L[n],cape=d.cape;const X0=-98,Y0=-66,NX=196,NY=146,c=new Float32Array(NX*NY);const rs=Object.entries(d.ramp).map(([k,r])=>({k,a:[r[2],r[3]],b:[r[4],r[5]]}));
- const R=(x,y)=>{for(const q of cape)if(M.line2([q.root,q.tip],x,y)<(q.up?7:6))return q.up?'C':'F';return reg(n,x,y)};
+ const R=(x,y)=>{for(const q of cape)if(M.line2([q.root,q.tip],x,y)<6.4)return 'F';return reg(n,x,y)};
  const lv=new Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)lv[j*NX+i]=R(X0+i,Y0+j);
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=X0+i,y=Y0+j,k=j*NX+i,l=inl(n,x,y);let v=1;if(l<1.6){c[k]=1e6;continue}const s=si(n,x,y);if(s>-1.6){c[k]=1e6;continue}if(s>-3)v+=3;if(l<4)v+=2;
   for(const b in d.bd){const q=d.bd[b],a=Math.hypot(Math.max(0,q[2]-x,x-q[2]-q[4]),Math.max(0,q[3]-y,y-q[3]-q[5]));if(a<.6)v+=14;else if(a<1.6)v+=4}
-  for(const[a,b,r]of d.ponds)if(Math.hypot(x-a,y-b)<r+1.6)v=1e6;for(const[w,l]of d.brooks)if(line2(l.split(' ').map(q=>q.split(',').map(Number)),x,y)<w+1.6)v=1e6;for(const p of [d.heart])if(Math.hypot(x-p[0],y-p[1])<2.6)v+=20;
+  for(const[a,b,r]of d.ponds)if(Math.hypot(x-a,y-b)<r+.8)v=1e6;for(const[w,l]of d.brooks)if(line2(l.split(' ').map(q=>q.split(',').map(Number)),x,y)<w+1.6)v=1e6;for(const p of [d.heart])if(Math.hypot(x-p[0],y-p[1])<2.6)v+=20;
   let e=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const z=k+a+b*NX;if(lv[z]!==undefined&&lv[z]!=lv[k])e=Math.max(e,3-Math.max(Math.abs(a),Math.abs(b)))}if(e==2)v=1e6;else if(e==1)v+=4;
   c[k]=v}
  for(const r of rs)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=X0+i,y=Y0+j,e=[r.b[0]-r.a[0],r.b[1]-r.a[1]],l=Math.hypot(...e),t=((x-r.a[0])*e[0]+(y-r.a[1])*e[1])/l,s=Math.abs((x-r.a[0])*e[1]-(y-r.a[1])*e[0])/l;if(t>-1.5&&t<l+1.5&&s<3.4)c[j*NX+i]=s<1.1?(t>.5&&t<l-.5?1e6:1):1e6}

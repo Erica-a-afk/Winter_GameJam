@@ -16,18 +16,17 @@ namespace PAP.Orbs.EditorTools
             {
                 Seat = V(-14.2f, 0.4f), Heart = V(-43.5f, 17f),
                 Shards = new[] { V(-12f, -14f), V(15f, -5.5f), V(-37.5f, 18f) },
-                Land = new[] { new Vector3(-25f, -10.5f, 16.5f), new Vector3(-8f, -2f, 15f), new Vector3(-36f, 8f, 17f), new Vector3(-44f, 18f, 13f), new Vector3(-26f, 21f, 13f), new Vector3(8f, -10f, 16f), new Vector3(4f, -28f, 11f), new Vector3(8f, 14f, 13f), new Vector3(-1f, 12f, 9.5f), new Vector3(16f, 20f, 8f), new Vector3(-41.5f, -7f, 9.5f) },
+                Land = new[] { new Vector3(-25f, -10.5f, 16.5f), new Vector3(-8f, -2f, 15f), new Vector3(-36f, 8f, 17f), new Vector3(-44f, 18f, 13f), new Vector3(-26f, 21f, 13f), new Vector3(8f, -10f, 16f), new Vector3(4f, -28f, 11f), new Vector3(8f, 14f, 13f), new Vector3(-1f, 12f, 9.5f), new Vector3(16f, 20f, 8f), new Vector3(-41.5f, -7f, 9.5f), new Vector3(-9f, -24.5f, 6.5f) },
                 Levels = new[]
                 {
                     new Level("U", 8.6f, V(-70f, 8.8f), V(-40f, 8.6f), V(-16f, 9f), V(-15.6f, 20f), V(-16f, 50f), V(-70f, 50f)),
-                    new Level("M", 5.4f, V(-5.6f, -16f), V(-5.6f, -6f), V(-5.4f, 3f), V(10f, 4f), V(40f, 5f), V(40f, -24.6f), V(14f, -24.4f), V(-5.6f, -24f)),
-                    new Level("C", 8f, V(-7f, -24.6f), V(14.6f, -24.8f), V(24f, -34f), V(24f, -60f), V(-10f, -60f), V(-8f, -40f))
+                    new Level("M", 5.4f, V(-5.6f, -16f), V(-5.6f, -6f), V(-5.4f, 3f), V(10f, 4f), V(40f, 5f), V(40f, -24.6f), V(14f, -24.4f), V(-5.6f, -24f))
                 },
                 Steps = new[]
                 {
                     new Step("g1", "F", "M", V(-13f, -9f), V(-4f, -9f), 0.28f),
                     new Step("g2", "F", "U", V(-23f, -1.4f), V(-23f, 11.6f), 0.25f),
-                    new Step("g3", "M", "C", V(3.6f, -16.5f), V(3.6f, -26f), 0.28f),
+                    new Step("g3", "F", "M", V(3.6f, -26f), V(3.6f, -16.5f), 0.72f),
                     new Step("s", "F", "U", V(-3.5f, 14.4f), V(-17f, 14.4f), 0.78f)
                 },
                 Boards = new[]
@@ -54,14 +53,15 @@ namespace PAP.Orbs.EditorTools
                     new[] { V(23.07f, 21.73f), V(15f, 22f), V(9f, 16f), V(3f, 16f), V(-14.2f, -2f) },
                     new[] { V(-14.2f, -2f), V(-15f, -7f), V(-13f, -9f) },
                     new[] { V(-14.2f, -2f), V(-20f, -3f), V(-23f, -1.4f) },
+                    new[] { V(-14.2f, -2f), V(-15f, -6f), V(-14f, -15f), V(-16f, -17f), V(-15f, -19f), V(-7f, -27f), V(2f, -28f), V(3.6f, -26f) },
                     new[] { V(-4f, -9f), V(3.6f, -16.5f) },
                     new[] { V(-14.2f, -2f), V(-1f, 12f), V(-3.5f, 14.4f) },
                     new[] { V(-23f, 11.6f), V(-19f, 16f), V(-17f, 14.4f) },
                     new[] { V(-23f, 11.6f), V(-25f, 14f), V(-43.5f, 14f) },
-                    new[] { V(3.6f, -26f), V(4f, -37f), V(4.8f, -37.73f) },
-                    new[] { V(-14.2f, -2f), V(-15f, -6f), V(-14f, -11f), V(-12f, -14f) },
+                    new[] { V(-14.2f, -2f), V(-15f, -6f), V(-14f, -15f), V(-16f, -17f), V(-15f, -19f), V(-7f, -27f), V(2f, -28f), V(2f, -35f), V(4.78f, -37.78f) },
+                    new[] { V(-14.2f, -2f), V(-15f, -12f), V(-14f, -14f), V(-12f, -14f) },
                     new[] { V(-4f, -9f), V(2f, -13f), V(7f, -8f), V(12f, -8f), V(15f, -5.5f) },
-                    new[] { V(-23f, 11.6f), V(-25f, 14f), V(-37.5f, 14f), V(-37.5f, 18f) },
+                    new[] { V(-23f, 11.6f), V(-25f, 14f), V(-37f, 14f), V(-37.5f, 18f) },
                     new[] { V(-4f, -9f), V(2f, -13f), V(6.5f, -8f) },
                     new[] { V(-23f, 11.6f), V(-18.5f, 17.5f) }
                 },
@@ -73,18 +73,17 @@ namespace PAP.Orbs.EditorTools
             {
                 Seat = V(7.6f, 1.4f), Heart = V(-35f, -7.5f), Treasure = V(31f, -0.4f),
                 Shards = new[] { V(-1f, -1.4f), V(24f, 0.6f), V(-31f, 1.6f) },
-                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 13f), new Vector3(-36f, -3f, 15f), new Vector3(-36f, 12f, 13f), new Vector3(20f, -5f, 15f), new Vector3(33f, 1f, 14f), new Vector3(46f, -4f, 9f), new Vector3(0f, 10f, 17f), new Vector3(-1f, 18f, 11f) },
+                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 13f), new Vector3(-36f, -3f, 15f), new Vector3(-36f, 12f, 13f), new Vector3(20f, -5f, 15f), new Vector3(33f, 1f, 14f), new Vector3(46f, -4f, 9f), new Vector3(0f, 10f, 17f), new Vector3(-1f, 18f, 11f), new Vector3(19f, 12.5f, 6.5f), new Vector3(27f, 13f, 6.5f), new Vector3(38f, 12f, 6.5f), new Vector3(47f, 6.5f, 6.5f) },
                 Levels = new[]
                 {
                     new Level("U", 9f, V(-23f, -40f), V(-22.6f, 0f), V(-23f, 14f), V(-23f, 50f), V(-70f, 50f), V(-70f, -40f)),
-                    new Level("M", 5.8f, V(16.6f, -40f), V(16.8f, 0f), V(17f, 30f), V(49f, 30f), V(48.4f, 0f), V(49f, -40f)),
-                    new Level("C", 9.4f, V(48.8f, -24f), V(48.6f, 0f), V(49f, 20f), V(90f, 20f), V(90f, -24f))
+                    new Level("M", 5.8f, V(16.6f, -40f), V(16.8f, 0f), V(17f, 8.4f), V(33f, 8.6f), V(42.6f, 8f), V(45.4f, 3f), V(48.4f, -1f), V(49f, -40f))
                 },
                 Steps = new[]
                 {
                     new Step("g1", "F", "M", V(9.6f, -4.4f), V(18.6f, -4.4f), 0.28f),
                     new Step("g2", "F", "U", V(-11f, -5f), V(-24.5f, -5f), 0.25f),
-                    new Step("g3", "M", "C", V(41f, -5f), V(50f, -5f), 0.28f),
+                    new Step("g3", "F", "M", V(50f, -5f), V(41f, -5f), 0.72f),
                     new Step("s", "F", "U", V(-11f, 11.5f), V(-24.5f, 11.5f), 0.78f)
                 },
                 Boards = new[]
@@ -108,17 +107,18 @@ namespace PAP.Orbs.EditorTools
                 Trails = new[]
                 {
                     new[] { V(2f, -22f), V(12f, -16f), V(12f, -11f), V(8f, -7f), V(7.6f, -1f) },
-                    new[] { V(-1.8f, 29.73f), V(-2f, 8f), V(7.6f, -1f) },
+                    new[] { V(-1.78f, 29.78f), V(-2f, 16f), V(0f, 14f), V(0f, 7f), V(7.6f, -1f) },
                     new[] { V(7.6f, -1f), V(8f, -4f), V(9.6f, -4.4f) },
                     new[] { V(7.6f, -1f), V(0f, 6f), V(-11f, -5f) },
+                    new[] { V(7.6f, -1f), V(5f, 2f), V(13f, 10f), V(18f, 12f), V(45f, 11f), V(54f, -2f), V(50f, -5f) },
                     new[] { V(18.6f, -4.4f), V(23f, -2f), V(39f, -2f), V(41f, -5f) },
-                    new[] { V(7.6f, -1f), V(-2f, 8f), V(-2f, 12f), V(-11f, 11.5f) },
+                    new[] { V(7.6f, -1f), V(0f, 7f), V(0f, 12f), V(-11f, 11.5f) },
                     new[] { V(-24.5f, -5f), V(-26f, -3f), V(-27f, 3f), V(-26f, 10f), V(-24.5f, 11.5f) },
                     new[] { V(18.6f, -4.4f), V(23f, -2f), V(31f, -2.4f) },
                     new[] { V(-24.5f, -5f), V(-26f, -3f), V(-33f, -10f), V(-35f, -10.5f) },
-                    new[] { V(50f, -5f), V(52f, -4f), V(62.25f, -4.89f) },
+                    new[] { V(7.6f, -1f), V(5f, 2f), V(13f, 10f), V(18f, 12f), V(45f, 11f), V(54f, -2f), V(59f, -2f), V(62.24f, -4.86f) },
                     new[] { V(7.6f, -1f), V(4f, 3f), V(-1f, -1.4f) },
-                    new[] { V(18.6f, -4.4f), V(23f, -2f), V(24f, 0.6f) },
+                    new[] { V(18.6f, -4.4f), V(24f, -2f), V(24f, 0.6f) },
                     new[] { V(-24.5f, -5f), V(-26f, -3f), V(-26f, 2f), V(-27f, 3f), V(-31f, 1.6f) },
                     new[] { V(7.6f, -1f), V(7.5f, -2.5f) },
                     new[] { V(18.6f, -4.4f), V(22.5f, -2.5f) },
@@ -132,18 +132,17 @@ namespace PAP.Orbs.EditorTools
             {
                 Seat = V(6f, 0f), Heart = V(1.5f, 20.5f), Treasure = V(22.6f, -3f),
                 Shards = new[] { V(11.5f, -5f), V(25.6f, 4f), V(-6.6f, 17f) },
-                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 15f), new Vector3(-30f, -8f, 10f), new Vector3(16f, -12f, 13f), new Vector3(30f, -4f, 13f), new Vector3(32f, 14f, 11f), new Vector3(0f, 13f, 15f), new Vector3(-20f, 14f, 14f), new Vector3(-32f, 8f, 11f), new Vector3(3f, 22f, 9f), new Vector3(-10f, -2f, 13f) },
+                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 15f), new Vector3(-30f, -8f, 10f), new Vector3(16f, -12f, 13f), new Vector3(30f, -4f, 13f), new Vector3(32f, 14f, 11f), new Vector3(0f, 13f, 15f), new Vector3(-20f, 14f, 14f), new Vector3(-32f, 8f, 11f), new Vector3(3f, 22f, 9f), new Vector3(-10f, -2f, 13f), new Vector3(17.5f, 4f, 6.5f), new Vector3(18.5f, 13f, 6.5f), new Vector3(21f, 19f, 6.5f) },
                 Levels = new[]
                 {
-                    new Level("U", 8.4f, V(-70f, 9f), V(-28f, 8.8f), V(0f, 9f), V(15f, 9f), V(15f, 50f), V(-70f, 50f)),
-                    new Level("M", 5.2f, V(18.8f, -40f), V(18.6f, -9f), V(19f, 11f), V(34f, 10.8f), V(60f, 11f), V(60f, -40f)),
-                    new Level("C", 8.8f, V(19f, 10.6f), V(34f, 10.6f), V(60f, 10.8f), V(60f, 50f), V(19f, 50f))
+                    new Level("U", 8.4f, V(-70f, 9f), V(-28f, 8.8f), V(0f, 9f), V(11.6f, 9f), V(13.4f, 13f), V(13.4f, 30f), V(13.4f, 50f), V(-70f, 50f)),
+                    new Level("M", 5.2f, V(18.8f, -40f), V(18.6f, -9f), V(19.6f, -5f), V(21.4f, 0f), V(21.6f, 11f), V(34f, 10.8f), V(60f, 11f), V(60f, -40f))
                 },
                 Steps = new[]
                 {
                     new Step("g1", "F", "M", V(11f, -9f), V(20f, -9f), 0.28f),
                     new Step("g2", "F", "U", V(1f, -1.4f), V(1f, 11.6f), 0.25f),
-                    new Step("g3", "M", "C", V(31.4f, 3f), V(31.4f, 12.4f), 0.28f),
+                    new Step("g3", "F", "M", V(31.4f, 12.4f), V(31.4f, 3f), 0.72f),
                     new Step("s", "F", "U", V(-27.6f, -3f), V(-27.6f, 10.5f), 0.78f)
                 },
                 Boards = new[]
@@ -167,41 +166,41 @@ namespace PAP.Orbs.EditorTools
                 Trails = new[]
                 {
                     new[] { V(-14f, -19.6f), V(-15f, -9f), V(-14f, -5f), V(-10f, -1f), V(-4f, -1f), V(-2f, -3f), V(6f, -2.4f) },
-                    new[] { V(-40.25f, -8.11f), V(-16f, -8f), V(-15f, -9f), V(-14f, -5f), V(-10f, -1f), V(-4f, -1f), V(-2f, -3f), V(6f, -2.4f) },
+                    new[] { V(-40.24f, -8.14f), V(-16f, -8f), V(-15f, -9f), V(-14f, -5f), V(-10f, -1f), V(-4f, -1f), V(-2f, -3f), V(6f, -2.4f) },
                     new[] { V(6f, -2.4f), V(10f, -3f), V(9f, -6f), V(11f, -9f) },
                     new[] { V(6f, -2.4f), V(1f, -2f), V(1f, -1.4f) },
-                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(25f, 2f), V(28f, 1f), V(31.4f, 3f) },
+                    new[] { V(6f, -2.4f), V(9f, -2f), V(10f, -4f), V(16f, -3f), V(16f, 10f), V(22f, 17f), V(27f, 17f), V(31.4f, 12.4f) },
+                    new[] { V(20f, -9f), V(23f, -6f), V(24f, 1f), V(25f, 2f), V(28f, 1f), V(31.4f, 3f) },
                     new[] { V(6f, -2.4f), V(-2f, -3f), V(-4f, -1f), V(-10f, -1f), V(-14f, -5f), V(-15f, -9f), V(-16f, -8f), V(-28f, -8f), V(-27.6f, -3f) },
                     new[] { V(1f, 11.6f), V(-1f, 14f), V(-7f, 14f), V(-9f, 12f), V(-27f, 12f), V(-27.6f, 10.5f) },
                     new[] { V(20f, -9f), V(22.6f, -5f) },
                     new[] { V(1f, 11.6f), V(-1f, 14f), V(1.5f, 17.5f) },
-                    new[] { V(31.4f, 12.4f), V(31f, 27f), V(30.09f, 27.96f) },
-                    new[] { V(6f, -2.4f), V(10f, -3f), V(11.5f, -5f) },
-                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(26f, 2f), V(25.6f, 4f) },
+                    new[] { V(6f, -2.4f), V(9f, -2f), V(11f, -4f), V(16f, -3f), V(16f, 10f), V(22f, 17f), V(27f, 17f), V(30f, 21f), V(30.12f, 27.95f) },
+                    new[] { V(6f, -2.4f), V(9f, -2f), V(11.5f, -5f) },
+                    new[] { V(20f, -9f), V(23f, -6f), V(24f, 1f), V(26f, 2f), V(25.6f, 4f) },
                     new[] { V(1f, 11.6f), V(-1f, 14f), V(-7f, 14f), V(-6.6f, 17f) },
-                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(24.5f, 1.5f) },
+                    new[] { V(20f, -9f), V(23f, -6f), V(24.5f, 1.5f) },
                     new[] { V(1f, 11.6f), V(-1f, 14f), V(-8.5f, 12.5f) }
                 },
                 Drops = new Vector2[][] { new[] { V(-10f, 11.6f), V(-10f, 6.4f) } },
                 Brooks = new[] { new Brook(1.2f, V(7f, 27f), V(9.4f, 22f), V(10.6f, 15f), V(11f, 10f), V(11.4f, 5f)) },
-                Ponds = new[] { new Vector3(12f, 2.6f, 3f) }
+                Ponds = new[] { new Vector3(11.2f, 2.8f, 2.6f) }
             },
             ["Ice"] = new IsleLayout
             {
                 Seat = V(-6f, 0f), Heart = V(7.5f, 21.5f), Treasure = V(-20f, -0.4f),
                 Shards = new[] { V(1f, -0.8f), V(-20.6f, -5.2f), V(18.6f, 17f) },
-                Land = new[] { new Vector3(4f, -10.5f, 16.5f), new Vector3(-14f, -20f, 13f), new Vector3(-20f, -7f, 14f), new Vector3(-30f, -3f, 12f), new Vector3(-30f, 14f, 11f), new Vector3(4f, 12f, 16f), new Vector3(20f, 13f, 15f), new Vector3(33f, 7f, 13f), new Vector3(40f, -5f, 9f), new Vector3(25f, -7f, 13f), new Vector3(8f, 25f, 9f) },
+                Land = new[] { new Vector3(4f, -10.5f, 16.5f), new Vector3(-14f, -20f, 13f), new Vector3(-20f, -7f, 14f), new Vector3(-30f, -3f, 12f), new Vector3(-30f, 14f, 11f), new Vector3(4f, 12f, 16f), new Vector3(20f, 13f, 15f), new Vector3(33f, 7f, 13f), new Vector3(40f, -5f, 9f), new Vector3(25f, -7f, 13f), new Vector3(8f, 25f, 9f), new Vector3(-12f, 9.5f, 7f), new Vector3(-16.5f, 14f, 6.5f) },
                 Levels = new[]
                 {
                     new Level("U", 8.8f, V(-8f, 50f), V(-8.4f, 9f), V(5f, 8.8f), V(40f, 9f), V(70f, 9f), V(70f, 50f)),
-                    new Level("M", 5.6f, V(-14.8f, -16.4f), V(-14.6f, 0f), V(-15f, 11f), V(-30f, 10.8f), V(-60f, 11f), V(-60f, -16.8f), V(-34f, -16.2f)),
-                    new Level("C", 9.2f, V(-15f, 10.6f), V(-30f, 10.6f), V(-60f, 10.8f), V(-60f, 50f), V(-15f, 50f))
+                    new Level("M", 5.6f, V(-14.8f, -16.4f), V(-14.6f, 0f), V(-15f, 11f), V(-30f, 10.8f), V(-60f, 11f), V(-60f, -16.8f), V(-34f, -16.2f))
                 },
                 Steps = new[]
                 {
                     new Step("g1", "F", "M", V(-7f, -9f), V(-16f, -9f), 0.28f),
                     new Step("g2", "F", "U", V(5.4f, -1.4f), V(5.4f, 11.6f), 0.25f),
-                    new Step("g3", "M", "C", V(-28.6f, 3f), V(-28.6f, 12.4f), 0.28f),
+                    new Step("g3", "F", "M", V(-28.6f, 12.4f), V(-28.6f, 3f), 0.72f),
                     new Step("s", "F", "U", V(39.6f, -3f), V(39.6f, 10.5f), 0.78f)
                 },
                 Boards = new[]
@@ -225,15 +224,16 @@ namespace PAP.Orbs.EditorTools
                 Trails = new[]
                 {
                     new[] { V(7f, -24f), V(6f, -22f), V(1f, -22f), V(-6f, -15f), V(-5f, -12f), V(-6f, -2.4f) },
-                    new[] { V(-17.09f, -34.96f), V(-17f, -30f), V(-4f, -17f), V(-6f, -15f), V(-5f, -12f), V(-6f, -2.4f) },
+                    new[] { V(-17.12f, -34.95f), V(-17f, -30f), V(-4f, -17f), V(-6f, -15f), V(-5f, -12f), V(-6f, -2.4f) },
                     new[] { V(-6f, -2.4f), V(-5f, -7f), V(-7f, -9f) },
                     new[] { V(-6f, -2.4f), V(4f, -2f), V(5.4f, -1.4f) },
+                    new[] { V(-6f, -2.4f), V(-6f, 1f), V(-10f, 5f), V(-11f, 11f), V(-14f, 14f), V(-27f, 14f), V(-28.6f, 12.4f) },
                     new[] { V(-16f, -9f), V(-18f, -7f), V(-18f, -3f), V(-23f, 2f), V(-26f, 1f), V(-28.6f, 3f) },
                     new[] { V(-6f, -2.4f), V(-5f, -6f), V(-6f, -15f), V(1f, -22f), V(8f, -22f), V(15f, -19f), V(20f, -14f), V(29f, -14f), V(39.6f, -3f) },
                     new[] { V(5.4f, 11.6f), V(7f, 14f), V(19f, 14f), V(21f, 12f), V(33f, 12f), V(34f, 11f), V(39f, 12f), V(39.6f, 10.5f) },
                     new[] { V(-16f, -9f), V(-18f, -7f), V(-18f, -3f), V(-20f, -2.4f) },
                     new[] { V(5.4f, 11.6f), V(8f, 14f), V(7.5f, 18.5f) },
-                    new[] { V(-28.6f, 12.4f), V(-40.6f, 24.96f) },
+                    new[] { V(-6f, -2.4f), V(-6f, 1f), V(-10f, 5f), V(-11f, 11f), V(-14f, 14f), V(-29f, 13f), V(-40.6f, 24.96f) },
                     new[] { V(-6f, -2.4f), V(1f, -2f), V(1f, -0.8f) },
                     new[] { V(-16f, -9f), V(-18f, -5f), V(-20.6f, -5.2f) },
                     new[] { V(5.4f, 11.6f), V(7f, 14f), V(19f, 14f), V(18.6f, 17f) },
@@ -249,18 +249,17 @@ namespace PAP.Orbs.EditorTools
             {
                 Seat = V(1f, 1f), Heart = V(37f, 18.6f), Treasure = V(-18.6f, 2.6f),
                 Shards = new[] { V(-6f, -12.5f), V(-32.5f, -8.5f), V(11.6f, 17.6f) },
-                Land = new[] { new Vector3(4f, -9f, 15f), new Vector3(24f, -9f, 12f), new Vector3(32f, -13.5f, 9f), new Vector3(-18f, -5f, 13f), new Vector3(-30f, -1f, 13f), new Vector3(-28f, -18f, 11f), new Vector3(4f, 8f, 14f), new Vector3(0f, 28f, 16f), new Vector3(18f, 14f, 15f), new Vector3(34f, 13f, 14f), new Vector3(34f, 1f, 10f) },
+                Land = new[] { new Vector3(4f, -9f, 15f), new Vector3(24f, -9f, 12f), new Vector3(32f, -13.5f, 9f), new Vector3(-18f, -5f, 13f), new Vector3(-30f, -1f, 13f), new Vector3(-28f, -18f, 11f), new Vector3(4f, 8f, 14f), new Vector3(0f, 28f, 16f), new Vector3(18f, 14f, 15f), new Vector3(34f, 13f, 14f), new Vector3(34f, 1f, 10f), new Vector3(-12f, -17.5f, 6.5f) },
                 Levels = new[]
                 {
                     new Level("U", 8.6f, V(-20f, 10.4f), V(6f, 10f), V(32f, 10f), V(70f, 10.4f), V(70f, 60f), V(-20f, 60f)),
-                    new Level("M", 5.2f, V(-12.8f, -15f), V(-12.6f, 0f), V(-13f, 9.6f), V(-20f, 10f), V(-60f, 24f), V(-60f, -15f), V(-28f, -14.8f)),
-                    new Level("C", 8.2f, V(-14f, -14.8f), V(-28f, -14.6f), V(-60f, -14.8f), V(-60f, -60f), V(-14f, -60f))
+                    new Level("M", 5.2f, V(-12.8f, -15f), V(-12.6f, 0f), V(-13f, 9.6f), V(-20f, 10f), V(-60f, 24f), V(-60f, -15f), V(-28f, -14.8f))
                 },
                 Steps = new[]
                 {
                     new Step("g1", "F", "M", V(-5f, -8f), V(-14f, -8f), 0.28f),
                     new Step("g2", "F", "U", V(6f, -0.4f), V(6f, 12.4f), 0.25f),
-                    new Step("g3", "M", "C", V(-28f, -7f), V(-28f, -16.4f), 0.28f),
+                    new Step("g3", "F", "M", V(-28f, -16.4f), V(-28f, -7f), 0.72f),
                     new Step("s", "F", "U", V(33.4f, -2f), V(33.4f, 11.5f), 0.78f)
                 },
                 Boards = new[]
@@ -287,14 +286,15 @@ namespace PAP.Orbs.EditorTools
                     new[] { V(39.6f, -22.96f), V(34f, -23f), V(28f, -17f), V(24f, -17f), V(20f, -15f), V(11f, -19f), V(2f, -20f), V(-4f, -14f), V(-3f, -11f), V(-4f, -2f), V(1f, -1.4f) },
                     new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -6f), V(-5f, -8f) },
                     new[] { V(1f, -1.4f), V(6f, -0.4f) },
+                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -11f), V(-4f, -13f), V(-7f, -13f), V(-11f, -18f), V(-26f, -18f), V(-28f, -16.4f) },
                     new[] { V(-14f, -8f), V(-22f, -8f), V(-25f, -5f), V(-28f, -7f) },
                     new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -5f), V(-4f, -14f), V(2f, -20f), V(11f, -19f), V(21f, -15f), V(33.4f, -2f) },
                     new[] { V(6f, 12.4f), V(8f, 14f), V(32f, 13f), V(33.4f, 11.5f) },
                     new[] { V(-14f, -8f), V(-19f, -8f), V(-18.6f, 0.6f) },
                     new[] { V(6f, 12.4f), V(8f, 14f), V(32f, 13f), V(33f, 12f), V(37f, 15.6f) },
-                    new[] { V(-28f, -16.4f), V(-32f, -18f), V(-38.07f, -23.73f) },
-                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -5f), V(-4f, -10f), V(-6f, -12.5f) },
-                    new[] { V(-14f, -8f), V(-22f, -8f), V(-25f, -5f), V(-28f, -7f), V(-32.5f, -8.5f) },
+                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -11f), V(-7f, -13f), V(-11f, -18f), V(-26f, -18f), V(-28f, -16f), V(-32f, -18f), V(-38.07f, -23.73f) },
+                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -6f), V(-6f, -12.5f) },
+                    new[] { V(-14f, -8f), V(-22f, -8f), V(-25f, -5f), V(-32.5f, -8.5f) },
                     new[] { V(6f, 12.4f), V(8f, 14f), V(12f, 14f), V(11.6f, 17.6f) },
                     new[] { V(-14f, -8f), V(-18f, -8f), V(-20.5f, -5.5f) },
                     new[] { V(6f, 12.4f), V(8f, 14f), V(15f, 13f), V(32f, 13f), V(31.5f, 13.5f) }

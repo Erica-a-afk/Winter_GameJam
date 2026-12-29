@@ -1,6 +1,6 @@
 // 기믹 사이를 실제로 걷는 거리(m)와 시간. 구슬을 꽂고 문을 모두 연 섬에서 1m 격자로 잰다. node walk.js [섬]
 const {L,si,inl,reg,line2,W,H}=require('./draw.js'),Speed=4.6;
-function field(n){const d=L[n],X0=-98,Y0=-70,NX=196,NY=150,lv=new Array(NX*NY),ok=new Uint8Array(NX*NY);const R=(x,y)=>{for(const q of d.cape)if(line2([q.root,q.tip],x,y)<(q.up?7:6))return q.up?'C':'F';return reg(n,x,y)};
+function field(n){const d=L[n],X0=-98,Y0=-70,NX=196,NY=150,lv=new Array(NX*NY),ok=new Uint8Array(NX*NY);const R=(x,y)=>{for(const q of d.cape)if(line2([q.root,q.tip],x,y)<6.4)return 'F';return reg(n,x,y)};
  const rs=Object.values(d.ramp).map(r=>({a:[r[2],r[3]],b:[r[4],r[5]]}));
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)lv[j*NX+i]=R(X0+i,Y0+j);
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=X0+i,y=Y0+j,k=j*NX+i;let v=inl(n,x,y)>1;for(const[a,b,r]of d.ponds)if(Math.hypot(x-a,y-b)<r)v=false;for(const m of[1,NX])if(lv[k+m]!==undefined&&lv[k+m]!=lv[k])v=false;for(const r of rs){const e=[r.b[0]-r.a[0],r.b[1]-r.a[1]],l=Math.hypot(...e),t=((x-r.a[0])*e[0]+(y-r.a[1])*e[1])/l,s=Math.abs((x-r.a[0])*e[1]-(y-r.a[1])*e[0])/l;if(t>-1.5&&t<l+1.5&&s<3)v=s<2}
