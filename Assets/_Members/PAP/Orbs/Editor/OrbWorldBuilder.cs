@@ -96,7 +96,8 @@ namespace PAP.Orbs.EditorTools
             plainOrb.transform.position = from.position;
 
             var game = new GameObject("OrbGame").AddComponent<OrbGame>();
-            BuildKit.SetFields(game, ("islandCamera", CreateCamera(center, distance)), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
+            IslandCamera islandCamera = CreateCamera(center, distance);
+            BuildKit.SetFields(game, ("title", TitleBuilder.Build(center, islandCamera)), ("islandCamera", islandCamera),("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
             BuildKit.SetArray(game, "islands", isles.Select(isle => (Object)isle.Island).ToList());
             BuildKit.SetArray(game, "seaWalls", isles.Select(isle => (Object)isle.Island.transform.Find(SeaWall).GetComponent<Collider>()).ToList());
             var mood = game.gameObject.AddComponent<OrbMood>();

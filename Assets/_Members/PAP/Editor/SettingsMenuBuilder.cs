@@ -32,29 +32,20 @@ namespace PAP.EditorTools
 
         public static void Build(Light sun)
         {
-            var holder = new GameObject("SettingsCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
-            var canvas = holder.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             // 화면을 덮는 검은 막보다 위
-            canvas.sortingOrder = 20;
-            var scaler = holder.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
+            GameObject holder = CreateCanvas("SettingsCanvas", 20).gameObject;
             var group = holder.GetComponent<CanvasGroup>();
             group.alpha = 0f;
-            group.interactable = group.blocksRaycasts = false;
 
             Image veil = Picture(holder.transform, "Veil", VeilColor);
             Fill(veil.rectTransform);
 
-            var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             var rows = new List<Object>();
             for (int i = 0; i < Rows.Length; i++)
             {
                 RectTransform area = Place(Rows[i].Option.ToString(), holder.transform, new Vector2(Left, Bottom + (Rows.Length - 1 - i) * RowHeight), new Vector2(Width, RowHeight));
                 var row = area.gameObject.AddComponent<SettingsRow>();
-                BuildKit.SetFields(row, ("label", Words(area, "Name", Rows[i].Name, font, TextAnchor.MiddleLeft)), ("value", Words(area, "Value", "", font, TextAnchor.MiddleRight)));
+                BuildKit.SetFields(row, ("label", Words(area, "Name", Rows[i].Name, TextAnchor.MiddleLeft, FontSize)), ("value", Words(area, "Value", "", TextAnchor.MiddleRight, FontSize)));
                 BuildKit.SetChoice(row, "option", (int)Rows[i].Option);
                 rows.Add(row);
             }
@@ -69,6 +60,22 @@ namespace PAP.EditorTools
             var menu = holder.AddComponent<SettingsMenu>();
             BuildKit.SetFields(menu, ("group", group), ("marker", marker), ("sun", sun));
             BuildKit.SetArray(menu, "rows", rows);
+        }
+
+        /// <summary>1920 × 1080을 기준으로 화면 높이에 맞춰 커지는 글자 화면. 메인화면도 함께 쓴다.</summary>
+        internal static Canvas CreateCanvas(string name, int order)
+        {
+            var holder = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+            var canvas = holder.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = order;
+            var scaler = holder.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+            var group = holder.GetComponent<CanvasGroup>();
+            group.interactable = group.blocksRaycasts = false;
+            return canvas;
         }
 
         private static RectTransform Place(string name, Transform parent, Vector2 corner, Vector2 size)
@@ -97,13 +104,13 @@ namespace PAP.EditorTools
             return image;
         }
 
-        private static Text Words(RectTransform row, string name, string words, Font font, TextAnchor side)
+        internal static Text Words(Transform parent, string name, string words, TextAnchor side, int size)
         {
             var text = new GameObject(name, typeof(Text)).GetComponent<Text>();
-            text.transform.SetParent(row, false);
+            text.transform.SetParent(parent, false);
             Fill(text.rectTransform);
-            text.font = font;
-            text.fontSize = FontSize;
+            text.font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+            text.fontSize = size;
             text.alignment = side;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;

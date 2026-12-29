@@ -14,6 +14,7 @@ namespace PAP.Orbs
         private const float OpeningPause = 1.6f;
         private const float RollBackPause = 0.25f;
 
+        [SerializeField] private TitleScreen title;
         [SerializeField] private IslandCamera islandCamera;
         [SerializeField] private Turtle turtle;
         [Tooltip("거북이가 떠서 기다리는 바다")]
@@ -65,6 +66,8 @@ namespace PAP.Orbs
 
         private IEnumerator PlayOpening()
         {
+            // 메인화면이 생기기 전에 지은 씬도 그대로 시작된다
+            if (title != null) yield return title.Play();
             yield return new WaitForSeconds(OpeningPause);
             visited = islands[0];
             yield return turtle.Dive(visited.transform.position - turtle.transform.position);

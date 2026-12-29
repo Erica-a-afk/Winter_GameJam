@@ -13,6 +13,7 @@ namespace PAP
         private const float TravelBlend = 1.3f;
         private const float AreaBlend = 0.8f;
         private const float EndingBlend = 7f;
+        private const float TitleBlend = 4f;
         // 기둥 뒤를 스쳐 갈 때마다 화면이 바뀌지 않게, 이만큼 계속 가려야 바꾼다
         private const float HiddenPatience = 0.35f;
 
@@ -50,6 +51,14 @@ namespace PAP
             if (island == null) return;
             hiddenTime = area != null && !brain.IsBlending && !area.Sees(target.position) ? hiddenTime + Time.deltaTime : 0f;
             UseArea(island.FindView(target.position, area, view.aspect, hiddenTime > HiddenPatience));
+        }
+
+        /// <summary>메인화면의 바다에서 하늘로 떠올라 전체 지도가 된다.</summary>
+        public IEnumerator LeaveTitle(CinemachineCamera title)
+        {
+            SetBlend(TitleBlend);
+            title.Priority = IdlePriority;
+            yield return WaitForBlend();
         }
 
         public IEnumerator ShowOverview()
