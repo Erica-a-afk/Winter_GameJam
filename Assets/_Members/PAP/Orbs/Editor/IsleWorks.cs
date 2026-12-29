@@ -13,7 +13,7 @@ namespace PAP.Orbs.EditorTools
     public static class IsleWorks
     {
         // 비탈 가운데의 문. 기둥은 비탈 옆으로 꺼진 땅까지 내려간다
-        private const float GateWidth = 4.2f, GateDeep = 3.4f;
+        private const float GateWidth = 4.2f, GateDeep = 3.4f, ShoreRoom = 1.6f;
         // 새 구슬의 우리와 심장 조각의 우리. 조각 우리의 빗장은 둘이라 그 이음매의 판 둘을 풀면 열린다
         private const float OrbCage = 3.4f, ShardCage = 2.4f;
         private const int ShardBolts = 2;
@@ -165,8 +165,10 @@ namespace PAP.Orbs.EditorTools
             foreach (Vector3 pond in layout.Ponds)
             {
                 Vector2 middle = V(pond.x, pond.y);
-                float reach = pond.z + 1.6f, level = Enumerable.Range(0, 24).Min(i => plan.Height(middle + V(Mathf.Cos(i * 0.2618f), Mathf.Sin(i * 0.2618f)) * (pond.z + 2f))) - 0.3f;
-                site.Pool(site.Root, "Pond", new Rect(middle - Vector2.one * reach, Vector2.one * reach * 2f), level, BuildKit.Lake, p => Vector2.Distance(p, middle) < reach);
+                float reach = pond.z + 1.6f;
+                // 한쪽이 바다 벼랑이면 그쪽은 빼고 잰다. 바다 높이에 맞추면 못이 땅 밑으로 꺼진다
+                float level = Enumerable.Range(0, 24).Select(i => middle + V(Mathf.Cos(i * 0.2618f), Mathf.Sin(i * 0.2618f)) * (pond.z + 2f)).Where(at => plan.Inland(at) > ShoreRoom).Min(at => plan.Height(at)) - 0.3f;
+                site.Pool(site.Root, "Pond", new Rect(middle - Vector2.one * reach, Vector2.one * reach * 2f), level, BuildKit.Lake, p => Vector2.Distance(p, middle) < reach && (Vector2.Distance(p, middle) < pond.z || plan.Inland(p) > ShoreRoom * 0.5f));
                 Bank(site, middle, pond.z + 1.7f);
             }
 

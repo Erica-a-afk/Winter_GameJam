@@ -45,6 +45,7 @@ namespace PAP.Orbs
         [Tooltip("바위 수레가 들이받을 누름쇠. 없는 판은 꺼 둔다")]
         [SerializeField] private bool hasPlug;
         [SerializeField, HideInInspector] private Vector2Int plug;
+        [SerializeField] private PressStone press;
         [Tooltip("거북이가 닿으면 풀리는 발판. 없는 판은 비워 둔다")]
         [SerializeField] private BoxCollider exit;
         [SerializeField] private Transform exitPlate;
@@ -156,7 +157,7 @@ namespace PAP.Orbs
                 Vector2Int next = cell + Ways[way];
                 if (hasPlug && next == plug)
                 {
-                    hits = cart.IsHeavy;
+                    hits = true;
                     break;
                 }
 
@@ -211,12 +212,9 @@ namespace PAP.Orbs
             }
 
             if (falls) yield return Drown(cart, path[^1]);
+            else if (hits) yield return press.Take(cart, transform.TransformDirection(new Vector3(plug.x - cart.Cell.x, 0f, plug.y - cart.Cell.y)));
             else cart.Bump(way);
-            if (hits)
-            {
-                yield return new WaitForSeconds(SolvePause);
-                Solve();
-            }
+            if (hits && press.IsPressed) Solve();
 
             yield return AfterMove();
         }

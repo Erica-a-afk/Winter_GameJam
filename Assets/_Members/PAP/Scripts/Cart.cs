@@ -130,6 +130,12 @@ namespace PAP
             isRolling = false;
         }
 
+        /// <summary>선 자리에서 달리던 빠르기 그대로 조금 더 나아간다. 칸은 바뀌지 않는다.</summary>
+        public Tween Nose(Vector3 offset) => transform.DOMove(offset, offset.magnitude / Speed).SetRelative().SetEase(Ease.Linear).SetLink(gameObject);
+
+        /// <summary>앞에 닿은 것을 밀며 힘겹게 나아간다.</summary>
+        public Tween Shove(Vector3 offset, float time) => transform.DOMove(offset, time).SetRelative().SetEase(Ease.OutCubic).SetLink(gameObject);
+
         private void Face(Vector3 way, float gear)
         {
             var flat = new Vector3(way.x, 0f, way.z);

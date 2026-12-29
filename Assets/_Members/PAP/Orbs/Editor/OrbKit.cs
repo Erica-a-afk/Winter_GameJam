@@ -43,7 +43,7 @@ namespace PAP.Orbs.EditorTools
         /// 능선을 뚫고 선 돌문. 문짝은 쇠창살이라 닫혀 있어도 그 너머가 보이고, 열리면 땅속으로 내려간다.
         /// deep은 계단 옆으로 꺼진 땅까지 기둥을 내리는 깊이.
         /// </summary>
-        public static OrbGate Gate(IslandSite site, Vector2 at, float yaw, float width, Color stone, float deep = 0f, float tall = 5.6f)
+        public static OrbGate Gate(IslandSite site, Vector2 at, float yaw, float width, Color stone, float deep = 0f, float tall = 4.6f)
         {
             float doorTall = tall - 1.2f;
             GameObject frame = site.Place("RidgeGate", at.x, at.y, yaw, m =>
@@ -51,8 +51,8 @@ namespace PAP.Orbs.EditorTools
                 int rows = Mathf.CeilToInt(tall / 0.86f);
                 for (int s = -1; s <= 1; s += 2)
                     for (int i = -Mathf.CeilToInt(deep / 0.86f); i < rows; i++) m.Slab(new Vector3(s * (width * 0.5f + 0.7f), 0.4f + i * 0.86f, 0f), new Vector3(1.6f - i * 0.04f, 0.84f, 1.9f - i * 0.06f), i % 2 * 3f, Shade(stone, 0.84f + (i * 3 + s + 1) % 4 * 0.06f), i + s * 20, 0.09f, 0.05f);
-                m.Slab(new Vector3(0f, tall, 0f), new Vector3(width + 3.6f, 0.95f, 2f), 1f, Shade(stone, 1.02f), 60, 0.12f, 0.05f);
-                m.Slab(new Vector3(0f, tall + 0.7f, 0f), new Vector3(width + 1.6f, 0.5f, 1.6f), -1f, Shade(stone, 0.92f), 61, 0.1f, 0.05f);
+                m.Slab(new Vector3(0f, tall, 0f), new Vector3(width + 3.2f, 0.75f, 1.6f), 1f, Shade(stone, 1.02f), 60, 0.12f, 0.05f);
+                m.Slab(new Vector3(0f, tall + 0.54f, 0f), new Vector3(width + 1.6f, 0.36f, 1.25f), -1f, Shade(stone, 0.92f), 61, 0.1f, 0.05f);
             });
             for (int s = -1; s <= 1; s += 2) site.Block(frame, new Vector3(s * (width * 0.5f + 0.75f), 2f, 0f), new Vector3(1.5f, 4f, 1.6f));
 
