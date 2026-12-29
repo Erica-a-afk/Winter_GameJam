@@ -14,7 +14,7 @@ namespace PAP.Orbs.EditorTools
         {
             ["Plain"] = new IsleLayout
             {
-                Seat = V(-14.2f, 0.4f), Heart = V(-43.5f, 17f), HasSecondBurrow = false,
+                Seat = V(-14.2f, 0.4f), Heart = V(-43.5f, 17f), HasSecondBurrow = false, HasLatches = false,
                 Shards = new[] { V(-12.6f, -15.3f), V(15f, -5.5f), V(-37.5f, 18f) },
                 Land = new[] { new Vector3(-25f, -10.5f, 16.5f), new Vector3(-8f, -2f, 15f), new Vector3(-36f, 8f, 17f), new Vector3(-44f, 18f, 13f), new Vector3(-26f, 21f, 13f), new Vector3(8f, -10f, 16f), new Vector3(4f, -28f, 11f), new Vector3(8f, 14f, 13f), new Vector3(-1f, 12f, 9.5f), new Vector3(16f, 20f, 8f), new Vector3(-41.5f, -7f, 9.5f), new Vector3(-9f, -24.5f, 6.5f) },
                 Levels = new[]

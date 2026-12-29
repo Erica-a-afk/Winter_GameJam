@@ -32,6 +32,8 @@ namespace PAP.Orbs.EditorTools
             IsleLayout layout = IsleLayout.Of(plan);
             var parts = new IsleParts();
             Dictionary<string, OrbGate> gates = layout.Steps.ToDictionary(step => step.Name, step => OrbKit.Gate(site, step.Gate, step.Yaw, GateWidth, recipe.Stone, GateDeep));
+            if (layout.HasLatches)
+                foreach (string shortcut in new[] { "g3", "s" }) OrbKit.Latch(gates[shortcut]);
             if (layout.Treasure is { } treasure)
             {
                 parts.Treasure = Dais(site, treasure, Shade(recipe.Stone, 1.08f));

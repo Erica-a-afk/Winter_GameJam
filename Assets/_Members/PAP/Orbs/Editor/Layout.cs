@@ -117,6 +117,8 @@ namespace PAP.Orbs.EditorTools
         public BurrowSite[] Burrows = Array.Empty<BurrowSite>();
         /// <summary>지름길(s)을 연 판이 굴까지 하나 더 여는지. 아니면 그 판은 지름길 문만 연다</summary>
         public bool HasSecondBurrow = true;
+        /// <summary>지름길 계단(g3, s)의 문이 안쪽에서 다가가면 열리는지. 아니면 판을 풀어야만 열린다</summary>
+        public bool HasLatches = true;
 
         public static IsleLayout Of(IslandPlan plan) => Layouts.All[plan.Name.Replace("Orb_", "")];
 

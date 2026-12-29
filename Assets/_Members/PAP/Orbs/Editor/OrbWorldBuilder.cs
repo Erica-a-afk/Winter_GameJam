@@ -119,6 +119,7 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetArray(progress, "hearts", isles.Select(isle => (Object)isle.Parts.Heart).ToList());
             BuildKit.SetArray(progress, "orbs", orbs.Select(orb => (Object)orb).ToList());
             BuildKit.SetArray(progress, "puzzles", isles.SelectMany(isle => isle.Parts.Puzzles).Select(puzzle => (Object)puzzle).ToList());
+            BuildKit.SetArray(progress, "latches", isles.SelectMany(isle => isle.Site.Root.GetComponentsInChildren<GateLatch>(true)).Select(latch => (Object)latch).ToList());
             SetNames(progress, "ids", isles.SelectMany(isle => isle.Parts.Puzzles.Select(puzzle => isle.Recipe.Name + "/" + puzzle.name)).ToArray());
             BuildKit.SetFields(game, ("progress", progress), ("ending", Object.FindFirstObjectByType<Ending>()), ("fade", WorldBuilder.CreateFade()));
             KeepLeaves();
