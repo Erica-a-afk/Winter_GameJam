@@ -205,11 +205,15 @@ Shader "PAP/Stream"
                 float4 lace = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, flow * float2(0.24, 0.15) + n.xz * 0.08);
                 float4 lace2 = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, flow * float2(0.55, 0.34) + 0.37);
                 float lattice = lace.r * 0.62 + lace2.r * 0.38;
+                // 떨어지는 물은 세로로 길게 찢어져 내린다
+                float2 drop = float2(i.uv.x, i.uv.y - t * _Speed * 1.7);
+                float streak = ValueNoise(drop * float2(6.0, 0.5)) * 0.5 + ValueNoise(drop * float2(15.0, 0.9) + 3.7) * 0.32 + ValueNoise(drop * float2(34.0, 1.6) + 9.1) * 0.18;
+                lattice = lerp(lattice, streak, fall);
                 float breathe = 0.5 + 0.5 * sin(t * 1.4 + ValueNoise(i.world.xz * 0.5) * 6.0);
                 float edge = 1.0 - smoothstep(0.03, lerp(0.20, 0.42, breathe), depth);
                 // 막 지나간 자리는 온통 끓어오르다가 뒤로 갈수록 가라앉고, 뒤따르는 물마루마다 다시 부서진다
                 float head = (exp(-max(lead, 0.0) / 6.0) * 1.15 + Bore(lead, 6.4) * 0.35 + Bore(lead, 12.9) * 0.25) * (1.0 - _World);
-                float amount = max(max(edge * 0.85 * _Shore, crest * (0.45 + _Foam)), max(fall * 1.25, head));
+                float amount = max(max(edge * 0.85 * _Shore, crest * (0.45 + _Foam)), max(fall * 0.7, head));
                 amount = max(amount, _Foam * 0.42 * (1.0 - _World));
                 float foam = smoothstep(0.46, 0.80, lattice + amount * 0.62 - 0.26) * saturate(amount * 1.7);
                 // 무너지는 앞면은 하얗지만, 거품 결이 보이게 완전히 덮지는 않는다
