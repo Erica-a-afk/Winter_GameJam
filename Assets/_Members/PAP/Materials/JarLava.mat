@@ -37,6 +37,7 @@ Material:
     - _Bank: 0
     - _Crust: -0.25
     - _Heat: 1.15
+    - _Heave: 1
     - _Local: 3.6
     - _Speed: 0.05
     - _Width: 1.4

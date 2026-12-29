@@ -40,6 +40,7 @@ Material:
     - _EdgeWidth: 0
     - _Glow: 1.5
     - _Heat: 1
+    - _Heave: 1
     - _Local: 0
     - _Speed: 0.07
     - _Stretch: 0.45
