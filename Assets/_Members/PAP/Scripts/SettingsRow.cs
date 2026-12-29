@@ -6,7 +6,7 @@ namespace PAP
     /// <summary>설정창의 글자 한 줄. 왼쪽에 이름, 오른쪽 끝에 값이 온다.</summary>
     public class SettingsRow : MonoBehaviour
     {
-        private const float PlainAlpha = 0.72f, ChosenAlpha = 1f, LockedAlpha = 0.28f;
+        private const float PlainAlpha = 0.85f, ChosenAlpha = 1f, LockedAlpha = 0.45f;
 
         [SerializeField] private GameOption option;
         [SerializeField] private Text label;
