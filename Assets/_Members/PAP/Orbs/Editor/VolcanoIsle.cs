@@ -19,6 +19,7 @@ namespace PAP.Orbs.EditorTools
         public override string Soft => "AshMound";
         public override IslandPlan Plan() => VolcanoIsle.Plan();
         public override void Build(IslandSite site) => VolcanoIsle.Build(site);
+        public override void Dress(OrbWorlds world, OrbTheme theme) => VolcanoPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -55,6 +56,7 @@ namespace PAP.Orbs.EditorTools
                 plan.Disc(Crater, 1.9f, foot + BowlRise, 1.4f);
                 plan.Closed.Add(new Vector3(Crater.x, Crater.y, ConeRadius - 1.6f));
             });
+            foreach (Vector2 spot in VolcanoPieces.Spots) plan.Flats.Add(new Vector3(spot.x, spot.y, 1.7f));
             plan.Finish();
             return plan;
         }
@@ -76,16 +78,36 @@ namespace PAP.Orbs.EditorTools
             // 현무암 첨탑들
             Vector2[] spires = { V(-14f, 16f), V(18.4f, 10f), V(23f, 14f), V(30f, -20f), V(40f, -13f), V(-32f, 16f), V(-40f, 6f), V(-36f, -20f), V(-14f, -22f), V(-34f, -4f), V(16f, -25f), V(14f, 34f), V(20f, 50f), V(-16f, 44f) };
             for (int i = 0; i < spires.Length; i++) Put(site, "BasaltSpire", spires[i].x, spires[i].y, i * 40f, new Vector3(2.6f, 3f, 2.6f), m => Structures.BasaltSpire(m, 3f + i % 4 * 1.2f, 10 + i));
-            Put(site, "Colossus", 18f, 2f, 120f, new Vector3(3.6f, 4f, 3f), Structures.Colossus, -0.3f, 0.9f);
+            // 동쪽 들의 제련소
+            Lodge(site, PlaceKit.Furnace, 19f, 2f, -20f, V(3f, 3.2f));
+            Lodge(site, PlaceKit.SlagHeap, 23f, 1f, 40f, V(1.8f, 1.7f));
+            Lodge(site, PlaceKit.SlagHeap, 21.6f, -3f, 110f, V(1.8f, 1.7f));
+            Lodge(site, PlaceKit.OreCart, 25f, -4f, 24f, V(3.5f, 1.3f));
+            // 서남쪽 고원의 옛 문과 식은 용암
+            Lodge(site, PlaceKit.BasaltGate, -20f, -20f, 24f, V(4.9f, 1.9f));
+            Lodge(site, PlaceKit.LavaLump, -24f, -26f, 0f, V(1.8f, 1.7f));
+            Lodge(site, PlaceKit.LavaLump, -19f, -25f, 130f, V(1.8f, 1.7f));
+            // 분화구 앞 비탈로 흘러내리다 굳은 것
+            Lodge(site, PlaceKit.LavaLump, 2f, 20f, 60f, V(1.8f, 1.7f));
+            Lodge(site, PlaceKit.LavaLump, -3f, 18.6f, 200f, V(1.8f, 1.7f));
+            Lodge(site, PlaceKit.LavaLump, 5f, 22.4f, 310f, V(1.8f, 1.7f));
             Put(site, "DragonRibs", -28f, -16f, 8f, new Vector3(6f, 2f, 2.2f), m => Landmarks.GiantRibs(m, Hex("8E857E"), 6), 0f, 1.3f);
             Put(site, "MineCart", 38.6f, 20f, 30f, new Vector3(2.2f, 1.4f, 1.2f), Landmarks.MineCart);
             Put(site, "Crates", 42f, 20f, 12f, new Vector3(2.4f, 1.5f, 1.2f), Structures.Crates);
             Put(site, "RowBoat", -3f, -32f, 30f, new Vector3(1.5f, 0.8f, 3.6f), m => Landmarks.RowBoat(m, Shade(Structures.Wood, 0.7f)), 0.05f);
-            Put(site, "Signpost", 9f, -26f, 0f, new Vector3(0.4f, 1.6f, 0.4f), m => Landmarks.Signpost(m, 19));
+            Put(site, "Signpost", -7f, -19f, 0f, new Vector3(0.4f, 1.6f, 0.4f), m => Landmarks.Signpost(m, 19));
             Put(site, "RuinedWall", 21f, -20f, 8f, new Vector3(5.6f, 2f, 0.8f), m => Structures.Masonry(m, Vector3.zero, 5.6f, 2.8f, 0.7f, Stone, 73, 0.5f));
             Put(site, "Trilithon", 44f, -14f, -20f, new Vector3(4.4f, 3f, 1f), m => Structures.Trilithon(m, 3.2f, 3.6f, Stone, 41));
             Put(site, "Watchtower", -54f, -34f, 0f, new Vector3(3.7f, 4f, 3.7f), m => Landmarks.Watchtower(m, 6.4f, Stone, 46), 0f, 0.9f);
             Sea(site, 14);
+        }
+
+        // 바라는 자리에서 가장 가까운 빈자리에 PlaceKit의 부품을 놓고, 소품이 겹쳐 나지 않게 자리를 적어 둔다
+        private static void Lodge(IslandSite site, Func<Transform, Vector3, float, GameObject> make, float x, float z, float yaw, Vector2 size)
+        {
+            if (IsleLayout.Of(site.Plan).FindOpen(site.Plan, V(x, z), Mathf.Max(size.x, size.y) * 0.5f) is not { } at) return;
+            make(site.Root, site.Plan.OnGround(at), yaw);
+            site.Plan.Obstacles.Add(new Obstacle { Center = at, Half = size * 0.5f, Yaw = yaw });
         }
 
         // 화구에 고인 용암
