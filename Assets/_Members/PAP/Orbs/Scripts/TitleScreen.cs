@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 namespace PAP.Orbs
 {
     /// <summary>
-    /// 메인화면. 흐린 해수면 위에 게임 이름이 한 글자씩 떠오르고, O 자리에는 섬이 든 구슬이 물에 뜬 듯 흔들린다.
+    /// 메인화면. 흐린 해수면 위에 게임 이름이 한 글자씩 떠오르고, O 자리에는 섬이 든 구슬이 물에 뜬 듯 흔들리며 돈다(TitleOrb).
     /// 아무 키나 누르면 화면이 또렷해지며 그대로 하늘로 떠올라 전체 지도가 된다.
     /// </summary>
     public class TitleScreen : MonoBehaviour

@@ -124,7 +124,7 @@ namespace PAP.Orbs.EditorTools
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
             AirBuilder.Build(turtle.transform);
-            TitleBuilder.TakePortrait(title, plainOrb.gameObject);
+            TitleBuilder.TakePortraits(title, orbs);
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
