@@ -23,16 +23,15 @@ namespace PAP.Orbs.EditorTools
 
     /// <summary>
     /// 다섯째 섬. 북쪽 고원의 분화구에서 용암이 바다로 흘러내리고, 길은 그 산을 끼고 돈다.
-    /// 얼음 구슬로 서쪽 화산 어깨에 올라 화산 구슬을 얻고, 화산 구슬로 산을 넘어 서남쪽 벼랑에서 평야로 돌려보낸다.
+    /// 얼음 구슬로 서쪽 화산 어깨에 올라 강 구슬로 화산 구슬을 얻고, 화산 구슬로 서남쪽 벼랑을 열어 평야로 돌려보낸다.
     /// </summary>
     public static class VolcanoIsle
     {
-        private const float HoleRadius = 11.6f;
         // 고원 위로 솟은 분화구와 그 안에 찬 용암의 높이
-        private const float ConeRadius = 9.6f, ConeRise = 12f, BowlRise = 6.4f;
+        private const float ConeRadius = 7.6f, ConeRise = 9.4f, BowlRise = 5f;
 
         private static readonly Color Stone = Hex("6E6468");
-        private static readonly Vector2 Crater = V(4f, 48f);
+        private static readonly Vector2 Crater = V(-1f, 31.6f);
 
 
         public static IslandPlan Plan()
@@ -40,17 +39,7 @@ namespace PAP.Orbs.EditorTools
             var plan = new IslandPlan
             {
                 Name = "Orb_Volcano", Theme = "Island_Volcano", Density = 1.9f, Seed = 33, BaseHeight = PlainIsle.Ground, CoastNoise = 2.6f,
-                Land = new[]
-                {
-                    new Vector3(0f, 0f, 21f), new Vector3(-20f, 0f, 17f), new Vector3(-38f, 0f, 15f), new Vector3(-52f, 4f, 12f), new Vector3(-40f, 14f, 14f), new Vector3(-24f, 20f, 15f), new Vector3(-56f, -26f, 9.6f), new Vector3(-42f, -26f, 13f),
-                    new Vector3(-26f, -24f, 13f), new Vector3(-8f, -26f, 14f), new Vector3(10f, -26f, 14f), new Vector3(28f, -22f, 14f), new Vector3(46f, -22f, 13f), new Vector3(24f, 0f, 16f), new Vector3(40f, 0f, 15f), new Vector3(54f, 6f, 11f),
-                    new Vector3(46f, 22f, 13f), new Vector3(56f, 26f, 10f), new Vector3(30f, 20f, 13f), new Vector3(12f, 28f, 16f), new Vector3(-4f, 38f, 18f), new Vector3(-20f, 36f, 12f), new Vector3(20f, 38f, 13f),
-                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
-                    new Vector3(-14f, -15f, 9f), new Vector3(-9f, 20f, 9f), new Vector3(18f, -13f, 9f),
-                    new Vector3(17f, 13f, 9f), new Vector3(0f, 20f, 8f), new Vector3(37f, -13f, 8f),
-                    new Vector3(61f, 17f, 9f), new Vector3(23f, -33f, 8f)
-                },
-                BeachIn = V(5f, -31f), BeachOut = V(4f, -50f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
+                BeachIn = V(6f, -22f), BeachOut = V(5.4f, -32.4f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
                 Colors = new Palette
                 {
                     SandDry = Hex("55504F"), SandWet = Hex("322F33"), Rock = Hex("2C2931"), RockLight = Hex("5F565A"),
@@ -58,13 +47,12 @@ namespace PAP.Orbs.EditorTools
                 }
             };
 
-            plan.Hole = new Vector3(0f, 0f, HoleRadius);
             IsleLayout layout = IsleLayout.Of(plan);
             layout.Shape(plan, true, () =>
             {
                 float foot = layout.HeightOf("U");
                 plan.Peak(Crater, ConeRadius, foot + ConeRise, 1.02f, foot);
-                plan.Disc(Crater, 2.4f, foot + BowlRise, 1.4f);
+                plan.Disc(Crater, 1.9f, foot + BowlRise, 1.4f);
                 plan.Closed.Add(new Vector3(Crater.x, Crater.y, ConeRadius - 1.6f));
             });
             plan.Finish();
@@ -104,7 +92,7 @@ namespace PAP.Orbs.EditorTools
         private static void BuildCrater(IslandSite site)
         {
             float level = IsleLayout.Of(site.Plan).HeightOf("U") + BowlRise + 0.6f;
-            GameObject crater = BuildKit.Model(site.Root, "CraterLava", site.MeshName("CraterLava"), new Vector3(Crater.x, level, Crater.y), 0f, m => m.Blob(Vector3.zero, new Vector3(3f, 0.3f, 3f), Color.white, Color.white, 3, 0.05f, 4));
+            GameObject crater = BuildKit.Model(site.Root, "CraterLava", site.MeshName("CraterLava"), new Vector3(Crater.x, level, Crater.y), 0f, m => m.Blob(Vector3.zero, new Vector3(2.4f, 0.3f, 2.4f), Color.white, Color.white, 3, 0.05f, 4));
             crater.GetComponent<Renderer>().sharedMaterial = BuildKit.LavaLake;
             BuildKit.NoShadow(crater);
         }

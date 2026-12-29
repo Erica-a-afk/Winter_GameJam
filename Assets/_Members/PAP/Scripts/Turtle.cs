@@ -9,7 +9,7 @@ namespace PAP
     [RequireComponent(typeof(CharacterController))]
     public class Turtle : MonoBehaviour
     {
-        private const float MoveSpeed = 4.6f;
+        private const float MoveSpeed = 6f;
         private const float GroundAcceleration = 26f;
         private const float IceAcceleration = 3.2f;
         private const float IceBraking = 0.9f;

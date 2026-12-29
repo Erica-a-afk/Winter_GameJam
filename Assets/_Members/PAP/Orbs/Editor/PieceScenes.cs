@@ -83,7 +83,7 @@ namespace PAP.Orbs.EditorTools
         {
             var random = new System.Random(plan.Seed * 53 + (int)world.Theme * 11);
             Vector2[] marks = world.Marks.ToArray();
-            Socket[] outers = plan.Sockets.Where(socket => socket.IsOuter).ToArray();
+            Socket[] outers = marks.Select(mark => plan.Sockets.Where(socket => socket.IsOuter).OrderByDescending(socket => socket.Inside(mark)).First()).ToArray();
             Color path = world.Theme switch { OrbTheme.Desert => Sand, OrbTheme.Ice => Hex("9FB6C6"), OrbTheme.Volcano => Hex("5F565A"), _ => Stone };
             for (int i = 0; i < marks.Length; i++)
             {

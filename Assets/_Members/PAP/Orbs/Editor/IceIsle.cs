@@ -23,12 +23,10 @@ namespace PAP.Orbs.EditorTools
 
     /// <summary>
     /// 넷째 섬. 움푹한 눈 골짜기를 삼면의 빙벽이 내려다본다.
-    /// 강 구슬로 동북쪽 빙벽에 올라 얼음 구슬을 얻고, 얼음 구슬로 서쪽 빙벽을 세 단 올라 화산 섬으로 던진다.
+    /// 강 구슬로 서쪽 빙벽에 올라 사막 구슬로 얼음 구슬을 얻고, 얼음 구슬로 북쪽의 높은 곶을 열어 화산 섬으로 던진다.
     /// </summary>
     public static class IceIsle
     {
-        private const float HoleRadius = 11.6f;
-
         private static readonly Color Stone = Hex("8FA3B2");
 
 
@@ -37,18 +35,7 @@ namespace PAP.Orbs.EditorTools
             var plan = new IslandPlan
             {
                 Name = "Orb_Ice", Theme = "Island_Ice", Density = 1.8f, Seed = 26, BaseHeight = PlainIsle.Ground, CoastNoise = 2.9f,
-                Land = new[]
-                {
-                    new Vector3(0f, 0f, 21f), new Vector3(-20f, 2f, 17f), new Vector3(-38f, 2f, 15f), new Vector3(-54f, 4f, 11f), new Vector3(-52f, 20f, 12f), new Vector3(-54f, 32f, 9.4f), new Vector3(-38f, 24f, 14f), new Vector3(-22f, 20f, 13f),
-                    new Vector3(-48f, -22f, 13f), new Vector3(-34f, -24f, 13f), new Vector3(-18f, -24f, 14f), new Vector3(0f, -26f, 14f), new Vector3(16f, -26f, 13f), new Vector3(30f, -16f, 14f), new Vector3(46f, -8f, 14f), new Vector3(58f, 0f, 9f),
-                    new Vector3(24f, 6f, 16f), new Vector3(40f, 10f, 13f), new Vector3(6f, 28f, 14f), new Vector3(24f, 32f, 14f), new Vector3(38f, 30f, 13f), new Vector3(-8f, 34f, 10f),
-                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
-                    new Vector3(19f, -12f, 9f), new Vector3(-11f, 16f, 9f), new Vector3(34f, -2f, 9f), new Vector3(-44f, -13f, 8f),
-                    new Vector3(-29f, -12f, 9f), new Vector3(16f, 19f, 9f), new Vector3(-46f, 12f, 8f), new Vector3(-31f, 13f, 8f), new Vector3(11f, -16f, 8f),
-                    new Vector3(-37f, -12f, 7f), new Vector3(-14f, -13f, 7f), new Vector3(30f, 20f, 9f), new Vector3(9f, 16f, 7f),
-                    new Vector3(32f, -30f, 9f), new Vector3(43f, -22f, 10f), new Vector3(55f, -14f, 9f)
-                },
-                BeachIn = V(4f, -31f), BeachOut = V(3f, -50f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
+                BeachIn = V(7f, -24f), BeachOut = V(9.6f, -34f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
                 Colors = new Palette
                 {
                     SandDry = Hex("AEB9C2"), SandWet = Hex("6F8091"), Rock = Hex("4F7191"), RockLight = Hex("A5C6DA"),
@@ -56,7 +43,6 @@ namespace PAP.Orbs.EditorTools
                 }
             };
 
-            plan.Hole = new Vector3(0f, 0f, HoleRadius);
             IsleLayout.Of(plan).Shape(plan);
             plan.Finish();
             return plan;
@@ -93,8 +79,8 @@ namespace PAP.Orbs.EditorTools
             {
                 for (int i = 0, done = 0; i < 400 && done < 46; i++)
                 {
-                    Vector2 at = V(Range(random, -92f, 92f), Range(random, -64f, 70f));
-                    if (site.Plan.Inland(at) > -3f || site.Plan.Inland(at) < -13f || site.Plan.SocketInside(at) > -3f || Vector2.Distance(at, V(3f, -48f)) < 11f || site.Plan.Calm.Any(strait => Vector2.Distance(strait, at) < 9f)) continue;
+                    Vector2 at = V(Range(random, -72f, 72f), Range(random, -58f, 58f));
+                    if (site.Plan.Inland(at) > -3f || site.Plan.Inland(at) < -13f || site.Plan.SocketInside(at) > -3f || Vector2.Distance(at, site.Plan.BeachOut) < 11f || !Straits.IsOwnSea(site.Plan, at, 2f) || site.Plan.Calm.Any(strait => Vector2.Distance(strait, at) < 9f)) continue;
                     float size = Range(random, 1.2f, 3.4f);
                     m.Slab(new Vector3(at.x, 0.06f, at.y), new Vector3(size, 0.6f, size * Range(random, 0.6f, 1f)), Range(random, 0f, 180f), Color.Lerp(Hex("B7D3E2"), Hex("EAF2F6"), Range(random, 0f, 1f)), i, 0.16f, 0.2f);
                     done++;

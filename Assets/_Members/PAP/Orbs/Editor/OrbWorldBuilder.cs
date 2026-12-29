@@ -23,9 +23,11 @@ namespace PAP.Orbs.EditorTools
         private const float FarPlane = 1600f;
         // 조각까지 붙은 섬 전체가 한 화면에 들어오는 거리. 폭에 견준 값이다
         private const float WholePerWidth = 0.8f;
+        // 길을 비추는 화면 하나의 반폭
+        private const float GapHalfX = 11f, GapHalfZ = 8f;
         private const float OverviewFov = 50f, OverviewPitch = 70f;
         // 섬 한가운데에서 가장자리까지, 그리고 전체 지도에서 보이는 폭에 견준 카메라 거리
-        private const float IsleHalfWidth = 80f, IsleHalfDepth = 58f, DistancePerWidth = 0.755f, ScreenShape = 1.6f, SeaPerDistance = 0.0054f;
+        private const float IsleHalfWidth = 62f, IsleHalfDepth = 52f, DistancePerWidth = 0.755f, ScreenShape = 1.6f, SeaPerDistance = 0.0054f;
 
         private class Isle
         {
@@ -64,7 +66,11 @@ namespace PAP.Orbs.EditorTools
                 foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target), isle.Recipe.Name);
             WorldOrb plainOrb = orbs[0];
             for (int i = 1; i < isles.Length; i++)
-                if (orbs[i] != null) orbs[i].transform.position = isles[i].Parts.Treasure.position + Vector3.up * 0.5f;
+            {
+                if (orbs[i] == null) continue;
+                orbs[i].transform.position = isles[i].Parts.Treasure.position + Vector3.up * 0.5f;
+                BuildKit.SetFields(orbs[i], ("cage", isles[i].Parts.Cage));
+            }
 
             // 섬이 모두 들어오는 전체 지도
             float left = isles.Min(isle => isle.Island.transform.position.x) - IsleHalfWidth, right = isles.Max(isle => isle.Island.transform.position.x) + IsleHalfWidth;
@@ -146,14 +152,13 @@ namespace PAP.Orbs.EditorTools
             Transform shore = BuildKit.Child(root, "ShorePoint", plan.OnGround(plan.Shore));
             BuildKit.SetFields(island, ("terrain", collider), ("spawnPoint", spawn), ("shorePoint", shore), ("hoverRing", hover));
 
-            // 잘린 자리는 퍼즐 전체가 한 화면에 들어온다
-            plan.AddRoom("Hole", plan.Hole.x, plan.Hole.y - 1f, 17f, 14.4f, PlainIsle.Ground, 56f);
             var points = new List<Vector3>();
             plan.BakeWalk(points, new List<int>());
-            WorldBuilder.CoverGaps(plan, points);
-            BuildKit.SetArray(island, "cameraAreas", plan.Rooms.Select(room => WorldBuilder.CreateRoom(root, room)).ToList());
-
+            WorldBuilder.CoverGaps(plan, points, GapHalfX, GapHalfZ);
             Merge(site, island, parts);
+            // 구슬이 있어야 나오는 판은 땅속에 숨긴 채로 저장한다
+            foreach (MergePuzzle puzzle in parts.Puzzles.Where(puzzle => !puzzle.IsResident)) puzzle.Show(false);
+            BuildKit.SetArray(island, "cameraAreas", IsleViews.Create(site, parts));
             return new Isle { Recipe = recipe, Island = island, Plan = plan, Site = site, Parts = parts };
         }
 

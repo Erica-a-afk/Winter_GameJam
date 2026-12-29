@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using PAP.EditorTools;
 using UnityEditor;
 using UnityEngine;
@@ -39,7 +40,7 @@ namespace PAP.Orbs.EditorTools
         // ---------------------------------------------------------------- 문
 
         /// <summary>
-        /// 능선을 뚫고 선 돌문. 문짝은 널빤지가 따로 떨어져 있어 내려가거나 부서진다.
+        /// 능선을 뚫고 선 돌문. 문짝은 쇠창살이라 닫혀 있어도 그 너머가 보이고, 열리면 땅속으로 내려간다.
         /// deep은 계단 옆으로 꺼진 땅까지 기둥을 내리는 깊이.
         /// </summary>
         public static OrbGate Gate(IslandSite site, Vector2 at, float yaw, float width, Color stone, float deep = 0f, float tall = 5.6f)
@@ -61,11 +62,12 @@ namespace PAP.Orbs.EditorTools
             for (int i = 0; i < count; i++)
             {
                 int index = i;
-                planks.Add(BuildKit.Model(door, "Plank", $"Orb_Plank_{width:0.0}_{tall:0.0}_{i}", new Vector3((i - (count - 1) * 0.5f) * width / count, doorTall * 0.5f, 0f), 0f, m =>
+                planks.Add(BuildKit.Model(door, "Plank", $"Orb_GateBar_{width:0.0}_{tall:0.0}_{i}", new Vector3((i - (count - 1) * 0.5f) * width / count, doorTall * 0.5f, 0f), 0f, m =>
                 {
                     float half = doorTall * 0.5f - index % 3 * 0.05f;
-                    m.Timber(Vector3.down * half, Vector3.up * half, width / count * 0.96f, 0.28f, Shade(Structures.Wood, 0.85f + index % 3 * 0.12f), index);
-                    for (int k = 0; k < 2; k++) m.Slab(new Vector3(0f, doorTall * (k * 0.5f - 0.25f), -0.18f), new Vector3(width / count * 1.02f, 0.3f, 0.12f), 0f, Structures.Iron, index + k * 20, 0.02f, 0f);
+                    m.Tube(Vector3.down * half, Vector3.up * half, 0.085f, 0.085f, 8, Shade(Structures.Iron, 1f + index % 3 * 0.12f), Structures.Iron);
+                    m.Tube(Vector3.up * half, Vector3.up * (half + 0.24f), 0.1f, 0.01f, 8, Structures.Iron, Shade(Structures.Iron, 1.4f));
+                    for (int k = 0; k < 3; k++) m.Slab(new Vector3(0f, doorTall * (k * 0.4f - 0.4f), 0f), new Vector3(width / count * 1.02f, 0.14f, 0.13f), 0f, Shade(Structures.Iron, 1.15f), index + k * 20, 0.02f, 0f);
                 }).transform);
             }
 
@@ -74,6 +76,88 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", site.Dust(frame.transform, Vector3.up * 0.3f, 2.6f)));
             BuildKit.SetArray(gate, "planks", planks);
             return gate;
+        }
+
+        private const float CageTall = 2.5f, BarGap = 0.44f;
+
+        /// <summary>
+        /// 보상을 가둔 창살 우리. 풀기 전에도 안에 든 것이 훤히 보인다. 열리면 창살은 땅속으로 내려가고 네 기둥만 남는다.
+        /// boltCount개의 빗장이 앞을 가로지르며, 판을 풀 때마다 하나씩 빠진다.
+        /// </summary>
+        public static OrbGate Cage(IslandSite site, Vector2 at, float size, Color stone, int boltCount, out List<Object> bolts)
+        {
+            float half = size * 0.5f;
+            GameObject frame = site.Place("RewardCage", at.x, at.y, 0f, m =>
+            {
+                m.Slab(Vector3.down * 0.06f, new Vector3(size + 0.7f, 0.2f, size + 0.7f), 0f, Shade(stone, 0.8f), 3, 0.08f, 0.03f);
+                for (int i = 0; i < 4; i++)
+                {
+                    Quaternion turn = Quaternion.Euler(0f, i * 90f, 0f);
+                    for (int k = 0; k < 3; k++) m.Slab(turn * new Vector3(half, 0.42f + k * 0.86f, half), new Vector3(0.58f - k * 0.04f, 0.88f, 0.58f - k * 0.04f), i * 90f + k * 3f, Shade(stone, 0.9f + (i + k) % 3 * 0.07f), i * 5 + k, 0.08f, 0.04f);
+                    m.Slab(turn * new Vector3(0f, CageTall + 0.18f, half), new Vector3(size + 0.6f, 0.3f, 0.42f), i * 90f, Shade(stone, 1.02f + i % 2 * 0.05f), i + 30, 0.07f, 0.03f);
+                }
+            });
+            for (int i = 0; i < 4; i++) site.Block(frame, Quaternion.Euler(0f, i * 90f, 0f) * new Vector3(half, 1.2f, half), new Vector3(0.6f, 2.4f, 0.6f));
+
+            Transform door = BuildKit.Child(frame.transform, "Door", Vector3.zero);
+            var bars = new List<Object>();
+            for (int i = 0; i < 4; i++)
+                bars.Add(BuildKit.Model(door, "Bars", $"Orb_CageBars_{size:0.0}", Vector3.zero, i * 90f, m =>
+                {
+                    int count = Mathf.RoundToInt(size / BarGap);
+                    for (int k = 1; k < count; k++)
+                    {
+                        float x = -half + size * k / count;
+                        m.Tube(new Vector3(x, 0f, half), new Vector3(x, CageTall, half), 0.05f, 0.05f, 8, Shade(Structures.Iron, 1f + k % 3 * 0.12f), Structures.Iron);
+                    }
+
+                    for (int k = 0; k < 2; k++) m.Slab(new Vector3(0f, 0.55f + k * 1.4f, half), new Vector3(size, 0.1f, 0.08f), 0f, Shade(Structures.Iron, 1.2f), k, 0.02f, 0f);
+                }).transform);
+
+            bolts = new List<Object>();
+            for (int i = 0; i < boltCount; i++)
+                bolts.Add(BuildKit.Model(frame.transform, "Bolt", $"Orb_CageBolt_{size:0.0}", new Vector3(0f, 0.95f + i * 0.62f, -half - 0.2f), 0f, m =>
+                {
+                    m.Tube(Vector3.left * (half + 0.3f), Vector3.right * (half + 0.3f), 0.1f, 0.1f, 10, Gold, Shade(Gold, 1.1f));
+                    for (int s = -1; s <= 1; s += 2) m.Tube(new Vector3(s * (half + 0.2f), 0f, 0f), new Vector3(s * (half + 0.36f), 0f, 0f), 0.17f, 0.15f, 10, Shade(Gold, 0.8f), Gold);
+                }).transform);
+
+            BoxCollider blocker = site.Block(frame, new Vector3(0f, 1.2f, 0f), new Vector3(size, 2.4f, size), 0f, true);
+            var gate = frame.AddComponent<OrbGate>();
+            BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", site.Dust(frame.transform, Vector3.up * 0.3f, 2f)));
+            BuildKit.SetArray(gate, "planks", bars);
+            return gate;
+        }
+
+        // 열리는 것을 비추는 거리와, 판 쪽으로 당겨 비추는 정도
+        private const float RevealDistance = 17f, TowardBoard = 0.25f, MostToward = 2.6f;
+
+        /// <summary>
+        /// 문이나 우리가 열리는 모습을 비스듬히 비추는 화면. 정면에서 보면 열리는 것이 납작해 보이므로 yaw(문이 보는 쪽)에서 늘 비켜 선다.
+        /// 벼랑에 가리지 않는 각도 가운데, 놀던 화면과 가장 덜 어긋나고 판까지 함께 보이는 것을 고른다.
+        /// </summary>
+        public static Cutscene Reveal(IslandSite site, Vector3 target, float yaw, Vector2 board)
+        {
+            var toward = new Vector3(board.x - target.x, 0f, board.y - target.z);
+            Vector3 focus = target + Vector3.up * 1.4f + Vector3.ClampMagnitude(toward * TowardBoard, MostToward);
+            float best = float.MaxValue, bestYaw = 0f, bestPitch = 0f;
+            foreach (float pitch in new[] { 34f, 42f, 50f })
+                foreach (float turn in new[] { 34f, -34f, 48f, -48f, 132f, -132f, 146f, -146f })
+                {
+                    float angle = Mathf.DeltaAngle(0f, yaw + turn);
+                    Vector3 eye = focus - Quaternion.Euler(pitch, angle, 0f) * Vector3.forward * RevealDistance;
+                    float cost = Mathf.Abs(angle) / 45f + (pitch - 34f) / 16f;
+                    foreach (Vector3 goal in new[] { target + Vector3.up * 0.4f, target + Vector3.up * 2.4f })
+                        for (int i = 1; i < 24; i++)
+                        {
+                            Vector3 at = Vector3.Lerp(eye, goal, i / 25f);
+                            if (site.Plan.Height(new Vector2(at.x, at.z)) > at.y) cost += 1f;
+                        }
+
+                    if (cost < best) (best, bestYaw, bestPitch) = (cost, angle, pitch);
+                }
+
+            return site.Scene(site.Root, focus, RevealDistance, bestPitch, bestYaw);
         }
 
         // ---------------------------------------------------------------- 던지는 곳과 받는 곳
@@ -138,20 +222,21 @@ namespace PAP.Orbs.EditorTools
 
         // ---------------------------------------------------------------- 섬의 심장
 
+        private const float HeartDistance = 19f, HeartYaw = 26f;
+
         /// <summary>
-        /// 섬마다 하나씩 부서져 있는 큰 돌고리. theme 구슬의 퍼즐을 풀면 조각이 맞춰진다.
-        /// 고리의 돌빛과 가운데 매달린 유리알이 어느 구슬의 짝인지 보여 준다.
+        /// 섬마다 하나씩 있는 빈 돌고리 받침. 고리 조각은 이음매 셋의 우리에 둘씩 갇혀 있다(rests, 차례는 a, b, c, a, b, c).
+        /// 고리의 돌빛과 가운데 매달린 유리알은 섬의 빛깔이다.
         /// </summary>
-        public static HeartResult Heart(IslandSite site, Vector2 at, OrbTheme theme, float yaw, float distance = 30f, float lift = 0f, float scale = 1f)
+        public static HeartResult Heart(IslandSite site, Vector2 at, OrbTheme theme, IReadOnlyList<Vector3> rests)
         {
             Color[] tones = { Hex("7E8A5C"), Hex("C39A68"), Hex("5E7F84"), Hex("A9CDE2"), Hex("4A3E46") }, beads = { Hex("5F8A34"), Hex("E0B05A"), Hex("2F7F98"), Hex("DDF1FA"), Hex("D2501E") };
             Color tone = tones[(int)theme];
-            GameObject foot = site.Place("IslandHeart", at.x, at.y, yaw, m =>
+            GameObject foot = site.Place("IslandHeart", at.x, at.y, 0f, m =>
             {
                 m.Turned(Vector3.zero, Vector3.up, Stone, 36, new Vector2(0f, -0.4f), new Vector2(2.3f, -0.4f), new Vector2(2.3f, 0.22f), new Vector2(2.2f, 0.3f), new Vector2(1.5f, 0.32f), new Vector2(1.45f, 0.62f), new Vector2(1.35f, 0.68f), new Vector2(0f, 0.68f));
                 m.Turned(Vector3.zero, Vector3.up, Shade(tone, 1.05f), 36, new Vector2(1.9f, 0.31f), new Vector2(1.86f, 0.36f), new Vector2(1.7f, 0.36f), new Vector2(1.66f, 0.31f));
-            }, lift);
-            foot.transform.localScale = Vector3.one * scale;
+            });
             site.Block(foot, Vector3.up * 1f, new Vector3(3.4f, 2f, 3.4f));
             Transform ring = BuildKit.Child(foot.transform, "Ring", Vector3.up * 2.9f);
             const int count = 6;
@@ -173,13 +258,8 @@ namespace PAP.Orbs.EditorTools
                     }
                 }).transform;
                 pieces.Add(piece);
-                // 받침 둘레에 떨어져 반쯤 묻힌 자리
-                float angle = i * 360f / count + 20f, far = 2.9f + i % 3 * 0.5f;
-                Vector3 spot = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0f, far);
-                Vector3 ground = foot.transform.TransformPoint(spot);
-                ground.y = site.Plan.Height(new Vector2(ground.x, ground.z)) + 0.18f;
-                Transform rest = BuildKit.Child(foot.transform, "Fallen", foot.transform.InverseTransformPoint(ground));
-                rest.localRotation = Quaternion.Euler(74f + i * 9f % 30f, angle * 1.7f, i * 31f);
+                Transform rest = BuildKit.Child(foot.transform, "Caged", foot.transform.InverseTransformPoint(site.Root.TransformPoint(rests[i])));
+                rest.localRotation = Quaternion.Euler(i % 2 * 24f - 12f, i * 57f, i * 40f);
                 fallen.Add(rest);
             }
 
@@ -187,18 +267,17 @@ namespace PAP.Orbs.EditorTools
             bead.transform.localPosition = Vector3.zero;
             var heart = foot.AddComponent<HeartResult>();
             Vector3 look = foot.transform.localPosition + Vector3.up * 2f;
-            BuildKit.SetFields(heart, ("ring", ring), ("scene", site.Scene(site.Root, look, distance, 34f)));
+            BuildKit.SetFields(heart, ("ring", ring), ("scene", site.Scene(site.Root, look, HeartDistance, 34f, HeartYaw)));
             BuildKit.SetArray(heart, "pieces", pieces);
             BuildKit.SetArray(heart, "fallen", fallen);
-            BuildKit.SetChoice(heart, "theme", (int)theme);
             return heart;
         }
 
-        /// <summary>문이 열리는 결과. 그 문을 distance만큼 떨어져 비춘다.</summary>
-        public static GateResult Opens(IslandSite site, OrbGate gate, float distance = 32f, float pitch = 50f)
+        /// <summary>문이나 우리가 열리는 결과. board는 그것을 여는 판의 가운데다.</summary>
+        public static GateResult Opens(IslandSite site, OrbGate gate, Vector2 board)
         {
             var result = gate.gameObject.AddComponent<GateResult>();
-            BuildKit.SetFields(result, ("gate", gate), ("scene", site.Scene(site.Root, gate.transform.localPosition, distance, pitch)));
+            BuildKit.SetFields(result, ("gate", gate), ("scene", Reveal(site, gate.transform.localPosition, gate.transform.localEulerAngles.y, board)));
             return result;
         }
 
@@ -238,31 +317,45 @@ namespace PAP.Orbs.EditorTools
 
         public const float GlobeRadius = 0.78f;
 
-        /// <summary>펼쳐진 세계를 그대로 줄여 담은 유리구슬. seat는 구슬의 맨 아래.</summary>
+        // 구슬 속 땅덩이의 빛깔. 어느 세계인지 멀리서도 알아본다
+        private static readonly Color[] Soils = { Hex("5E7038"), Hex("C79A60"), Hex("4E6638"), Hex("E6EEF4"), Hex("4C434A") };
+        // 구슬에 담는 땅의 반지름
+        private const float InsideRadius = 12f, SceneryDrop = 0.16f;
+
+        /// <summary>펼쳐진 세계에서 섬 한가운데로 오는 땅을 줄여 담은 유리구슬. 흩어진 조각을 다 담으면 부스러기처럼 작아진다. seat는 구슬의 맨 아래.</summary>
         public static GameObject Globe(Transform parent, string name, Vector3 seat, OrbWorlds world, Color tint)
         {
             Transform globe = BuildKit.Child(parent, name, seat + Vector3.up * (GlobeRadius - 0.3f));
             Transform scenery = BuildKit.Child(globe, "Scenery", Vector3.zero);
-            float scale = GlobeRadius * 0.86f / world.Radius;
-            foreach (MeshRenderer source in world.Root.GetComponentsInChildren<MeshRenderer>())
+            Transform piece = world.Pieces[0];
+            Bounds land = piece.GetComponentsInChildren<MeshRenderer>().OrderByDescending(item => item.bounds.size.x * item.bounds.size.z).First().bounds;
+            var middle = new Vector3(land.center.x, world.Center.y, land.center.z);
+            float scale = GlobeRadius * 0.86f / InsideRadius;
+            int parts = 0;
+            foreach (MeshRenderer source in piece.GetComponentsInChildren<MeshRenderer>())
             {
+                Vector3 apart = source.bounds.center - middle;
+                if (new Vector2(apart.x, apart.z).magnitude > InsideRadius * 0.85f) continue;
                 // 구슬 안에서 보이지도 않을 만큼 작은 것은 담지 않는다
-                if (source.bounds.size.magnitude < world.Radius * 0.045f) continue;
+                if (source.bounds.size.magnitude < InsideRadius * 0.045f) continue;
                 var copy = new GameObject(source.name);
                 copy.transform.SetParent(scenery, false);
-                copy.transform.SetPositionAndRotation(source.transform.position - world.Center, source.transform.rotation);
+                copy.transform.SetPositionAndRotation(source.transform.position - middle, source.transform.rotation);
                 copy.transform.localScale = source.transform.lossyScale;
-                copy.transform.localPosition = source.transform.position - world.Center;
-                copy.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+                copy.transform.localPosition = source.transform.position - middle;
+                Mesh shape = source.GetComponent<MeshFilter>().sharedMesh;
+                // 땅과 벼랑처럼 구슬보다 큰 것은 유리 안에 들어오는 만큼만 남긴다
+                if (source.bounds.size.magnitude > InsideRadius) shape = Trim(shape, source.transform, middle, 1f / scale, $"{name}_Inside_{parts++}");
+                copy.AddComponent<MeshFilter>().sharedMesh = shape;
                 var renderer = copy.AddComponent<MeshRenderer>();
                 renderer.sharedMaterials = source.sharedMaterials;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            scenery.localPosition = Vector3.down * 0.16f;
+            scenery.localPosition = Vector3.down * SceneryDrop;
             scenery.localScale = Vector3.one * scale;
             // 작은 땅덩이의 흙과 바위 밑동
-            BuildKit.Model(globe, "Earth", "Orb_Globe_Earth", Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Hex("6F5A45"), 36, new Vector2(0f, -0.62f), new Vector2(0.24f, -0.58f), new Vector2(0.44f, -0.46f), new Vector2(0.6f, -0.28f), new Vector2(0.665f, -0.17f), new Vector2(0f, -0.175f)));
+            BuildKit.Model(globe, "Earth", "Orb_Globe_Earth_" + world.Theme, Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Soils[(int)world.Theme], 36, new Vector2(0f, -0.62f), new Vector2(0.24f, -0.58f), new Vector2(0.44f, -0.46f), new Vector2(0.6f, -0.28f), new Vector2(0.665f, -0.17f), new Vector2(0f, -0.175f)));
 
             var ball = new LowPolyMesh();
             ball.Blob(Vector3.zero, Vector3.one * GlobeRadius, Color.white, Color.white, 1, 0f, 5);
@@ -272,6 +365,18 @@ namespace PAP.Orbs.EditorTools
             glass.SetFloat("_Glow", 0.6f);
             BuildKit.NoShadow(BuildKit.Part(globe, "Glass", BuildKit.SaveMesh("Orb_Globe", ball.ToMesh()), glass));
             return globe.gameObject;
+        }
+
+        // 유리 밖으로 나가는 삼각형을 뺀 모양. unit은 구슬의 1이 펼친 땅에서 몇 미터인지다
+        private static Mesh Trim(Mesh source, Transform place, Vector3 middle, float unit, string name)
+        {
+            Mesh mesh = Object.Instantiate(source);
+            Vector3 center = middle + Vector3.up * (SceneryDrop * unit);
+            float reach = GlobeRadius * 0.96f * unit;
+            bool[] inside = mesh.vertices.Select(at => (place.TransformPoint(at) - center).magnitude < reach).ToArray();
+            int[] corners = mesh.triangles;
+            mesh.triangles = Enumerable.Range(0, corners.Length / 3).Where(i => inside[corners[i * 3]] && inside[corners[i * 3 + 1]] && inside[corners[i * 3 + 2]]).SelectMany(i => new[] { corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2] }).ToArray();
+            return BuildKit.SaveMesh(name, mesh);
         }
 
         public static void GreatAltar(LowPolyMesh m)

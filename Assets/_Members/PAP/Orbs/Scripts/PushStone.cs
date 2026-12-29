@@ -18,7 +18,7 @@ namespace PAP.Orbs
         private const float NudgeTime = 0.28f;
         private const float ReturnTime = 0.3f;
 
-        [SerializeField] private StoneYard yard;
+        [SerializeField] private GridYard yard;
         [SerializeField] private Vector2Int start;
         [Tooltip("맞는 받침의 종류")]
         [SerializeField] private int kind;

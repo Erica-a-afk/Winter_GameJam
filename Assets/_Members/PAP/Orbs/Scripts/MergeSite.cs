@@ -18,7 +18,7 @@ namespace PAP.Orbs
         private const float SeatFacing = 0.35f;
         private const float SinkDepth = 16f;
         // 덩이 하나가 떠올라 맞물리는 시간과, 다음 덩이까지의 사이. 모두 붙는 데 걸리는 시간은 덩이 수와 상관없이 비슷하다
-        private const float RiseTime = 1.7f, SpreadTime = 2.7f;
+        private const float RiseTime = 1.7f, SpreadTime = 1.3f;
         private const float SinkTime = 1.3f, SinkSpread = 0.8f;
         // 바깥 덩이가 떨어져 있던 거리와, 맞물리며 눌렸다 돌아오는 깊이
         private const float Drift = 13f, Dip = 0.3f, DipTime = 0.4f;
@@ -101,6 +101,7 @@ namespace PAP.Orbs
         // 구슬 속 땅이 솟는 동안 섬 전체도 함께 바뀐다
         private IEnumerator Merge(OrbTheme theme)
         {
+            foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
             yield return scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme)));
             foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
             Current = theme;
@@ -114,10 +115,14 @@ namespace PAP.Orbs
             Changed?.Invoke();
             RescueOrbs();
             foreach (MergePuzzle puzzle in PuzzlesOf(old)) puzzle.Part();
+            foreach (MergePuzzle puzzle in Residents(old)) puzzle.Emerge();
             yield return scene.Play(ChangeAll(null, Sink(), PuzzlesOf(null)));
         }
 
         private IEnumerable<MergePuzzle> PuzzlesOf(OrbTheme? theme) => puzzles.Where(puzzle => puzzle.Theme == theme);
+
+        // 그 구슬의 판이 나올 때 자리를 비켜야 하는, 섬에 늘 있는 판들
+        private IEnumerable<MergePuzzle> Residents(OrbTheme? theme) => puzzles.Where(puzzle => puzzle.IsResident && puzzle.Theme != theme);
 
         private IEnumerator ChangeAll(OrbTheme? next, IEnumerator world, IEnumerable<MergePuzzle> joining)
         {

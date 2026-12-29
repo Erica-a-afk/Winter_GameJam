@@ -22,6 +22,8 @@ namespace PAP.Orbs
 
         private bool isOpen;
 
+        public bool IsOpen => isOpen;
+
         public IEnumerator Open()
         {
             if (isOpen) yield break;

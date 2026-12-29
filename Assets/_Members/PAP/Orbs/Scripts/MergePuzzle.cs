@@ -11,16 +11,20 @@ namespace PAP.Orbs
     public abstract class MergePuzzle : MonoBehaviour
     {
         // 섬 둘레의 조각이 거의 다 붙었을 때 판의 조각들도 맞물린다
-        private const float JoinDelay = 3.9f;
+        private const float JoinDelay = 2.4f;
         private const float JoinTime = 0.9f;
         private const float JoinSpread = 0.8f;
         private const float JoinHop = 0.7f;
         private const float BreakTime = 0.7f;
+        // 제 차례가 아닌 판이 땅속에 숨는 깊이와 오르내리는 시간
+        private const float HideDepth = 4f, HideTime = 1.1f;
         // 땅을 찾는 광선의 높이와, 땅 위에 놓였다고 보는 높이 차이
         private const float SkyHeight = 30f, GroundDrop = 1.5f;
 
         [Tooltip("이 판이 온전해지는 구슬")]
         [SerializeField] private OrbTheme theme;
+        [Tooltip("구슬이 없을 때 이음매에 부서진 채 보이는, 그 섬 장치만의 판인지. 나머지 판은 제 구슬이 꽂힐 때만 나온다")]
+        [SerializeField] private bool isResident;
         [Tooltip("구슬 속 땅. 잘린 자리 위에 있는 부품은 이것과 함께 솟고 가라앉는다")]
         [SerializeField] private Transform world;
         [Tooltip("섬에 흩어져 있는 부서진 조각. 부서진 자세로 저장되어 있다")]
@@ -35,6 +39,7 @@ namespace PAP.Orbs
 
         private Vector3[] brokenPlaces;
         private Quaternion[] brokenTurns;
+        private float home;
 
         public OrbTheme Theme => theme;
         public bool IsMerged { get; private set; }
@@ -43,10 +48,41 @@ namespace PAP.Orbs
         /// <summary>자리를 옮겨 다니는 부품. 없으면 빈 배열</summary>
         protected abstract Transform[] Pieces { get; }
 
+        public bool IsResident => isResident;
+
+        // 다른 스크립트가 켜지기 전에 부서진 자세와 높이를 적어 둔다
+        private void OnEnable() => Remember();
+
+        /// <summary>판의 섬 쪽 반을 켜거나 끈다.</summary>
+        public void Show(bool isShown)
+        {
+            foreach (Transform child in transform) child.gameObject.SetActive(isShown);
+        }
+
+        /// <summary>다른 구슬의 판에 자리를 내주고 땅속으로 내려간다.</summary>
+        public void Withdraw()
+        {
+            Remember();
+            transform.DOKill();
+            transform.DOLocalMoveY(home - HideDepth, HideTime).SetEase(Ease.InSine).SetLink(gameObject).OnComplete(() => Show(false));
+        }
+
+        /// <summary>땅속에서 다시 올라온다.</summary>
+        public void Emerge()
+        {
+            Remember();
+            transform.DOKill();
+            Vector3 at = transform.localPosition;
+            transform.localPosition = new Vector3(at.x, home - HideDepth, at.z);
+            Show(true);
+            transform.DOLocalMoveY(home, HideTime).SetEase(Ease.OutSine).SetLink(gameObject);
+        }
+
         /// <summary>흩어진 조각들이 제자리로 날아가 맞물린다.</summary>
         public IEnumerator Join()
         {
             Remember();
+            if (!isResident) DOVirtual.DelayedCall(JoinDelay - HideTime, Emerge).SetLink(gameObject);
             for (int i = 0; i < shards.Length; i++)
             {
                 float delay = JoinDelay + JoinSpread * i / shards.Length;
@@ -84,11 +120,14 @@ namespace PAP.Orbs
                 shards[i].DOLocalMove(brokenPlaces[i], BreakTime).SetEase(Ease.InOutSine).SetLink(gameObject);
                 shards[i].DOLocalRotateQuaternion(brokenTurns[i], BreakTime).SetEase(Ease.InOutSine).SetLink(gameObject);
             }
+
+            if (!isResident) Withdraw();
         }
 
         private void Remember()
         {
             if (brokenPlaces != null) return;
+            home = transform.localPosition.y;
             brokenPlaces = new Vector3[shards.Length];
             brokenTurns = new Quaternion[shards.Length];
             for (int i = 0; i < shards.Length; i++) (brokenPlaces[i], brokenTurns[i]) = (shards[i].localPosition, shards[i].localRotation);

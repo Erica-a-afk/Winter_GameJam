@@ -15,6 +15,8 @@ namespace PAP
         // 새 화면에서 이만큼은 더 안쪽에 보여야 바꾼다. 두 화면 사이를 오락가락하지 않게 한다
         private const float SwitchGain = 0.12f;
         private const float IndoorHold = 0.5f;
+        // 벼랑이나 문 뒤라 거북이가 안 보이는 화면은 이만큼 멀리 있는 것으로 친다
+        private const float HiddenCost = 0.6f;
 
         // 해협에 빠졌거나 해안 바위에 걸린 항아리를 건너편 땅이 받아 주는 거리와, 던진 자리보다 높아도 되는 정도
         private const float CatchDistance = 4.5f;
@@ -79,9 +81,10 @@ namespace PAP
 
         /// <summary>
         /// 지금 보여줄 카메라. 거북이가 화면 가장자리에 닿기 전까지는 그대로 두고,
-        /// 벗어나기 직전에 거북이가 가장 잘 보이는 카메라로 바꾼다. 실내는 들어가는 즉시 바꾼다.
+        /// 벗어나기 직전이나 무언가에 오래 가렸을 때(isHidden) 거북이가 가장 잘 보이는 카메라로 바꾼다.
+        /// 실내와 퍼즐 판은 들어가는 즉시 바꾸고 나갈 때까지 그대로 둔다.
         /// </summary>
-        public CameraArea FindView(Vector3 point, CameraArea current, float aspect)
+        public CameraArea FindView(Vector3 point, CameraArea current, float aspect, bool isHidden = false)
         {
             foreach (CameraArea area in cameraAreas)
             {
@@ -89,13 +92,16 @@ namespace PAP
             }
 
             float margin = current == null || current.IsIndoor ? -1f : current.GetMargin(point, aspect);
-            if (margin > EdgeMargin) return current;
+            if (margin > EdgeMargin && !isHidden) return current;
+            if (isHidden) margin -= HiddenCost;
 
             CameraArea best = null;
             float bestMargin = margin + SwitchGain;
             foreach (CameraArea area in cameraAreas)
             {
                 float candidate = area.IsIndoor ? -1f : area.GetMargin(point, aspect);
+                if (candidate <= bestMargin) continue;
+                if (!area.Sees(point)) candidate -= HiddenCost;
                 if (candidate <= bestMargin) continue;
                 bestMargin = candidate;
                 best = area;

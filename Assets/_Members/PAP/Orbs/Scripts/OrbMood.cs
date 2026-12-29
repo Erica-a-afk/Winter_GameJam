@@ -19,11 +19,11 @@ namespace PAP.Orbs
         // 경계가 해협과 조각 사이의 바다를 지나도록 task/tools/mood.js로 구한 값이다. Straits.cs나 Sockets.cs를 바꾸면 다시 구한다
         private static readonly Vector3[] Centers =
         {
-            new Vector3(0f, 2f, 0f), new Vector3(-42.9f, 1.8f, 3.6f), new Vector3(27.4f, -1.4f, 236.4f),
-            new Vector3(0f, 2f, 0f), new Vector3(-42f, 2f, 0f), new Vector3(41.2f, 2.3f, -3.6f),
-            new Vector3(2.9f, -0.7f, -9.3f), new Vector3(-29.8f, -20.1f, -173.7f), new Vector3(31.4f, 17.2f, -65.5f),
-            new Vector3(-2f, -2.6f, 16.2f), new Vector3(-29.9f, -3.1f, 62f), new Vector3(42f, 2f, 0f),
-            new Vector3(0f, 2f, 0f), new Vector3(-33f, -9.9f, -53.4f), new Vector3(17.5f, 0.8f, -12.7f)
+            new Vector3(7.8f, 2.1f, 96.4f), new Vector3(-42f, 2f, 0f), new Vector3(38.7f, -7.6f, -111.2f),
+            new Vector3(0.8f, -5.8f, -39.4f), new Vector3(-42f, 2f, 0f), new Vector3(48.2f, -0.8f, 73.7f),
+            new Vector3(-1.6f, -1f, -12.6f), new Vector3(-37.1f, 6.6f, -73.7f), new Vector3(43.2f, -0.5f, -10.8f),
+            new Vector3(-1.9f, -1.4f, 16.2f), new Vector3(-33.8f, 2.3f, 7.2f), new Vector3(42f, 2f, 0f),
+            new Vector3(-0.9f, 0.8f, 7.2f), new Vector3(-32.2f, 0.2f, 47f), new Vector3(34.6f, -0.1f, 0f)
         };
         // 추위, 더위(2면 모래까지 덮인다), 젖음(음수면 재), 숲. 차례는 OrbTheme과 같다
         private static readonly Vector4[] Moods = { new Vector4(0f, 0f, 0f, 1f), new Vector4(0f, 2f, 0f, 0f), new Vector4(0f, 0f, 1f, 0.6f), new Vector4(1f, 0f, 0f, 0f), new Vector4(0f, 0f, -1f, 0f) };

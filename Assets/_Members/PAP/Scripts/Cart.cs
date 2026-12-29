@@ -31,7 +31,7 @@ namespace PAP
         private const float TumbleTilt = 24f;
         private const float ReturnTime = 0.3f;
 
-        [SerializeField] private RailYard yard;
+        [SerializeField] private CartYard yard;
         [SerializeField] private Vector2Int start;
         [Tooltip("바위를 실은 무거운 수레. 막힌 벽을 들이받아 부순다")]
         [SerializeField] private bool isHeavy;

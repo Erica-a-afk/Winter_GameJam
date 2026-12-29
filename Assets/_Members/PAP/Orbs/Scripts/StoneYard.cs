@@ -9,11 +9,10 @@ namespace PAP.Orbs
     /// 밀어서 받침에 앉히는 퍼즐. 선돌은 한 칸씩 밀리고, 얼음덩이와 물에 뜬 통나무는 막힐 때까지 미끄러진다.
     /// 제 짝인 받침에 멈춘 것만 내려앉고, 모두 앉으면 풀린다.
     /// </summary>
-    public class StoneYard : MergePuzzle
+    public class StoneYard : GridYard
     {
         private const float ResetTime = 0.7f;
 
-        [SerializeField] private float cellSize;
         [Tooltip("판석이 깔린 칸. 돌은 이 칸으로만 밀린다")]
         [SerializeField, HideInInspector] private Vector2Int[] floor;
         [SerializeField, HideInInspector] private Vector2Int[] goals;
@@ -27,8 +26,6 @@ namespace PAP.Orbs
         private bool isMoving;
 
         protected override Transform[] Pieces => stones.Select(stone => stone.transform).ToArray();
-
-        public Vector3 PlaceOf(Vector2Int cell) => transform.TransformPoint(new Vector3(cell.x * cellSize, 0f, cell.y * cellSize));
 
         private void Awake()
         {
@@ -48,11 +45,10 @@ namespace PAP.Orbs
             if (!isMoving && !IsSolved) StartCoroutine(ResetStones());
         }
 
-        public void Push(PushStone stone, Vector3 way)
+        public override void Push(PushStone stone, Vector3 way)
         {
             if (isMoving || IsSolved) return;
-            Vector3 local = transform.InverseTransformDirection(way);
-            Vector2Int step = Mathf.Abs(local.x) > Mathf.Abs(local.z) ? new Vector2Int((int)Mathf.Sign(local.x), 0) : new Vector2Int(0, (int)Mathf.Sign(local.z));
+            Vector2Int step = ToStep(way);
             Vector2Int next = stone.Cell;
             int count = 0;
             while (IsFree(next + step))
