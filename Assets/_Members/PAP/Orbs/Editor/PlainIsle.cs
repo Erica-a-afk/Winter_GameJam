@@ -19,6 +19,7 @@ namespace PAP.Orbs.EditorTools
         public override string Soft => "TallGrass";
         public override IslandPlan Plan() => PlainIsle.Plan();
         public override void Build(IslandSite site) => PlainIsle.Build(site);
+        public override void Dress(OrbWorlds world, OrbTheme theme) => PlainPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -47,6 +48,7 @@ namespace PAP.Orbs.EditorTools
             };
 
             IsleLayout.Of(plan).Shape(plan);
+            foreach (Vector2 spot in PlainPieces.Spots) plan.Flats.Add(new Vector3(spot.x, spot.y, 1.6f));
             plan.Finish();
             return plan;
         }
@@ -58,7 +60,18 @@ namespace PAP.Orbs.EditorTools
             BuildFarms(site);
             BuildVillage(site);
             BuildHills(site);
+            BuildRuins(site);
             Sea(site, 15);
+        }
+
+        // 땅이 좁아 도는 풍차는 설 자리가 없다. 남은 빈자리에 밑동만 남은 풍차와 낟가리를 놓는다
+        private static void BuildRuins(IslandSite site)
+        {
+            Lodge(site, PlaceKit.MillBase, 10f, 25f, -14f, V(4.6f, 4.1f));
+            Lodge(site, PlaceKit.WheatStack, 15f, 21f, 20f, V(1.7f, 1.8f));
+            Lodge(site, PlaceKit.WheatStack, -38f, -13f, -10f, V(1.7f, 1.8f));
+            Lodge(site, PlaceKit.WheatStack, -46f, -8f, 34f, V(1.7f, 1.8f));
+            Lodge(site, PlaceKit.MenhirPile, -48f, 28f, 0f, V(1.9f, 1.5f));
         }
 
         // ---------------------------------------------------------------- 정상의 신전
@@ -73,18 +86,10 @@ namespace PAP.Orbs.EditorTools
             Put(site, "Trilithon", center.x + 8f, center.y + 6f, 20f, new Vector3(4.4f, 3f, 1f), m => Structures.Trilithon(m, 3.4f, 4.4f, Marble, 21));
         }
 
-        // ---------------------------------------------------------------- 풍차가 도는 고원, 남쪽 농가
+        // ---------------------------------------------------------------- 밀밭과 남쪽 농가
 
         private static void BuildFarms(IslandSite site)
         {
-            (float X, float Z, float Yaw, float Scale)[] mills = { (40f, 32f, -14f, 1.35f), (31.4f, 44f, 8f, 1.6f), (47f, 24f, -22f, 1.1f) };
-            foreach ((float x, float z, float yaw, float scale) in mills)
-            {
-                GameObject tower = Put(site, "Windmill", x, z, yaw, new Vector3(4.2f, 6f, 4.2f), Structures.WindmillTower, 0f, scale);
-                GameObject blades = BuildKit.Model(tower.transform, "Blades", "Orb_WindmillBlades", new Vector3(0f, 6f, -2.6f), 0f, Structures.WindmillBlades);
-                blades.AddComponent<Spinner>();
-            }
-
             Crops(site, V(36f, 36f), 9, 8, 24f);
             Crops(site, V(-52f, -20f), 10, 8, 6f);
             Crops(site, V(30f, -8f), 8, 5, 0f);
@@ -97,6 +102,14 @@ namespace PAP.Orbs.EditorTools
             Put(site, "Scarecrow", -46f, -17f, 8f, new Vector3(0.5f, 1.8f, 0.5f), Landmarks.Scarecrow);
             Put(site, "Beehives", -23.4f, -22f, -14f, new Vector3(2.8f, 1.2f, 0.9f), Landmarks.Beehives);
             for (int i = 0; i < 4; i++) Put(site, "Fence", -53f + i * 4.8f, -15f - i % 2 * 0.2f, i * 5f - 6f, new Vector3(4.6f, 1f, 0.3f), m => Structures.Fence(m, 4.6f, 3 + i));
+        }
+
+        // 바라는 자리에서 가장 가까운 빈자리에 PlaceKit의 부품을 놓고, 소품이 겹쳐 나지 않게 자리를 적어 둔다
+        private static void Lodge(IslandSite site, Func<Transform, Vector3, float, GameObject> make, float x, float z, float yaw, Vector2 size)
+        {
+            if (IsleLayout.Of(site.Plan).FindOpen(site.Plan, V(x, z), Mathf.Max(size.x, size.y) * 0.5f) is not { } at) return;
+            make(site.Root, site.Plan.OnGround(at), yaw);
+            site.Plan.Obstacles.Add(new Obstacle { Center = at, Half = size * 0.5f, Yaw = yaw });
         }
 
         private static void Crops(IslandSite site, Vector2 corner, int columns, int rows, float yaw)
@@ -126,7 +139,6 @@ namespace PAP.Orbs.EditorTools
 
         private static void BuildVillage(IslandSite site)
         {
-            Pave(site, Square, 5, Stone);
             Put(site, "Well", Square.x, Square.y, 20f, new Vector3(2f, 1.6f, 2f), Structures.Well);
             (float X, float Z, float Yaw, int Seed)[] houses = { (33.6f, -2.4f, 24f, 31), (45.4f, -1.6f, -20f, 33), (20f, -8f, 160f, 35), (48.6f, 6f, 105f, 37) };
             foreach ((float x, float z, float yaw, int seed) in houses) House(site, x, z, yaw, seed);
