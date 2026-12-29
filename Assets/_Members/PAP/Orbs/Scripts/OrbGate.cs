@@ -1,14 +1,22 @@
 using System.Collections;
+using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 
 namespace PAP.Orbs
 {
-    /// <summary>돌문의 나무 문짝. 퍼즐을 풀면 땅속으로 내려가고, 바위 수레가 들이받으면 산산이 부서진다. 한 번 열리면 다시 닫히지 않는다.</summary>
+    /// <summary>돌문의 쇠창살 문짝. 퍼즐을 풀면 덜컥 빠져 땅속으로 떨어지고, 바위 수레가 들이받으면 산산이 부서진다. 한 번 열리면 다시 닫히지 않는다.</summary>
     public class OrbGate : MonoBehaviour
     {
-        private const float OpenDepth = 4.7f;
-        private const float OpenTime = 2f;
+        // 걸려 있던 문짝이 덜컥 빠져 조금 내려앉고 흔들린다
+        private const float SlipDepth = 0.12f, SlipTime = 0.09f;
+        private const float RattleAngle = 1.4f, RattleTime = 0.36f;
+        // 제 무게로 점점 빠르게 떨어진다. FallTime은 FallDepth만큼 내려가는 시간이고, 낮은 문짝은 그만큼 빨리 닿는다
+        private const float FallDepth = 4.7f, FallTime = 1.7f, HideDepth = 0.06f;
+        // 바닥에 닿으면 문틀까지 울린다
+        private const float ThudDepth = 0.07f, ThudTime = 0.3f;
+        private const int SlipDust = 26, ThudDust = 110;
+
         private const float BurstReach = 3.6f;
         private const float BurstHeight = 1.6f;
         private const float BurstTime = 0.75f;
@@ -22,15 +30,36 @@ namespace PAP.Orbs
 
         private bool isOpen;
 
+        /// <summary>열리기 시작했는지</summary>
         public bool IsOpen => isOpen;
+        /// <summary>문짝이 다 치워져 지나갈 수 있는지</summary>
+        public bool IsClear => !blocker.enabled;
 
         public IEnumerator Open()
         {
             if (isOpen) yield break;
             isOpen = true;
-            dust.Play();
-            yield return door.DOLocalMoveY(-OpenDepth, OpenTime).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
+            // 문마다 높이가 달라, 꼭대기가 막 땅에 묻히는 만큼만 내려간다. 더 내려가면 다 사라진 뒤에 늦게 울린다
+            float depth = planks.Max(plank => plank.GetComponent<Renderer>().bounds.max.y) - door.position.y + HideDepth;
+            Puff(transform.position, SlipDust);
+            yield return DOTween.Sequence()
+                .Append(door.DOLocalMoveY(-SlipDepth, SlipTime).SetEase(Ease.InQuad))
+                .Append(door.DOPunchRotation(Vector3.forward * RattleAngle, RattleTime, 9, 0.6f))
+                .Append(door.DOLocalMoveY(-depth, FallTime * Mathf.Sqrt(depth / FallDepth)).SetEase(Ease.InQuad))
+                .SetLink(gameObject).WaitForCompletion();
             blocker.enabled = false;
+            Puff(transform.position, ThudDust);
+            yield return transform.DOPunchPosition(Vector3.down * ThudDepth, ThudTime, 9, 0.5f).SetLink(gameObject).WaitForCompletion();
+        }
+
+        /// <summary>빗장이 빠져 창살이 한 번 덜컹거린다.</summary>
+        public void Rattle() => door.DOPunchRotation(Vector3.forward * RattleAngle, RattleTime, 9, 0.6f).SetLink(gameObject);
+
+        /// <summary>at의 땅에서 먼지가 인다.</summary>
+        public void Puff(Vector3 at, int count)
+        {
+            dust.transform.position = at + Vector3.up * 0.1f;
+            dust.Emit(count);
         }
 
         /// <summary>way 쪽으로 널빤지가 튀어 나간다.</summary>
