@@ -94,7 +94,7 @@ namespace PAP
         private const float CrawlTime = 0.3f, BurrowTime = 0.55f, BurrowScale = 0.35f;
 
         // 발소리 하나마다 걷는 거리. 이보다 오래 떠 있다가 닿으면 착지 소리를 낸다
-        private const float StepLength = 1.3f, LandTime = 0.3f;
+        private const float StepLength = 2.1f, LandTime = 0.3f;
         // 이보다 낮으면 젖은 모래, 그 위로 조금은 마른 모래다
         private const float WetSand = 0.1f, DrySand = 0.45f;
         private const float SinkVolume = 0.6f, ClimbVolume = 0.8f, HopVolume = 0.6f;
@@ -558,7 +558,8 @@ namespace PAP
         private void Walk(float distance)
         {
             walked += distance;
-            if (walked > StepLength) Step();
+            // 걸음이 빨라져도 발소리는 잦아지지 않게 보폭을 함께 늘린다
+            if (walked > StepLength * speed / MoveSpeed) Step();
         }
 
         private void Step()

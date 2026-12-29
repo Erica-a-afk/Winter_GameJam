@@ -8,6 +8,9 @@ namespace PAP
 {
     public enum GameOption { Resume, ScreenSize, FullScreen, Sharpness, Shadows, VSync, Volume, Music, Nature, Effects, Restart, Quit }
 
+    /// <summary>설정창 위쪽의 갈래. Always는 어느 갈래를 펼쳐도 늘 보인다.</summary>
+    public enum SettingsPage { Graphics, Sound, Always }
+
     /// <summary>
     /// 설정창에서 고르는 값. 고르는 대로 게임에 옮기고, 다음에 켤 때도 남긴다.
     /// 화면 크기와 전체 화면은 유니티가 스스로 기억하므로 따로 저장하지 않는다.
@@ -57,6 +60,13 @@ namespace PAP
             size = sizes.IndexOf(now);
             Apply();
         }
+
+        public static SettingsPage PageOf(GameOption option) => option switch
+        {
+            GameOption.ScreenSize or GameOption.FullScreen or GameOption.Sharpness or GameOption.Shadows or GameOption.VSync => SettingsPage.Graphics,
+            GameOption.Volume or GameOption.Music or GameOption.Nature or GameOption.Effects => SettingsPage.Sound,
+            _ => SettingsPage.Always
+        };
 
         /// <summary>편집기의 게임 화면은 크기를 바꿀 수 없다.</summary>
         public static bool CanChange(GameOption option) => !Application.isEditor || option is not (GameOption.ScreenSize or GameOption.FullScreen);

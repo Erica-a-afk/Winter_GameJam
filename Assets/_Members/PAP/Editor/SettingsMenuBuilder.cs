@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -13,16 +14,21 @@ namespace PAP.EditorTools
         internal const string FontPath = BuildKit.Root + "/Fonts/OpenSans-Regular.ttf";
         // 1920 × 1080 화면에서 잰 자리
         private const float Left = 200f, Bottom = 100f, Width = 580f, RowHeight = 56f, MarkerSize = 40f, MarkerGap = 48f;
-        private const int FontSize = 34, QuestionSize = 46, WarningSize = 26;
+        private const int FontSize = 34, TabSize = 40, QuestionSize = 46, WarningSize = 26;
 
         private static readonly Color VeilColor = new Color(0.07f, 0.15f, 0.2f, 0.7f);
         // 눈이나 모래처럼 밝은 화면에서도 글자가 읽히게 하는 그림자
         private static readonly Color ShadeColor = new Color(0f, 0.04f, 0.07f, 0.75f);
         private static readonly Vector2 ShadeOffset = new Vector2(2f, -2f);
 
+        // SettingsPage의 차례와 같다
+        private static readonly string[] Pages = { "그래픽", "음악" };
+        private const float TabWidth = 130f, TabGap = 34f, TabLine = 3f;
+        // 늘 보이는 줄과 갈래, 갈래와 그 이름 사이의 틈. 줄 높이의 몇 배인지로 적는다
+        private const float PageGap = 0.7f, TabRise = 0.45f;
+
         private static readonly (GameOption Option, string Name)[] Rows =
         {
-            (GameOption.Resume, "계속하기"),
             (GameOption.ScreenSize, "화면 크기"),
             (GameOption.FullScreen, "전체 화면"),
             (GameOption.Sharpness, "선명도"),
@@ -32,6 +38,7 @@ namespace PAP.EditorTools
             (GameOption.Music, "배경음악"),
             (GameOption.Nature, "자연 소리"),
             (GameOption.Effects, "효과음"),
+            (GameOption.Resume, "계속하기"),
             (GameOption.Restart, "처음부터"),
             (GameOption.Quit, "게임 끝내기")
         };
@@ -49,10 +56,16 @@ namespace PAP.EditorTools
             CanvasGroup list = Sheet("List", holder.transform), question = Sheet("Question", holder.transform);
             question.alpha = 0f;
             var rows = new List<Object>();
-            for (int i = 0; i < Rows.Length; i++)
+            // 늘 보이는 줄은 맨 아래에, 두 갈래는 그 위 같은 자리에 윗줄을 맞춰 겹쳐 둔다
+            ILookup<SettingsPage, (GameOption Option, string Name)> pages = Rows.ToLookup(row => GameOptions.PageOf(row.Option));
+            int always = pages[SettingsPage.Always].Count(), tallest = pages.Where(page => page.Key != SettingsPage.Always).Max(page => page.Count());
+            foreach (IGrouping<SettingsPage, (GameOption Option, string Name)> page in pages)
             {
-                rows.Add(Row(list.transform, Rows[i].Name, Rows.Length - 1 - i, Rows[i].Option));
+                float top = page.Key == SettingsPage.Always ? always - 1 : always + PageGap + tallest - 1;
+                foreach ((GameOption option, string name) in page) rows.Add(Row(list.transform, name, top--, option));
             }
+
+            SettingsTabs tabs = Tabs(list.transform, always + PageGap + tallest + TabRise);
 
             // 처음부터를 고르면 줄들 대신 같은 자리에 물음이 뜬다
             RectTransform asked = Place("Asked", question.transform, new Vector2(Left, Bottom + RowHeight * 3.4f), new Vector2(Width, RowHeight));
@@ -63,7 +76,7 @@ namespace PAP.EditorTools
             RectTransform marker = Marker(list.transform), answerMarker = Marker(question.transform);
 
             var menu = holder.AddComponent<SettingsMenu>();
-            BuildKit.SetFields(menu, ("group", group), ("marker", marker), ("sun", sun), ("mixer", mixer), ("list", list), ("question", question), ("answerMarker", answerMarker));
+            BuildKit.SetFields(menu, ("group", group), ("marker", marker), ("sun", sun), ("mixer", mixer), ("tabs", tabs), ("list", list), ("question", question), ("answerMarker", answerMarker));
             BuildKit.SetArray(menu, "answers", answers);
             BuildKit.SetArray(menu, "rows", rows);
         }
@@ -74,8 +87,29 @@ namespace PAP.EditorTools
             return area.gameObject.AddComponent<CanvasGroup>();
         }
 
+        private static SettingsTabs Tabs(Transform parent, float line)
+        {
+            RectTransform area = Place("Tabs", parent, new Vector2(Left, Bottom + line * RowHeight), new Vector2(Width, RowHeight));
+            var names = new List<Object>();
+            var lines = new List<Object>();
+            for (int i = 0; i < Pages.Length; i++)
+            {
+                RectTransform tab = Place(Pages[i], area, new Vector2(i * (TabWidth + TabGap), 0f), new Vector2(TabWidth, RowHeight));
+                names.Add(Words(tab, "Name", Pages[i], TextAnchor.MiddleLeft, TabSize));
+                Image under = Picture(tab, "Line", Color.white);
+                under.rectTransform.anchorMin = under.rectTransform.anchorMax = under.rectTransform.pivot = Vector2.zero;
+                under.rectTransform.sizeDelta = new Vector2(TabWidth, TabLine);
+                lines.Add(under);
+            }
+
+            var tabs = area.gameObject.AddComponent<SettingsTabs>();
+            BuildKit.SetArray(tabs, "names", names);
+            BuildKit.SetArray(tabs, "lines", lines);
+            return tabs;
+        }
+
         // line은 밑에서부터의 줄 차례
-        private static SettingsRow Row(Transform parent, string name, int line, GameOption option)
+        private static SettingsRow Row(Transform parent, string name, float line, GameOption option)
         {
             RectTransform area = Place(name, parent, new Vector2(Left, Bottom + line * RowHeight), new Vector2(Width, RowHeight));
             var row = area.gameObject.AddComponent<SettingsRow>();
