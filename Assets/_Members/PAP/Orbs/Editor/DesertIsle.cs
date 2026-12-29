@@ -19,6 +19,7 @@ namespace PAP.Orbs.EditorTools
         public override string Soft => "DryGrass";
         public override IslandPlan Plan() => DesertIsle.Plan();
         public override void Build(IslandSite site) => DesertIsle.Build(site);
+        public override void Dress(OrbWorlds world, OrbTheme theme) => DesertPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -46,6 +47,7 @@ namespace PAP.Orbs.EditorTools
             };
 
             IsleLayout.Of(plan).Shape(plan);
+            foreach (Vector2 spot in DesertPieces.Spots) plan.Flats.Add(new Vector3(spot.x, spot.y, 1.6f));
             plan.Finish();
             return plan;
         }
@@ -130,10 +132,26 @@ namespace PAP.Orbs.EditorTools
             Put(site, "Tent", 38f, -17.4f, 24f, new Vector3(2.6f, 2f, 2.8f), m => Landmarks.Tent(m, 2.6f, 2.8f, false));
             Put(site, "Campfire", 36f, -19f, 0f, new Vector3(1.2f, 0.5f, 1.2f), Landmarks.Campfire);
             Put(site, "Crates", 40f, -20.8f, 14f, new Vector3(2.4f, 1.5f, 1.2f), Structures.Crates);
-            Put(site, "Pots", 33f, -18f, 0f, new Vector3(1.6f, 0.9f, 1.4f), m => Landmarks.Pots(m, 7));
             Put(site, "MineCart", 22f, 8f, -30f, new Vector3(2.2f, 1.4f, 1.2f), Landmarks.MineCart);
             // 옛 도시의 무너진 담
             for (int i = 0; i < 3; i++) Put(site, "BrokenWall", -20f - i * 6.6f, -26f + i % 2 * 1.4f, 12f - i * 14f, new Vector3(5.4f, 1.8f, 0.8f), m => Structures.Masonry(m, Vector3.zero, 5.4f, 2.6f, 0.7f, Sand, 81 + i, 0.4f));
+            // 오아시스 북쪽에 짐을 푼 대상과, 모래에 묻힌 신전 터
+            Lodge(site, PlaceKit.NomadTent, 13f, 13f, 200f, V(4.3f, 3.6f));
+            Lodge(site, PlaceKit.BrokenCart, -6f, 16f, 30f, V(3f, 2.8f));
+            Lodge(site, PlaceKit.BuriedColumns, -7f, 7f, 12f, V(4.9f, 2.9f));
+            Lodge(site, PlaceKit.FallenColumn, -3f, 21f, 50f, V(1.9f, 1.4f));
+            // 서쪽 고원의 남쪽과 동쪽 단의 광산 길
+            Lodge(site, PlaceKit.BuriedColumns, -42f, -14f, -20f, V(4.9f, 2.9f));
+            Lodge(site, PlaceKit.RockGate, -30f, -18f, 10f, V(4.7f, 2.1f));
+            Lodge(site, PlaceKit.RailPile, 24f, 6f, 24f, V(1.9f, 1.6f));
+        }
+
+        // 바라는 자리에서 가장 가까운 빈자리에 PlaceKit의 부품을 놓고, 소품이 겹쳐 나지 않게 자리를 적어 둔다
+        private static void Lodge(IslandSite site, Func<Transform, Vector3, float, GameObject> make, float x, float z, float yaw, Vector2 size)
+        {
+            if (IsleLayout.Of(site.Plan).FindOpen(site.Plan, V(x, z), Mathf.Max(size.x, size.y) * 0.5f) is not { } at) return;
+            make(site.Root, site.Plan.OnGround(at), yaw);
+            site.Plan.Obstacles.Add(new Obstacle { Center = at, Half = size * 0.5f, Yaw = yaw });
         }
 
         // ---------------------------------------------------------------- 메사 위의 무덤 터, 심장, 동쪽 곶
@@ -144,10 +162,7 @@ namespace PAP.Orbs.EditorTools
             Ring(site, "Pillar", layout.Heart, 7f, 10, new Vector3(1.4f, 3f, 1.4f), (m, i) => Structures.Pillar(m, i % 3 == 1 ? 2.4f : 5.4f, 0.6f, Sand, i % 3 == 1, 61 + i));
             if (layout.Treasure is { } tomb) Ring(site, "Pillar", tomb, 5f, 8, new Vector3(1.5f, 4f, 1.5f), (m, i) => Structures.Pillar(m, i % 3 == 2 ? 2.2f : 5.4f, 0.62f, Red, i % 3 == 2, 100 + i));
             Put(site, "Obelisk", -40f, 4f, 20f, new Vector3(1.4f, 4f, 1.4f), m => Structures.Obelisk(m, 6f, Red, 13));
-            Put(site, "Pots", -44.4f, -4f, 0f, new Vector3(1.6f, 0.9f, 1.4f), m => Landmarks.Pots(m, 17));
             Put(site, "Trilithon", -40f, 20f, -20f, new Vector3(4.4f, 3f, 1f), m => Structures.Trilithon(m, 3.4f, 3.6f, Sand, 77));
-            Put(site, "Aqueduct", 0f, 24f, 90f, new Vector3(3.6f, 2f, 7.6f), m => Structures.Aqueduct(m, 7.6f, 3.4f));
-            Put(site, "WheelHouse", 18f, 40f, 0f, new Vector3(4.4f, 3f, 3.8f), Structures.WheelHouse);
             Put(site, "FallenPillar", -4f, 38f, 70f, new Vector3(1f, 1f, 4.6f), m => Structures.FallenPillar(m, Sand, 63));
             Put(site, "Watchtower", 74f, 4f, 0f, new Vector3(3.7f, 4f, 3.7f), m => Landmarks.Watchtower(m, 7f, Sand, 41));
         }
