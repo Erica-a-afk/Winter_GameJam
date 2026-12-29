@@ -12,6 +12,7 @@ namespace PAP.Orbs
 
         [SerializeField] private BoxCollider sensor;
         [SerializeField] private Transform plate;
+        [SerializeField] private ResetBell bell;
 
         private bool isPressed;
 
@@ -26,6 +27,7 @@ namespace PAP.Orbs
             plate.DOLocalMoveY(pressed ? -PressDepth : 0f, PressTime).SetLink(gameObject);
             if (!pressed) return;
             SoundPlayer.Play(Sound.PlateDown, transform.position);
+            bell.Ring();
             Pressed?.Invoke();
         }
     }

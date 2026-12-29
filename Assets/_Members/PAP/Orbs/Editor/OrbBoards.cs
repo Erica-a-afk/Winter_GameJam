@@ -234,7 +234,7 @@ namespace PAP.Orbs.EditorTools
         {
             Transform plate = RailSet.ResetPlate(site, world.Root, ResetSpot(), out BoxCollider sensor);
             var reset = plate.parent.gameObject.AddComponent<ResetPlate>();
-            BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate));
+            BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate), ("bell", plate.parent.GetComponent<ResetBell>()));
             return reset;
         }
 
