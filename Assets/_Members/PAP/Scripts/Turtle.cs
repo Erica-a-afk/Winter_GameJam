@@ -206,6 +206,27 @@ namespace PAP
             ripples.Play();
         }
 
+        /// <summary>마지막으로 딛고 있던 마른 땅. 저장에 쓴다</summary>
+        public Vector3 DryPosition => dryPosition;
+        public Quaternion DryRotation => dryRotation;
+        /// <summary>업은 것의 밑에서부터의 차례. 업지 않았으면 -1</summary>
+        public int OrderOf(Carryable item) => stack.IndexOf(item);
+
+        /// <summary>저장해 둔 자리에 바로 선다. 조작은 아직 돌려주지 않는다.</summary>
+        public void WakeAt(Island home, Vector3 place, Quaternion facing)
+        {
+            ripples.Stop();
+            transform.localScale = Vector3.one;
+            body.SetSwimming(false, true);
+            island = home;
+            island.Visit(transform);
+            Teleport(place, facing);
+            RememberDryPlace();
+        }
+
+        /// <summary>업고 있던 것을 다시 업는다.</summary>
+        public void Take(Carryable item) => Hold(item);
+
         /// <summary>폴짝 뛰어 머리부터 물속으로 사라진다.</summary>
         public IEnumerator Dive(Vector3 direction)
         {

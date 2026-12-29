@@ -8,6 +8,8 @@ namespace PAP.Orbs
     {
         [SerializeField] private OrbGate gate;
 
+        public override void Restore() => gate.OpenNow();
+
         protected override IEnumerator Run() => gate.Open();
     }
 }

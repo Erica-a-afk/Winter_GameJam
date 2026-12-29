@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace PAP
 {
-    public enum GameOption { Resume, ScreenSize, FullScreen, Sharpness, Shadows, VSync, Volume, Music, Nature, Effects, Quit }
+    public enum GameOption { Resume, ScreenSize, FullScreen, Sharpness, Shadows, VSync, Volume, Music, Nature, Effects, Restart, Quit }
 
     /// <summary>
     /// 설정창에서 고르는 값. 고르는 대로 게임에 옮기고, 다음에 켤 때도 남긴다.

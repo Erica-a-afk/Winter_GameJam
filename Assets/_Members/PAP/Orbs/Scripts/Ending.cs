@@ -27,15 +27,16 @@ namespace PAP.Orbs
         [SerializeField] private TurtleBody bearer;
         [SerializeField] private Cutscene lastScene;
 
-        private bool isOver;
+        /// <summary>마지막 장면이 시작되었는지</summary>
+        public bool IsOver { get; private set; }
 
         private void OnEnable() => HeartResult.Changed += OnHeart;
         private void OnDisable() => HeartResult.Changed -= OnHeart;
 
         private void OnHeart()
         {
-            if (isOver || hearts.Length < 5 || hearts.Any(heart => !heart.IsAwake)) return;
-            isOver = true;
+            if (IsOver || hearts.Length < 5 || hearts.Any(heart => !heart.IsAwake)) return;
+            IsOver = true;
             StartCoroutine(Play());
         }
 

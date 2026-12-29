@@ -48,6 +48,15 @@ namespace PAP.Orbs
             yard.Turn(this);
         }
 
+        public int Turns => turns;
+
+        /// <summary>저장해 둔 만큼 곧바로 돌려 놓는다.</summary>
+        public void SetTurns(int count)
+        {
+            turns = count % 4;
+            model.localRotation = Quaternion.Euler(0f, turns * 90f, 0f);
+        }
+
         public Tween Turn()
         {
             turns = (turns + 1) % 4;

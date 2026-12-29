@@ -525,7 +525,7 @@ namespace PAP.Orbs.EditorTools
                 Break(piece, piece.localPosition + RailSet.Local(bent.x, bent.y), 0.8f);
             }
 
-            BuildKit.SetFields(puzzle, ("yard", rails.Yard));
+            BuildKit.SetFields(puzzle, ("yard", rails.Yard), ("plug", plug));
             BuildKit.SetArray(puzzle, "carts", rails.Carts);
             Finish(puzzle, Array.Empty<YardResult>());
         }

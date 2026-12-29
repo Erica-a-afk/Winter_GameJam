@@ -11,6 +11,12 @@ namespace PAP.Orbs
 
         protected override bool HasWork => !near.IsOpen;
 
+        public override void Restore()
+        {
+            near.OpenNow();
+            far.OpenNow();
+        }
+
         protected override IEnumerator Run()
         {
             far.StartCoroutine(far.Open());

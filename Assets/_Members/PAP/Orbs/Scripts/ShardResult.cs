@@ -10,6 +10,11 @@ namespace PAP.Orbs
 
         protected override bool HasWork => cage.IsShut;
 
+        public override void Restore()
+        {
+            if (cage.IsShut) cage.ReleaseNow();
+        }
+
         protected override IEnumerator Run() => cage.Release();
 
         protected override IEnumerator Finish() => cage.Deliver();

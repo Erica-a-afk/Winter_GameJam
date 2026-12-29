@@ -19,6 +19,9 @@ namespace PAP
 
         private static SoundPlayer current;
 
+        /// <summary>섬에서 나는 소리를 잠시 내지 않는다. 저장해 둔 섬을 메인화면 뒤에서 되돌리는 동안에 쓴다.</summary>
+        public static bool IsHushed { get; set; }
+
         [SerializeField] private SoundBank bank;
         [SerializeField] private Camera view;
         [Tooltip("효과음을 돌아가며 내는 스피커들")]
@@ -45,13 +48,15 @@ namespace PAP
 
         private void OnDisable()
         {
-            if (current == this) current = null;
+            if (current != this) return;
+            current = null;
+            IsHushed = false;
         }
 
         /// <summary>at에서 난 소리. 화면의 그쪽에서 들린다.</summary>
         public static void Play(Sound sound, Vector3 at, float volume = 1f, float delay = 0f)
         {
-            if (current == null) return;
+            if (current == null || IsHushed) return;
             float side = current.view.WorldToViewportPoint(at).x * 2f - 1f;
             current.Emit(sound, Mathf.Clamp(side, -1f, 1f) * PanReach, volume, delay);
         }

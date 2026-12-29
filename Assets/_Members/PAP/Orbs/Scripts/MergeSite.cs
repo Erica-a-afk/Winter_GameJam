@@ -87,6 +87,25 @@ namespace PAP.Orbs
 
         public void Insert(WorldOrb orb) => StartCoroutine(Run(Merge(orb.Theme)));
 
+        /// <summary>저장해 둔 대로 구슬이 이미 꽂혀 있다. 땅은 바로 솟아 있고 풀과 조각만 조용히 따라온다.</summary>
+        public void Restore(OrbTheme theme)
+        {
+            isReserved = true;
+            StartCoroutine(Run(Revive(theme)));
+        }
+
+        private IEnumerator Revive(OrbTheme theme)
+        {
+            foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
+            risen = worlds[(int)theme];
+            if (risen != null) risen.gameObject.SetActive(true);
+            holeWall.enabled = false;
+            yield return ChangeAll(theme, null, PuzzlesOf(theme));
+            foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
+            Current = theme;
+            Changed?.Invoke();
+        }
+
         public void Remove()
         {
             isReserved = false;

@@ -78,6 +78,14 @@ namespace PAP.Orbs
             transform.position = yard.PlaceOf(start);
         }
 
+        /// <summary>저장해 둔 자리에 곧바로 놓는다.</summary>
+        public void Place(Vector2Int cell, bool isSettled)
+        {
+            Cell = cell;
+            IsSettled = isSettled;
+            transform.position = yard.PlaceOf(cell) + Vector3.down * (isSettled ? SettleDepth : 0f);
+        }
+
         public Tween Return() => DOTween.Sequence()
             .Append(transform.DOScale(0f, ReturnTime).SetEase(Ease.InBack))
             .AppendCallback(() =>

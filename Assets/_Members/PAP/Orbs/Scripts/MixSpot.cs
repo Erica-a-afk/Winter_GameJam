@@ -20,7 +20,11 @@ namespace PAP.Orbs
         public Vector2Int Cell => cell;
         public bool IsOpen { get; private set; }
 
-        private void Awake() => Set(false, 0f);
+        // 숨어 있던 판이 처음 나올 때 깨어난다. 그 전에 저장을 되돌리며 열어 둔 칸은 열린 채 둔다
+        private void Awake() => Set(IsOpen, 0f);
+
+        /// <summary>저장해 둔 대로 이미 바뀌어 있다.</summary>
+        public void OpenNow() => Set(true, 0f);
 
         public void Open(float delay = 0f)
         {

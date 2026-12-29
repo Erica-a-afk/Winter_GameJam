@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -82,6 +83,8 @@ namespace PAP.Orbs
         private bool isTravelling;
         // 날아가는 동안 내려앉기로 한 자리. 잇달아 던져도 같은 곳에 겹치지 않는다
         private Vector3? goal;
+        // 마지막으로 놓였거나 놓일 땅. 저장에 쓴다
+        private Vector3 rest;
 
         public static IReadOnlyList<WorldOrb> All => Orbs;
         public OrbTheme Theme => theme;
@@ -102,11 +105,12 @@ namespace PAP.Orbs
 
         private IEnumerator Start()
         {
+            rest = transform.position + Vector3.down * Radius;
             if (!IsCaged) yield break;
             silhouette.enabled = false;
-            Vector3 rest = transform.position;
+            Vector3 home = transform.position;
             transform.localScale = Vector3.one * CagedScale;
-            transform.position = rest + Vector3.up * CagedHeight;
+            transform.position = home + Vector3.up * CagedHeight;
             transform.DOMoveY(transform.position.y + CagedBob, CagedBobTime).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
             yield return new WaitUntil(() => cage.IsOpen);
             isTravelling = true;
@@ -115,9 +119,9 @@ namespace PAP.Orbs
             yield return new WaitUntil(() => cage.IsClear);
             transform.DOKill();
             transform.DOScale(1f, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject);
-            yield return transform.DOMove(rest, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject).WaitForCompletion();
+            yield return transform.DOMove(home, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject).WaitForCompletion();
             Land();
-            yield return transform.DOJump(rest, TapHeight, 1, TapTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+            yield return transform.DOJump(home, TapHeight, 1, TapTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             isTravelling = false;
         }
 
@@ -160,7 +164,7 @@ namespace PAP.Orbs
             else if (spot != null) StartCoroutine(Fly(spot));
             else
             {
-                Vector3 landing = FindLanding(from, way, thrower);
+                Vector3 landing = rest = FindLanding(from, way, thrower);
                 transform.DORotate(Vector3.Cross(Vector3.up, way) * RollDegrees, TossTime, RotateMode.WorldAxisAdd).SetLink(gameObject);
                 transform.DOJump(landing + Vector3.up * Radius, TossHeight, 1, TossTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(Rest);
             }
@@ -184,7 +188,7 @@ namespace PAP.Orbs
         /// <summary>발밑의 땅이 사라지기 전에 다른 자리로 폴짝 옮긴다.</summary>
         public void HopTo(Vector3 ground)
         {
-            goal = FindSpot(ground);
+            goal = rest = FindSpot(ground);
             transform.DOJump(goal.Value + Vector3.up * Radius, TossHeight * 2f, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(() =>
             {
                 goal = null;
@@ -218,6 +222,7 @@ namespace PAP.Orbs
         public IEnumerator DriftAshore(Vector3 from, Vector3 to)
         {
             isTravelling = true;
+            rest = to;
             Vector3 start = from + Vector3.up * 0.12f, end = to + Vector3.up * Radius;
             Vector3 spin = Vector3.Cross(Vector3.up, end - start).normalized;
             yield return DOVirtual.Float(0f, 1f, DriftTime, t =>
@@ -228,6 +233,48 @@ namespace PAP.Orbs
             }).SetEase(Ease.OutQuad).SetLink(gameObject).WaitForCompletion();
             SoundPlayer.Play(Sound.OrbLand, transform.position, DriftVolume);
             isTravelling = false;
+        }
+
+        // ---------------------------------------------------------------- 저장
+
+        /// <summary>지금 있는 곳을 적는다.</summary>
+        public OrbNote Note(MergeSite[] sites, HeartResult[] hearts, Turtle turtle)
+        {
+            if (Seat != null) return new OrbNote { place = OrbPlace.Seat, index = Array.IndexOf(sites, Seat) };
+            if (heart != null && heart.IsFilled) return new OrbNote { place = OrbPlace.Heart, index = Array.IndexOf(hearts, heart) };
+            // 고리로 날아가는 짧은 동안은 아직 업고 있는 것으로 친다
+            if (IsHeld || heart != null) return new OrbNote { place = OrbPlace.Held, index = Mathf.Max(0, turtle.OrderOf(this)) };
+            return new OrbNote { place = IsCaged ? OrbPlace.Caged : OrbPlace.Ground, ground = rest };
+        }
+
+        /// <summary>적어 둔 곳에 곧바로 놓는다. 업혀 있던 것은 거북이가 나타날 때 업힌다.</summary>
+        public void Restore(OrbNote note, MergeSite[] sites, HeartResult[] hearts)
+        {
+            switch (note.place)
+            {
+                case OrbPlace.Seat:
+                    Seat = sites[note.index];
+                    SettleNow(Seat.SeatPoint);
+                    Seat.Restore(theme);
+                    break;
+                case OrbPlace.Heart:
+                    heart = hearts[note.index];
+                    SettleNow(heart.CradlePoint);
+                    handle.enabled = true;
+                    heart.Reserve();
+                    heart.Insert();
+                    break;
+                case OrbPlace.Ground:
+                    rest = note.ground;
+                    transform.position = rest + Vector3.up * Radius;
+                    break;
+            }
+        }
+
+        private void SettleNow(Vector3 place)
+        {
+            transform.SetPositionAndRotation(place, Quaternion.identity);
+            transform.localScale = Vector3.one * SeatScale;
         }
 
         private IEnumerator Sit(MergeSite site)
@@ -260,7 +307,7 @@ namespace PAP.Orbs
         private IEnumerator Fly(LaunchSpot spot)
         {
             isTravelling = true;
-            goal = FindSpot(spot.Landing.position);
+            goal = rest = FindSpot(spot.Landing.position);
             yield return Soar(goal.Value);
             goal = null;
             isTravelling = false;

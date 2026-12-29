@@ -35,8 +35,7 @@ namespace PAP.Orbs
             int index = released++;
             Transform bolt = bolts[index];
             float side = index % 2 == 0 ? 1f : -1f;
-            Vector3 hop = bolt.localPosition + new Vector3(0f, HopHeight, -HopReach), lie = bolt.localPosition + Vector3.back * (LieReach + index * LieGap);
-            lie.y = LieHeight;
+            Vector3 hop = bolt.localPosition + new Vector3(0f, HopHeight, -HopReach), lie = FindRest(index);
             yield return DOTween.Sequence()
                 .Append(bolt.DOPunchPosition(Vector3.right * StrainReach, StrainTime, 10, 0.8f))
                 .AppendCallback(gate.Rattle)
@@ -54,6 +53,23 @@ namespace PAP.Orbs
             if (IsShut) yield break;
             yield return gate.Open();
             yield return heart.Lift(part);
+        }
+
+        /// <summary>저장해 둔 대로 빗장이 이미 하나 빠져 있다. 마지막 빗장이면 조각도 고리에 가 있다.</summary>
+        public void ReleaseNow()
+        {
+            int index = released++;
+            bolts[index].SetLocalPositionAndRotation(FindRest(index), Quaternion.Euler(0f, index * LieAngle, 0f));
+            if (IsShut) return;
+            gate.OpenNow();
+            heart.GatherNow(part);
+        }
+
+        // 빠진 빗장이 눕는 자리
+        private Vector3 FindRest(int index)
+        {
+            Vector3 at = bolts[index].localPosition;
+            return new Vector3(at.x, LieHeight, at.z - LieReach - index * LieGap);
         }
 
         /// <summary>우리에서 나온 조각이 심장에 가서 맞물린다.</summary>

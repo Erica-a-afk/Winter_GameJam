@@ -44,6 +44,8 @@ namespace PAP.Orbs
         public OrbTheme Theme => theme;
         public bool IsMerged { get; private set; }
         public bool IsSolved { get; private set; }
+        /// <summary>움직이는 부품이 없어 지금 모습을 적어도 되는지</summary>
+        public virtual bool IsStill => true;
 
         /// <summary>자리를 옮겨 다니는 부품. 없으면 빈 배열</summary>
         protected abstract Transform[] Pieces { get; }
@@ -109,12 +111,7 @@ namespace PAP.Orbs
             IsMerged = false;
             StopAllCoroutines();
             OnParted();
-            foreach (Transform piece in Pieces)
-            {
-                if (piece == null) continue;
-                piece.SetParent(IsOnIsle(terrain, piece.position) ? transform : world, true);
-            }
-
+            TakeHome();
             Remember();
             for (int i = 0; i < shards.Length; i++)
             {
@@ -124,6 +121,16 @@ namespace PAP.Orbs
             }
 
             if (!isResident) Withdraw();
+        }
+
+        // 섬 땅 위의 부품은 섬에, 구슬 속 땅 위의 부품은 그 땅에 딸린다
+        private void TakeHome()
+        {
+            foreach (Transform piece in Pieces)
+            {
+                if (piece == null) continue;
+                piece.SetParent(IsOnIsle(terrain, piece.position) ? transform : world, true);
+            }
         }
 
         private void Remember()
@@ -138,6 +145,24 @@ namespace PAP.Orbs
         /// <summary>그 자리 밑에 구슬을 빼도 남는 섬 땅이 있는지.</summary>
         public static bool IsOnIsle(Collider terrain, Vector3 at) =>
             terrain.Raycast(new Ray(at + Vector3.up * SkyHeight, Vector3.down), out RaycastHit hit, SkyHeight * 2f) && hit.point.y > at.y - GroundDrop;
+
+        /// <summary>저장할, 부품이 놓인 모습.</summary>
+        public virtual int[] Note() => System.Array.Empty<int>();
+
+        /// <summary>저장한 모습대로 부품을 놓는다. 이때 판은 아직 제 높이에 있다.</summary>
+        protected virtual void Recall(int[] note) { }
+
+        /// <summary>저장해 둔 진행으로 되돌린다. 풀었던 판이면 그 결과도 연출 없이 바로 일어나 있다.</summary>
+        public void Restore(bool isSolved, int[] note)
+        {
+            Remember();
+            IsSolved = isSolved;
+            // 판이 바뀐 뒤의 옛 저장이면 놓인 모습은 버리고 풀었다는 것만 지킨다
+            if (note != null && note.Length == Note().Length) Recall(note);
+            TakeHome();
+            if (!isSolved) return;
+            foreach (YardResult result in results) result.Restore();
+        }
 
         protected virtual void OnMerged() { }
         protected virtual void OnParted() { }

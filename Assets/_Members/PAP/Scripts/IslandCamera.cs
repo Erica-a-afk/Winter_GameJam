@@ -107,6 +107,14 @@ namespace PAP
             SetBlend(AreaBlend);
         }
 
+        /// <summary>화면이 덮여 있는 동안 전체 지도에서 섬 안의 화면으로 바로 넘어간다.</summary>
+        public IEnumerator Enter(Island destination, Transform turtle)
+        {
+            overviewCamera.Priority = IdlePriority;
+            yield return Jump(destination, turtle);
+            pipeline.shadowDistance = IslandShadowDistance;
+        }
+
         private void UseArea(CameraArea next)
         {
             if (next == area) return;

@@ -58,6 +58,7 @@ namespace PAP.Orbs
         /// <summary>조각이 다 모여 고리 하나가 온전해졌을 때</summary>
         public static event Action Completed;
         public bool IsAwake => gathered == Parts && isFilled;
+        public bool IsFilled => isFilled;
         /// <summary>이 고리에 들어가는 구슬</summary>
         public OrbTheme Theme => theme;
         public Vector3 CradlePoint => cradle.position;
@@ -157,6 +158,16 @@ namespace PAP.Orbs
 
         /// <summary>떠오른 조각이 고리로 내려와 맞물린다.</summary>
         public IEnumerator Gather(int part) => scene.Play(Join(part));
+
+        /// <summary>저장해 둔 대로 조각이 이미 맞물려 있다.</summary>
+        public void GatherNow(int part)
+        {
+            for (int i = part; i < pieces.Length; i += Parts) pieces[i].SetLocalPositionAndRotation(places[i], turns[i]);
+            gathered++;
+            if (gathered == Parts) Completed?.Invoke();
+            Refresh();
+            ShowGhost();
+        }
 
         private IEnumerator Join(int part)
         {

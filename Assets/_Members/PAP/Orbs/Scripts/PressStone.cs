@@ -29,6 +29,15 @@ namespace PAP.Orbs
 
         public bool IsPressed { get; private set; }
 
+        /// <summary>저장해 둔 대로 머리가 이미 박혀 있다.</summary>
+        public void PressNow()
+        {
+            if (IsPressed) return;
+            IsPressed = true;
+            // 머리는 늘 제 오른쪽으로 밀려 들어간다
+            head.position += transform.right * Depth;
+        }
+
         /// <summary>수레가 way 쪽으로 들이받는다. 끝나면 IsPressed로 눌렸는지 안다.</summary>
         public IEnumerator Take(Cart cart, Vector3 way)
         {

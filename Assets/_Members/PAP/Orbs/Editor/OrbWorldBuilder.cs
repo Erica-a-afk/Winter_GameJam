@@ -112,6 +112,15 @@ namespace PAP.Orbs.EditorTools
             Camera view = Camera.main;
             BuildKit.SetFields(game, ("guide", KeyGuideBuilder.Build(turtle.GetComponent<Turtle>(), plainOrb)));
             OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
+            var progress = game.gameObject.AddComponent<Progress>();
+            BuildKit.SetFields(progress, ("turtle", turtle.GetComponent<Turtle>()));
+            BuildKit.SetArray(progress, "isles", isles.Select(isle => (Object)isle.Island).ToList());
+            BuildKit.SetArray(progress, "sites", isles.Select(isle => (Object)isle.Site.Root.GetComponentInChildren<MergeSite>()).ToList());
+            BuildKit.SetArray(progress, "hearts", isles.Select(isle => (Object)isle.Parts.Heart).ToList());
+            BuildKit.SetArray(progress, "orbs", orbs.Select(orb => (Object)orb).ToList());
+            BuildKit.SetArray(progress, "puzzles", isles.SelectMany(isle => isle.Parts.Puzzles).Select(puzzle => (Object)puzzle).ToList());
+            SetNames(progress, "ids", isles.SelectMany(isle => isle.Parts.Puzzles.Select(puzzle => isle.Recipe.Name + "/" + puzzle.name)).ToArray());
+            BuildKit.SetFields(game, ("progress", progress), ("ending", Object.FindFirstObjectByType<Ending>()), ("fade", WorldBuilder.CreateFade()));
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
             AirBuilder.Build(turtle.transform);
@@ -203,6 +212,15 @@ namespace PAP.Orbs.EditorTools
             wall.transform.SetParent(root, false);
             wall.AddComponent<MeshCollider>().sharedMesh = BuildKit.SaveMesh(meshName, mesh);
             return wall;
+        }
+
+        private static void SetNames(Object target, string field, string[] names)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty array = serialized.FindProperty(field);
+            array.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++) array.GetArrayElementAtIndex(i).stringValue = names[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Dictionary<string, GameObject> Props() =>
