@@ -24,7 +24,9 @@ namespace PAP.Orbs
             isPressed = pressed;
             plate.DOKill();
             plate.DOLocalMoveY(pressed ? -PressDepth : 0f, PressTime).SetLink(gameObject);
-            if (pressed) Pressed?.Invoke();
+            if (!pressed) return;
+            SoundPlayer.Play(Sound.PlateDown, transform.position);
+            Pressed?.Invoke();
         }
     }
 }

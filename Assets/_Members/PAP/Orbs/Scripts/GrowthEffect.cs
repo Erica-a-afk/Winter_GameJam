@@ -9,6 +9,8 @@ namespace PAP.Orbs
     {
         private const float PieceTime = 0.6f;
         private const float Spread = 2.2f;
+        // 이만큼 돋을 때마다 바스락거린다
+        private const int SoundStep = 9;
 
         [SerializeField] private OrbTheme theme;
         [Tooltip("돋는 차례대로")]
@@ -42,6 +44,7 @@ namespace PAP.Orbs
                 int order = isGrown ? i : pieces.Length - 1 - i;
                 bool isShown = isGrown;
                 piece.DOKill();
+                if (i % SoundStep == 0) DOVirtual.DelayedCall(Spread * order / pieces.Length, () => SoundPlayer.Play(Sound.Grow, piece.position)).SetLink(gameObject);
                 if (isShown)
                 {
                     piece.localScale = sizes[i] * 0.01f;

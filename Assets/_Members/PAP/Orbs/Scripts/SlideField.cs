@@ -70,6 +70,7 @@ namespace PAP.Orbs
             isSliding = false;
             turtle.SetControl(true);
             if (cell != goal) yield break;
+            SoundPlayer.Play(Sound.PlateDown, goalPlate.position);
             goalPlate.DOLocalMoveY(-PressDepth, PressTime).SetLink(gameObject);
             Solve();
         }

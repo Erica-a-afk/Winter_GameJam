@@ -51,6 +51,7 @@ namespace PAP.Orbs
         public Tween Turn()
         {
             turns = (turns + 1) % 4;
+            SoundPlayer.Play(Sound.TileTurn, transform.position);
             return model.DOLocalRotate(Vector3.up * (turns == 0 ? 360f : turns * 90f), TurnTime).SetEase(Ease.InOutSine).SetLink(gameObject);
         }
 
@@ -71,6 +72,7 @@ namespace PAP.Orbs
             Roll(isWet, delay + FillTime);
             if (isWet)
             {
+                SoundPlayer.Play(Sound.WaterFill, transform.position, 1f, delay);
                 water.localPosition = Vector3.up * DryLevel;
                 water.gameObject.SetActive(true);
                 water.DOLocalMoveY(0f, FillTime).SetDelay(delay).SetLink(gameObject);

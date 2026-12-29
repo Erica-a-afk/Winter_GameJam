@@ -28,6 +28,9 @@ namespace PAP.Orbs
 
         private static readonly List<MergeSite> Sites = new List<MergeSite>();
 
+        // 차례는 OrbTheme과 같다
+        private static readonly Sound[] MoodSounds = { Sound.MoodPlain, Sound.MoodDesert, Sound.MoodRiver, Sound.MoodIce, Sound.MoodVolcano };
+
         [SerializeField] private Island island;
         [SerializeField] private Transform seat;
         [Tooltip("구슬 순서대로, 꽂으면 솟는 땅. 아직 없는 구슬은 비워 둔다")]
@@ -102,6 +105,8 @@ namespace PAP.Orbs
         private IEnumerator Merge(OrbTheme theme)
         {
             foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
+            SoundPlayer.Play(Sound.IsleRise, seat.position);
+            SoundPlayer.Play(MoodSounds[(int)theme], seat.position);
             yield return scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme)));
             foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
             Current = theme;
@@ -150,7 +155,8 @@ namespace PAP.Orbs
                 Vector3 away = ways[order[i]] * Drift;
                 float start = i * gap;
                 piece.localPosition = away + Vector3.down * SinkDepth;
-                joining.InsertCallback(start, splash.Play);
+                joining.InsertCallback(start, () => Splash(splash));
+                joining.InsertCallback(start + RiseTime, () => SoundPlayer.Play(Sound.LandJoin, splash.transform.position));
                 joining.Insert(start, piece.DOLocalMoveY(0f, RiseTime * 0.7f).SetEase(Ease.OutCubic));
                 joining.Insert(start, piece.DOLocalMoveX(0f, RiseTime).SetEase(Ease.InCubic));
                 joining.Insert(start, piece.DOLocalMoveZ(0f, RiseTime).SetEase(Ease.InCubic));
@@ -165,6 +171,7 @@ namespace PAP.Orbs
         {
             if (risen == null) yield break;
             holeWall.enabled = true;
+            SoundPlayer.Play(Sound.IsleSink, seat.position);
             int[] order = Nearest();
             float gap = SinkSpread / order.Length;
             Sequence parting = DOTween.Sequence().SetLink(gameObject);
@@ -173,7 +180,7 @@ namespace PAP.Orbs
                 int index = order[order.Length - 1 - i];
                 Vector3 away = ways[index] * Drift + Vector3.down * SinkDepth;
                 parting.Insert(i * gap, risen.GetChild(index).DOLocalMove(away, SinkTime).SetEase(Ease.InCubic));
-                parting.InsertCallback(i * gap + SinkTime * 0.6f, splashes[index].Play);
+                parting.InsertCallback(i * gap + SinkTime * 0.6f, () => Splash(splashes[index]));
             }
 
             yield return parting.WaitForCompletion();
@@ -181,6 +188,12 @@ namespace PAP.Orbs
             foreach (Transform piece in risen) piece.localPosition = Vector3.zero;
             risen.gameObject.SetActive(false);
             risen = null;
+        }
+
+        private static void Splash(ParticleSystem splash)
+        {
+            splash.Play();
+            SoundPlayer.Play(Sound.LandSplash, splash.transform.position);
         }
 
         // 받침에서 가까운 덩이부터 센 차례

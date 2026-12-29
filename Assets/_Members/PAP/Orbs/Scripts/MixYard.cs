@@ -223,6 +223,7 @@ namespace PAP.Orbs
         private IEnumerator Drown(Component piece, Vector2Int cell)
         {
             sunk.Add(piece);
+            SoundPlayer.Play(Sound.LavaSink, piece.transform.position);
             spots.First(spot => spot.Cell == cell).Open(SinkTime * 0.4f);
             yield return piece.transform.DOMoveY(-SinkDepth, SinkTime).SetRelative().SetEase(Ease.InSine).SetLink(piece.gameObject).WaitForCompletion();
             // 판이 숨었다 다시 켜져도 바닥 위로 비치지 않게 깊이 묻는다

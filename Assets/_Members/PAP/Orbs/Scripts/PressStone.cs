@@ -50,6 +50,7 @@ namespace PAP.Orbs
             }
 
             IsPressed = true;
+            SoundPlayer.Play(Sound.PressIn, transform.position);
             frame.DOPunchPosition(frame.parent.InverseTransformDirection(way) * ShakeDepth, ShakeTime, 8, 0.6f).SetLink(gameObject);
             head.DOMove(way * Depth, PressTime).SetRelative().SetEase(Ease.OutCubic).SetLink(gameObject);
             yield return cart.Shove(way * Depth, PressTime).WaitForCompletion();

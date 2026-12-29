@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.Rendering.Universal;
 
 namespace PAP
 {
-    public enum GameOption { Resume, ScreenSize, FullScreen, Sharpness, Shadows, VSync, Quit }
+    public enum GameOption { Resume, ScreenSize, FullScreen, Sharpness, Shadows, VSync, Volume, Music, Nature, Effects, Quit }
 
     /// <summary>
     /// 설정창에서 고르는 값. 고르는 대로 게임에 옮기고, 다음에 켤 때도 남긴다.
@@ -16,10 +17,17 @@ namespace PAP
         private const string SharpnessKey = "PAP.Sharpness", ShadowKey = "PAP.Shadows", VSyncKey = "PAP.VSync";
         private const int SmallestHeight = 720, LowShadowMap = 1024;
 
+        // 소리 크기는 0에서 10까지. 믹서에 드러내 둔 값의 이름은 GameOption.Volume부터의 차례와 같다
+        private const int Loudest = 10, PlainVolume = 8;
+        private const float Silence = -80f;
+
+        private static readonly string[] VolumeNames = { "MasterVolume", "MusicVolume", "NatureVolume", "EffectVolume" };
         private static readonly float[] Scales = { 1f, 0.75f, 0.5f };
         private static readonly string[] ShadowNames = { "높음", "낮음", "끔" };
 
         private readonly Light sun;
+        private readonly AudioMixer mixer;
+        private readonly int[] volumes;
         private readonly UniversalRenderPipelineAsset pipeline;
         private readonly float originalScale;
         private readonly int originalShadowMap, originalVSync;
@@ -28,9 +36,11 @@ namespace PAP
         private int size, sharpness, shadow;
         private bool isFull, isSynced;
 
-        public GameOptions(Light sun)
+        public GameOptions(Light sun, AudioMixer mixer)
         {
             this.sun = sun;
+            this.mixer = mixer;
+            volumes = VolumeNames.Select(name => Mathf.Clamp(PlayerPrefs.GetInt(KeyOf(name), PlainVolume), 0, Loudest)).ToArray();
             pipeline = UniversalRenderPipeline.asset;
             originalScale = pipeline.renderScale;
             originalShadowMap = pipeline.mainLightShadowmapResolution;
@@ -58,6 +68,7 @@ namespace PAP
             GameOption.Sharpness => $"{Scales[sharpness] * 100f:0}%",
             GameOption.Shadows => ShadowNames[shadow],
             GameOption.VSync => OnOff(isSynced),
+            GameOption.Volume or GameOption.Music or GameOption.Nature or GameOption.Effects => volumes[IndexOf(option)] == 0 ? "끔" : $"{volumes[IndexOf(option)] * 100 / Loudest}%",
             _ => ""
         };
 
@@ -81,11 +92,20 @@ namespace PAP
                 case GameOption.VSync:
                     isSynced = !isSynced;
                     break;
+                case GameOption.Volume or GameOption.Music or GameOption.Nature or GameOption.Effects:
+                    volumes[IndexOf(option)] = Next(volumes[IndexOf(option)], Loudest + 1);
+                    ApplySound();
+                    break;
             }
 
             Apply();
 
             int Next(int index, int count) => (index + way + count) % count;
+        }
+
+        public void ApplySound()
+        {
+            for (int i = 0; i < volumes.Length; i++) mixer.SetFloat(VolumeNames[i], volumes[i] == 0 ? Silence : 20f * Mathf.Log10((float)volumes[i] / PlainVolume));
         }
 
         public void ApplyScreen() =>
@@ -96,6 +116,7 @@ namespace PAP
             PlayerPrefs.SetInt(SharpnessKey, sharpness);
             PlayerPrefs.SetInt(ShadowKey, shadow);
             PlayerPrefs.SetInt(VSyncKey, isSynced ? 1 : 0);
+            for (int i = 0; i < volumes.Length; i++) PlayerPrefs.SetInt(KeyOf(VolumeNames[i]), volumes[i]);
             PlayerPrefs.Save();
         }
 
@@ -115,6 +136,8 @@ namespace PAP
             QualitySettings.vSyncCount = isSynced ? 1 : 0;
         }
 
+        private static int IndexOf(GameOption option) => option - GameOption.Volume;
+        private static string KeyOf(string name) => "PAP." + name;
         private static string OnOff(bool isOn) => isOn ? "켬" : "끔";
     }
 }

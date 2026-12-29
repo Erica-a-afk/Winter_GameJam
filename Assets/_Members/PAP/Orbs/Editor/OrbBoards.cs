@@ -201,10 +201,20 @@ namespace PAP.Orbs.EditorTools
             return box;
         }
 
+        private const float ResetHalf = 0.7f, ResetLift = 0.05f;
+
         private ResetPlate Reset()
         {
             Vector2 at = resets[board] - center;
-            Transform plate = RailSet.ResetPlate(site, world.Root, world.On(at, 0.08f), out BoxCollider sensor);
+            // 구슬 속 땅은 섬의 땅과 이어지는 곳에서 조금 낮다. 둘 다 재어 발판 둘레에서 가장 높은 곳에 올려야 묻히지 않는다
+            Vector3 place = world.On(at);
+            for (int i = 0; i < 9; i++)
+            {
+                Vector2 near = at + V(i % 3 - 1, i / 3 - 1) * ResetHalf;
+                place.y = Mathf.Max(place.y, world.On(near).y, site.Plan.Height(center + near));
+            }
+
+            Transform plate = RailSet.ResetPlate(site, world.Root, place + Vector3.up * ResetLift, out BoxCollider sensor);
             var reset = plate.parent.gameObject.AddComponent<ResetPlate>();
             BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate));
             return reset;

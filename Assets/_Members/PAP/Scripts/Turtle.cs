@@ -59,8 +59,8 @@ namespace PAP
 
         // 해변 기어오르기
         private const float ClimbStart = 3.2f;
-        private const float ClimbTime = 1.6f;
-        private const int ClimbStrokes = 5;
+        private const float ClimbTime = 0.95f;
+        private const int ClimbStrokes = 3;
         private const float ClimbSurge = 0.8f;
         private const float ClimbSlopeReach = 0.4f;
         private const float ClimbMaxSlope = 32f;
@@ -91,6 +91,12 @@ namespace PAP
         private const float HopHeight = 2.4f;
         private const float HopTime = 0.75f;
 
+        // 발소리 하나마다 걷는 거리. 이보다 오래 떠 있다가 닿으면 착지 소리를 낸다
+        private const float StepLength = 1.3f, LandTime = 0.3f;
+        // 이보다 낮으면 젖은 모래, 그 위로 조금은 마른 모래다
+        private const float WetSand = 0.1f, DrySand = 0.45f;
+        private const float SinkVolume = 0.6f, ClimbVolume = 0.8f, HopVolume = 0.6f;
+
         [SerializeField] private CharacterController controller;
         [SerializeField] private TurtleBody body;
         [SerializeField] private Transform holdPoint;
@@ -113,6 +119,7 @@ namespace PAP
         // 업은 차례대로 아래부터 쌓인다. 던질 때도 맨 아래, 먼저 업은 것부터 나간다
         private readonly List<Carryable> stack = new List<Carryable>();
         private float speed = MoveSpeed;
+        private float walked;
         private Carryable marked;
         private Island island;
         private bool canControl;
@@ -144,6 +151,7 @@ namespace PAP
             canControl = false;
             controller.enabled = false;
             velocity = Vector3.zero;
+            SoundPlayer.Play(Sound.IceSlide, end);
             transform.DORotateQuaternion(Quaternion.LookRotation(Flat(end - transform.position)), SlideTurnTime).SetLink(gameObject);
             yield return transform.DOMove(end, time).SetEase(Ease.OutSine).SetLink(gameObject).WaitForCompletion();
             controller.enabled = true;
@@ -155,6 +163,7 @@ namespace PAP
             canControl = false;
             controller.enabled = false;
             velocity = Vector3.zero;
+            SoundPlayer.Play(Sound.Throw, transform.position, HopVolume);
             yield return transform.DOJump(end, HopHeight, 1, HopTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             controller.enabled = true;
             waitForRelease = true;
@@ -187,7 +196,7 @@ namespace PAP
                 .Append(transform.DOJump(end, DiveJump * scale, 1, DiveTime).SetEase(Ease.InSine))
                 .Join(transform.DORotateQuaternion(Quaternion.LookRotation(forward), DiveTime * 0.4f))
                 .Join(DOTween.To(() => body.DivePitch, value => body.DivePitch = value, DivePitch, DiveTime).SetEase(Ease.InQuad))
-                .InsertCallback(DiveSplash, bubbles.Play)
+                .InsertCallback(DiveSplash, () => Splash(Sound.Dive))
                 .SetLink(gameObject)
                 .WaitForCompletion();
             body.gameObject.SetActive(false);
@@ -215,7 +224,7 @@ namespace PAP
             RememberDryPlace();
             body.SetClimb(0f, 0f, 0f);
             body.Shake();
-            bubbles.Play();
+            Splash(Sound.ShakeOff);
         }
 
         // 물가는 얕으므로 바닥보다 깊이 잠기지 않는다
@@ -230,7 +239,7 @@ namespace PAP
             yield return DOTween.Sequence()
                 .Append(transform.DOMoveY(level + SurfaceHop * scale, SurfaceTime).SetEase(Ease.OutCubic))
                 .Append(transform.DOMoveY(level, SurfaceSettleTime).SetEase(Ease.InOutSine))
-                .InsertCallback(SurfaceSplash, bubbles.Play)
+                .InsertCallback(SurfaceSplash, () => Splash(Sound.Surface))
                 .SetLink(gameObject)
                 .WaitForCompletion();
         }
@@ -238,6 +247,7 @@ namespace PAP
         // 한 번 당길 때마다 쑥 나아갔다가 멈칫하고, 몸은 늘 모래 높이와 기울기를 따른다
         private IEnumerator ClimbBeach(Island target, Vector3 start, Vector3 end, Vector3 inland)
         {
+            int strokes = 0;
             for (float time = 0f; time < ClimbTime; time += Time.deltaTime)
             {
                 float t = time / ClimbTime, stroke = t * ClimbStrokes * Mathf.PI;
@@ -254,10 +264,22 @@ namespace PAP
                 // 물에서 나오며 자세를 잡고, 다 올라오면 평소 걸음으로 돌아온다
                 float weight = Mathf.Clamp01(t * 5f) * Mathf.Clamp01((1f - t) * 6f);
                 body.SetClimb(weight, stroke, slope);
+                if (stroke > strokes * Mathf.PI)
+                {
+                    strokes++;
+                    SoundPlayer.Play(isFloating ? Sound.StepWater : Sound.StepSand, at, ClimbVolume);
+                }
+
                 yield return null;
             }
 
             body.SetSwimming(false);
+        }
+
+        private void Splash(Sound sound, float volume = 1f)
+        {
+            bubbles.Play();
+            SoundPlayer.Play(sound, transform.position, volume);
         }
 
         private static Vector3 Flat(Vector3 position) => new Vector3(position.x, 0f, position.z);
@@ -267,7 +289,7 @@ namespace PAP
         {
             canControl = false;
             controller.enabled = false;
-            bubbles.Play();
+            Splash(Sound.Dive, SinkVolume);
 
             yield return DOTween.Sequence()
                 .Append(transform.DOBlendableMoveBy(Vector3.down * SinkDepth, SinkDuration).SetEase(Ease.InQuad))
@@ -452,6 +474,7 @@ namespace PAP
             body.SetFloating(isFloating);
             if (controller.isGrounded)
             {
+                if (airTime > LandTime) Step();
                 airTime = 0f;
                 fallSpeed = GroundStick + new Vector2(velocity.x, velocity.z).magnitude * SteepestSlope;
             }
@@ -480,8 +503,31 @@ namespace PAP
             }
 
             if (!hasInput) return;
+            if (airTime < StepTime) Walk(Flat(transform.position - before).magnitude);
             float t = 1f - Mathf.Exp(-TurnSpeed * Time.deltaTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), t);
+        }
+
+        private void Walk(float distance)
+        {
+            walked += distance;
+            if (walked > StepLength) Step();
+        }
+
+        private void Step()
+        {
+            walked = 0f;
+            SoundPlayer.Play(FindStep(), transform.position);
+        }
+
+        // 섬의 땅은 꽂힌 구슬에 따라 다른 소리를 내고, 따로 놓인 다리나 판은 돌 소리를 낸다
+        private Sound FindStep()
+        {
+            if (!FindGround(out RaycastHit hit)) return Sound.StepStone;
+            if (hit.collider.TryGetComponent(out IceSurface _) || hit.collider.TryGetComponent(out IceTile _)) return Sound.StepIce;
+            if (!hit.collider.TryGetComponent(out IStepSound earth)) return Sound.StepStone;
+            if (hit.point.y < WetSand) return Sound.StepWater;
+            return hit.point.y < DrySand && earth.Step == Sound.StepGrass ? Sound.StepSand : earth.Step;
         }
 
         private bool IsOnIce() => FindGround(out RaycastHit hit) && hit.collider.TryGetComponent(out IceSurface _);
@@ -503,6 +549,7 @@ namespace PAP
             pickPosition = transform.position;
             pickedFrom = item.transform.position;
             Hold(item);
+            SoundPlayer.Play(Sound.PickUp, transform.position);
             body.Grab();
         }
 
@@ -524,6 +571,7 @@ namespace PAP
             stack.RemoveAt(0);
             first.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
             body.Throw();
+            SoundPlayer.Play(Sound.Throw, transform.position);
             float lift = 0f;
             foreach (Carryable item in stack)
             {

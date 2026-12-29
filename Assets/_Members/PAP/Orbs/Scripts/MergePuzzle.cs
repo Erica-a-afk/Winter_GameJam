@@ -86,8 +86,10 @@ namespace PAP.Orbs
             for (int i = 0; i < shards.Length; i++)
             {
                 float delay = JoinDelay + JoinSpread * i / shards.Length;
+                Transform shard = shards[i];
                 shards[i].DOKill();
-                shards[i].DOLocalJump(wholePlaces[i], JoinHop, 1, JoinTime).SetDelay(delay).SetEase(Ease.InOutSine).SetLink(gameObject);
+                shards[i].DOLocalJump(wholePlaces[i], JoinHop, 1, JoinTime).SetDelay(delay).SetEase(Ease.InOutSine).SetLink(gameObject)
+                    .OnComplete(() => SoundPlayer.Play(Sound.ShardJoin, shard.position));
                 shards[i].DOLocalRotateQuaternion(wholeTurns[i], JoinTime).SetDelay(delay).SetEase(Ease.InOutSine).SetLink(gameObject);
             }
 
@@ -144,6 +146,7 @@ namespace PAP.Orbs
         {
             if (IsSolved) return;
             IsSolved = true;
+            SoundPlayer.Play(Sound.Solve, transform.position);
             // 구슬을 빼도 끊기지 않도록 결과 쪽에서 돌린다
             if (results.Length > 0) results[0].StartCoroutine(YardResult.PlayAll(results));
         }

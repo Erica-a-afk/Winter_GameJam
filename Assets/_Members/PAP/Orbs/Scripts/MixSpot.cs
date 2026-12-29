@@ -27,6 +27,7 @@ namespace PAP.Orbs
             if (IsOpen) return;
             IsOpen = true;
             blocker.enabled = false;
+            SoundPlayer.Play(Sound.SpotOpen, transform.position, 1f, delay);
             Move(ChangeTime, delay);
         }
 

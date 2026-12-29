@@ -11,7 +11,8 @@ namespace PAP.Orbs
     /// </summary>
     public class OrbGame : MonoBehaviour
     {
-        private const float OpeningPause = 1.6f;
+        // 첫 장면은 짧게. 거북이가 잠기자마자 화면이 내려가고, 그동안 구슬이 굴러 온다
+        private const float OpeningPause = 0.35f, OpeningZoom = 0.9f;
         private const float RollBackPause = 0.25f;
 
         [SerializeField] private IslandCamera islandCamera;
@@ -26,6 +27,9 @@ namespace PAP.Orbs
 
         [Tooltip("구슬을 업은 동안에만 바다로 떨어지지 않게 막는 투명 벽")]
         [SerializeField] private Collider[] seaWalls;
+
+        [SerializeField] private Soundscape soundscape;
+        [SerializeField] private KeyGuide guide;
 
         private bool isChoosing;
         private bool isMoving = true;
@@ -68,9 +72,11 @@ namespace PAP.Orbs
             yield return new WaitForSeconds(OpeningPause);
             visited = islands[0];
             yield return turtle.Dive(visited.transform.position - turtle.transform.position);
-            yield return islandCamera.ShowIsland(visited);
-            yield return firstOrb.DriftAshore(driftFrom.position, driftTo.position);
+            soundscape.Enter(visited);
+            StartCoroutine(firstOrb.DriftAshore(driftFrom.position, driftTo.position));
+            yield return islandCamera.ShowIsland(visited, OpeningZoom);
             yield return Land();
+            guide.Begin();
         }
 
         private IEnumerator Land()
@@ -108,7 +114,9 @@ namespace PAP.Orbs
             if (hovered == island) return;
             if (hovered != null) hovered.SetHighlighted(false);
             hovered = island;
-            if (hovered != null) hovered.SetHighlighted(true);
+            if (hovered == null) return;
+            hovered.SetHighlighted(true);
+            SoundPlayer.Play(Sound.Tick);
         }
 
         private IEnumerator EnterIsland(Island island)
@@ -116,8 +124,10 @@ namespace PAP.Orbs
             isChoosing = false;
             visited = island;
             SetHovered(null);
+            SoundPlayer.Play(Sound.Accept);
             foreach (WorldOrb orb in WorldOrb.All) orb.ShowGlint(false);
             yield return turtle.Dive(island.transform.position - turtle.transform.position);
+            soundscape.Enter(island);
             yield return islandCamera.ShowIsland(island);
             yield return Land();
         }
@@ -128,6 +138,7 @@ namespace PAP.Orbs
             turtle.SetControl(false);
             yield return turtle.Dive(turtle.transform.forward);
             visited.Visit(null);
+            soundscape.Enter(null);
             yield return islandCamera.ShowOverview();
             yield return turtle.SurfaceAt(hubPoint);
             StartChoosing();

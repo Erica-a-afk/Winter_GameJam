@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.UI;
 
 namespace PAP.EditorTools
@@ -9,7 +10,7 @@ namespace PAP.EditorTools
     public static class SettingsMenuBuilder
     {
         // 영어와 숫자는 Open Sans, 거기 없는 한글은 글꼴 설정에 이어 둔 Noto Sans KR로 나온다
-        private const string FontPath = BuildKit.Root + "/Fonts/OpenSans-Regular.ttf";
+        internal const string FontPath = BuildKit.Root + "/Fonts/OpenSans-Regular.ttf";
         // 1920 × 1080 화면에서 잰 자리
         private const float Left = 200f, Bottom = 100f, Width = 580f, RowHeight = 56f, MarkerSize = 40f, MarkerGap = 48f;
         private const int FontSize = 34;
@@ -27,10 +28,14 @@ namespace PAP.EditorTools
             (GameOption.Sharpness, "선명도"),
             (GameOption.Shadows, "그림자"),
             (GameOption.VSync, "수직 동기화"),
+            (GameOption.Volume, "전체 소리"),
+            (GameOption.Music, "배경음악"),
+            (GameOption.Nature, "자연 소리"),
+            (GameOption.Effects, "효과음"),
             (GameOption.Quit, "게임 끝내기")
         };
 
-        public static void Build(Light sun)
+        public static void Build(Light sun, AudioMixer mixer)
         {
             var holder = new GameObject("SettingsCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
             var canvas = holder.GetComponent<Canvas>();
@@ -67,11 +72,11 @@ namespace PAP.EditorTools
             arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f);
 
             var menu = holder.AddComponent<SettingsMenu>();
-            BuildKit.SetFields(menu, ("group", group), ("marker", marker), ("sun", sun));
+            BuildKit.SetFields(menu, ("group", group), ("marker", marker), ("sun", sun), ("mixer", mixer));
             BuildKit.SetArray(menu, "rows", rows);
         }
 
-        private static RectTransform Place(string name, Transform parent, Vector2 corner, Vector2 size)
+        internal static RectTransform Place(string name, Transform parent, Vector2 corner, Vector2 size)
         {
             var area = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             area.SetParent(parent, false);
@@ -81,14 +86,14 @@ namespace PAP.EditorTools
             return area;
         }
 
-        private static void Fill(RectTransform area)
+        internal static void Fill(RectTransform area)
         {
             area.anchorMin = Vector2.zero;
             area.anchorMax = Vector2.one;
             area.sizeDelta = Vector2.zero;
         }
 
-        private static Image Picture(Transform parent, string name, Color color)
+        internal static Image Picture(Transform parent, string name, Color color)
         {
             var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
             image.transform.SetParent(parent, false);
@@ -97,7 +102,7 @@ namespace PAP.EditorTools
             return image;
         }
 
-        private static Text Words(RectTransform row, string name, string words, Font font, TextAnchor side)
+        internal static Text Words(RectTransform row, string name, string words, Font font, TextAnchor side)
         {
             var text = new GameObject(name, typeof(Text)).GetComponent<Text>();
             text.transform.SetParent(row, false);

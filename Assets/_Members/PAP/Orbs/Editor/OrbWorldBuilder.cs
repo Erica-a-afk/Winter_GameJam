@@ -49,6 +49,7 @@ namespace PAP.Orbs.EditorTools
         public static void Build()
         {
             BuildKit.CreateMaterials();
+            SoundBuilder.Prepare();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Transform world = new GameObject("World").transform;
             Isle[] isles = TypeCache.GetTypesDerivedFrom<IsleRecipe>().Where(type => !type.IsAbstract).Select(type => (IsleRecipe)Activator.CreateInstance(type)).OrderBy(recipe => recipe.Order).Select(recipe => Create(world, recipe)).ToArray();
@@ -105,9 +106,12 @@ namespace PAP.Orbs.EditorTools
             OrbEnding.Build(isles.Select(isle => (isle.Island.transform, isle.Parts.Heart)).ToArray(), center, distance);
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
+            Camera view = Camera.main;
+            BuildKit.SetFields(game, ("guide", KeyGuideBuilder.Build(turtle.GetComponent<Turtle>(), plainOrb, view)));
+            OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
-            SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>());
+            SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();

@@ -17,6 +17,7 @@ namespace PAP.Orbs
         private const float WalkPace = 0.45f;
         private const float SettleTime = 1.5f;
 
+        [SerializeField] private Soundscape soundscape;
         [SerializeField] private HeartResult[] hearts;
         [Tooltip("다섯 섬이 모두 보이는 화면")]
         [SerializeField] private Cutscene worldScene;
@@ -43,6 +44,7 @@ namespace PAP.Orbs
             yield return new WaitForSeconds(WakePause);
             yield return worldScene.Hold(null);
             yield return new WaitForSeconds(OverviewTime);
+            soundscape.EnterEnding();
             yield return fade.Cover();
             diorama.SetActive(true);
             bearer.SetSwimming(false, true);

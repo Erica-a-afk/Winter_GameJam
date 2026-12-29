@@ -28,6 +28,7 @@ namespace PAP
         public void Scatter(Vector3 from)
         {
             dust.Play();
+            SoundPlayer.Play(Sound.GateBurst, transform.position);
             foreach (Collider blocker in blockers) blocker.enabled = false;
             foreach (Transform piece in pieces) Drop(piece, from);
         }

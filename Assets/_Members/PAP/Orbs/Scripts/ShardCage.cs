@@ -44,7 +44,11 @@ namespace PAP.Orbs
                 .Join(bolt.DOLocalRotate(Vector3.forward * (side * TiltAngle), HopTime))
                 .Append(bolt.DOLocalMove(lie, FallTime).SetEase(Ease.InQuad))
                 .Join(bolt.DOLocalRotate(Vector3.up * (index * LieAngle), FallTime).SetEase(Ease.InQuad))
-                .AppendCallback(() => gate.Puff(new Vector3(bolt.position.x, transform.position.y, bolt.position.z), LandDust))
+                .AppendCallback(() =>
+                {
+                    gate.Puff(new Vector3(bolt.position.x, transform.position.y, bolt.position.z), LandDust);
+                    SoundPlayer.Play(Sound.BoltDrop, bolt.position);
+                })
                 .Append(bolt.DOLocalJump(lie, BounceHeight, 1, BounceTime).SetEase(Ease.Linear))
                 .SetLink(gameObject).WaitForCompletion();
             if (IsShut) yield break;

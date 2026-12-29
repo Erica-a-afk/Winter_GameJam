@@ -33,6 +33,7 @@ namespace PAP.Orbs
         private const float FlySpin = 520f;
         private const float BounceHeight = 0.7f;
         private const float BounceTime = 0.35f;
+        private const float SecondBounce = 0.45f;
 
         // 우리에 갇힌 동안에는 창살 너머로 잘 보이게 크게 떠 있다가, 열리면 돌단으로 내려앉는다
         private const float CagedScale = 1.8f;
@@ -44,9 +45,13 @@ namespace PAP.Orbs
         private const float TapHeight = 0.13f;
         private const float TapTime = 0.26f;
 
-        private const float DriftTime = 4.2f;
-        private const float DriftBob = 0.16f;
-        private const int DriftWaves = 5;
+        // 첫 장면에서 물결을 타고 와 해변을 또르르 굴러 오르는 시간과, 물에서 까딱이는 높이와 횟수
+        private const float DriftTime = 1.7f;
+        private const float DriftBob = 0.14f;
+        private const int DriftWaves = 2;
+        // 다 구르면 똑바로 서도록 360의 배수여야 한다
+        private const float DriftRoll = 1440f;
+        private const float DriftVolume = 0.6f;
 
         private static readonly List<WorldOrb> Orbs = new List<WorldOrb>();
         private static readonly Collider[] Touches = new Collider[16];
@@ -93,7 +98,7 @@ namespace PAP.Orbs
             transform.DOKill();
             transform.DOScale(1f, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject);
             yield return transform.DOMove(rest, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject).WaitForCompletion();
-            dust.Play();
+            Land();
             yield return transform.DOJump(rest, TapHeight, 1, TapTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             isTravelling = false;
         }
@@ -109,7 +114,9 @@ namespace PAP.Orbs
             MergeSite left = Seat;
             Seat = null;
             base.PickUp(holdPoint, currentIsland, lift);
-            if (left != null) left.Remove();
+            if (left == null) return;
+            SoundPlayer.Play(Sound.OrbLift, transform.position);
+            left.Remove();
         }
 
         public override void Throw(Vector3 impulse, Collider thrower)
@@ -128,18 +135,26 @@ namespace PAP.Orbs
             }
         }
 
+        private void Land() => Land(1f);
+
+        private void Land(float volume)
+        {
+            dust.Play();
+            SoundPlayer.Play(Sound.OrbLand, transform.position, volume);
+        }
+
         // 구슬 속 땅이 늘 똑바로 서게 한다
         private void Rest()
         {
-            dust.Play();
+            Land();
             transform.DORotate(Vector3.zero, PopTime).SetLink(gameObject);
         }
 
         /// <summary>발밑의 땅이 사라지기 전에 다른 자리로 폴짝 옮긴다.</summary>
         public void HopTo(Vector3 ground) =>
-            transform.DOJump(ground + Vector3.up * Radius, TossHeight * 2f, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(dust.Play);
+            transform.DOJump(ground + Vector3.up * Radius, TossHeight * 2f, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(Land);
 
-        /// <summary>첫 장면. 물결에 떠밀려 해변으로 올라온다.</summary>
+        /// <summary>첫 장면. 물결에 실려 와 해변을 굴러 오르다 스르르 멈춘다.</summary>
         public IEnumerator DriftAshore(Vector3 from, Vector3 to)
         {
             isTravelling = true;
@@ -147,13 +162,11 @@ namespace PAP.Orbs
             Vector3 spin = Vector3.Cross(Vector3.up, end - start).normalized;
             yield return DOVirtual.Float(0f, 1f, DriftTime, t =>
             {
-                // 파도가 밀 때 쑥 나아가고 빠질 때 멈칫한다
-                float push = t - Mathf.Sin(t * DriftWaves * Mathf.PI * 2f) / (DriftWaves * Mathf.PI * 2f) * 0.8f;
-                Vector3 at = Vector3.Lerp(start, end, push);
-                at.y = Mathf.Lerp(start.y, end.y, Mathf.SmoothStep(0f, 1f, push * 2f - 1f)) + Mathf.Sin(t * DriftWaves * Mathf.PI * 2f) * DriftBob * (1f - t);
-                transform.SetPositionAndRotation(at, Quaternion.AngleAxis(push * 720f, spin));
-            }).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
-            transform.DORotate(Vector3.zero, TossTime).SetLink(gameObject);
+                Vector3 at = Vector3.Lerp(start, end, t);
+                at.y = Mathf.Lerp(start.y, end.y, Mathf.SmoothStep(0f, 1f, t * 2f - 1f)) + Mathf.Sin(t * DriftWaves * Mathf.PI * 2f) * DriftBob * (1f - t);
+                transform.SetPositionAndRotation(at, Quaternion.AngleAxis(t * DriftRoll, spin));
+            }).SetEase(Ease.OutQuad).SetLink(gameObject).WaitForCompletion();
+            SoundPlayer.Play(Sound.OrbLand, transform.position, DriftVolume);
             isTravelling = false;
         }
 
@@ -165,6 +178,7 @@ namespace PAP.Orbs
             transform.DOScale(SeatScale, SeatTime).SetEase(Ease.OutBack).SetLink(gameObject);
             transform.DORotate(Vector3.zero, SeatTime).SetLink(gameObject);
             yield return transform.DOJump(site.SeatPoint, SeatHeight, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+            SoundPlayer.Play(Sound.OrbSeat, transform.position);
             isTravelling = false;
             site.Insert(this);
         }
@@ -183,11 +197,12 @@ namespace PAP.Orbs
         {
             Vector3 way = ground - transform.position, end = ground + Vector3.up * Radius;
             float time = way.magnitude / FlySpeed;
+            SoundPlayer.Play(Sound.OrbFly, transform.position);
             transform.DORotate(Vector3.Cross(Vector3.up, way).normalized * FlySpin, time, RotateMode.WorldAxisAdd).SetEase(Ease.Linear).SetLink(gameObject);
             yield return transform.DOJump(end, FlyHeight, 1, time).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
-            dust.Play();
+            Land();
             yield return transform.DOJump(end, BounceHeight, 1, BounceTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
-            dust.Play();
+            Land(SecondBounce);
             transform.DORotate(Vector3.zero, PopTime).SetLink(gameObject);
         }
 

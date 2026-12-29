@@ -58,6 +58,7 @@ namespace PAP.Orbs
         /// <summary>우리에서 풀려난 조각이 점점 빠르게 솟아 화면 밖으로 사라진다.</summary>
         public IEnumerator Lift(int part)
         {
+            SoundPlayer.Play(Sound.ShardLift, pieces[part].position);
             for (int i = part; i < pieces.Length; i += Parts) pieces[i].DOMoveY(LiftHeight, LiftTime).SetRelative().SetEase(Ease.InCubic).SetLink(gameObject);
             yield return new WaitForSeconds(LiftTime);
         }
@@ -83,7 +84,12 @@ namespace PAP.Orbs
 
             yield return joining.WaitForCompletion();
             gathered++;
-            if (gathered == Parts) Completed?.Invoke();
+            if (gathered == Parts)
+            {
+                SoundPlayer.Play(Sound.RingDone, ring.position);
+                Completed?.Invoke();
+            }
+
             Refresh();
             if (IsAwake) yield return new WaitForSeconds(SpinRest);
         }
@@ -92,6 +98,7 @@ namespace PAP.Orbs
         {
             dust.transform.position = piece.position;
             dust.Emit(JoinDust);
+            SoundPlayer.Play(Sound.RingHit, piece.position);
             if (isLast) ring.DOPunchPosition(Vector3.down * PressDepth, KickTime, 6, 0.5f).SetLink(gameObject);
         }
 

@@ -171,6 +171,33 @@ namespace PAP.EditorTools
         /// <summary>항아리 쪽을 가리키는, 위를 향한 화살촉.</summary>
         public static Sprite ArrowMark(string path) => Mark(path, (u, v) => Mathf.Min(v + 0.45f, (0.62f - v - Mathf.Abs(u) * 1.4f) / 1.72f));
 
+        /// <summary>
+        /// 자판의 키 하나. 어두운 유리 같은 윗면에 흰 테를 두르고, 아래쪽을 두껍게 해 눌리는 물건으로 보이게 한다.
+        /// 가로세로 비율이 aspect인 칸에 맞춰 그린다.
+        /// </summary>
+        public static Sprite KeyCap(string path, float aspect)
+        {
+            const float corner = 0.26f, line = 0.055f, lip = 0.13f, edge = 0.95f;
+            Save(path, true, false, (x, y) =>
+            {
+                float u = ((x + 0.5f) / Size * 2f - 1f) * aspect, v = (y + 0.5f) / Size * 2f - 1f;
+                float whole = Inside(u, v, aspect - 1f + edge, -edge, edge), face = Inside(u, v, aspect - 1f + edge - line, -edge + line + lip, edge - line);
+                float isFace = Soft(face);
+                Color color = Color.Lerp(new Color(0.93f, 0.96f, 0.97f), new Color(0.07f, 0.13f, 0.17f), isFace);
+                color = Color.Lerp(color, new Color(0.62f, 0.69f, 0.73f), Soft(whole) * (1f - isFace) * Soft(-edge + line + lip - v));
+                color.a = Soft(whole) * Mathf.Lerp(1f, 0.72f, isFace);
+                return color;
+            });
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+
+            // 모서리가 둥근 네모. 안쪽이면 양수
+            float Inside(float u, float v, float half, float bottom, float top)
+            {
+                float a = Mathf.Abs(u) - half + corner, b = Mathf.Abs(v - (bottom + top) * 0.5f) - (top - bottom) * 0.5f + corner;
+                return corner - new Vector2(Mathf.Max(a, 0f), Mathf.Max(b, 0f)).magnitude - Mathf.Min(Mathf.Max(a, b), 0f);
+            }
+        }
+
         private static Sprite Mark(string path, Func<float, float, float> inside)
         {
             const float rim = 0.07f, rimAlpha = 0.6f;

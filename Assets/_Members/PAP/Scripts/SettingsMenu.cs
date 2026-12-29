@@ -1,6 +1,7 @@
 using System.Collections;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
@@ -21,6 +22,7 @@ namespace PAP
         [SerializeField] private RectTransform marker;
         [SerializeField] private SettingsRow[] rows;
         [SerializeField] private Light sun;
+        [SerializeField] private AudioMixer mixer;
 
         private GameOptions options;
         private bool isOpen;
@@ -34,10 +36,13 @@ namespace PAP
 
         private void Awake()
         {
-            options = new GameOptions(sun);
+            options = new GameOptions(sun, mixer);
             group.alpha = 0f;
             Refresh();
         }
+
+        // 믹서는 씬이 다 깨어난 다음에야 값을 받는다
+        private void Start() => options.ApplySound();
 
         // 연 채로 씬이 끝나도 시간이 멈춰 있지 않게 한다
         private void OnDestroy()
@@ -81,6 +86,7 @@ namespace PAP
 
         private void Close()
         {
+            SoundPlayer.Play(Sound.Accept);
             isOpen = false;
             if (screenTime < float.MaxValue) ApplyScreen();
             options.Save();
@@ -129,6 +135,7 @@ namespace PAP
         private void Choose(int row)
         {
             chosen = row;
+            SoundPlayer.Play(Sound.Tick);
             isQuitAsked = false;
             Refresh();
         }
@@ -154,6 +161,7 @@ namespace PAP
             GameOption option = rows[chosen].Option;
             if (option is GameOption.Resume or GameOption.Quit) return;
             options.Step(option, way);
+            SoundPlayer.Play(Sound.Accept);
             if (option is GameOption.ScreenSize or GameOption.FullScreen) screenTime = Time.unscaledTime + ScreenDelay;
             Refresh();
         }

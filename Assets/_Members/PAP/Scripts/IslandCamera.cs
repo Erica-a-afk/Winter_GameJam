@@ -63,9 +63,9 @@ namespace PAP
         }
 
         /// <summary>입구 해변 화면으로 내려간다. 거북이가 뭍에 오를 때까지 그 화면에 머문다.</summary>
-        public IEnumerator ShowIsland(Island destination)
+        public IEnumerator ShowIsland(Island destination, float time = TravelBlend)
         {
-            SetBlend(TravelBlend);
+            SetBlend(time);
             overviewCamera.Priority = IdlePriority;
             UseArea(destination.FindArea(destination.SpawnPoint.position));
             yield return WaitForBlend();

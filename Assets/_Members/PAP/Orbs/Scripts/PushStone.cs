@@ -49,12 +49,14 @@ namespace PAP.Orbs
         {
             Cell = cell;
             dust.Play();
+            SoundPlayer.Play(Sound.StonePush, transform.position);
             return transform.DOMove(yard.PlaceOf(cell), SlideTime + (count - 1) * GlideTime).SetEase(Ease.InOutSine).SetLink(gameObject);
         }
 
         /// <summary>막혀서 꿈쩍도 하지 않는다.</summary>
         public void Nudge(Vector3 way)
         {
+            SoundPlayer.Play(Sound.Nudge, transform.position);
             model.DOKill(true);
             model.DOPunchRotation(Vector3.Cross(Vector3.up, way) * NudgeAngle, NudgeTime, 6, 0.5f).SetLink(gameObject);
         }
@@ -63,6 +65,7 @@ namespace PAP.Orbs
         {
             IsSettled = true;
             dust.Play();
+            SoundPlayer.Play(Sound.StoneSettle, transform.position);
             return transform.DOMoveY(yard.PlaceOf(Cell).y - SettleDepth, SettleTime).SetEase(Ease.OutBounce).SetLink(gameObject);
         }
 
@@ -83,6 +86,7 @@ namespace PAP.Orbs
                 IsSettled = false;
                 transform.position = yard.PlaceOf(start);
                 dust.Play();
+                SoundPlayer.Play(Sound.Nudge, transform.position);
             })
             .Append(transform.DOScale(1f, ReturnTime).SetEase(Ease.OutBack))
             .SetLink(gameObject);
