@@ -20,6 +20,7 @@ Shader "PAP/Surface"
         _Bloom ("Bloom", Range(0, 1)) = 0
         [Toggle] _Mood ("Isle Mood", Float) = 1
         _Moss ("Moss", Range(0, 1)) = 1
+        _Cover ("눈, 모래, 재가 덮이는 정도", Range(0, 1)) = 1
         [HideInInspector] _StencilMark ("Stencil Mark", Float) = 0
     }
     SubShader
@@ -33,7 +34,7 @@ Shader "PAP/Surface"
         #include "PAPCommon.hlsl"
         #include "PAPMood.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Layer, _Terrain, _PathLayer, _ShoreLayer, _CliffLayer, _Detail, _Bump, _Smooth, _Dissolve, _Bloom, _Mood, _Moss;
+            float _Layer, _Terrain, _PathLayer, _ShoreLayer, _CliffLayer, _Detail, _Bump, _Smooth, _Dissolve, _Bloom, _Mood, _Moss, _Cover;
         CBUFFER_END
         void ClipDissolve(float2 pixel)
         {
@@ -215,7 +216,14 @@ Shader "PAP/Surface"
                 // 볕에 바랜 곳과 때가 낀 곳
                 albedo *= 1.0 + wide * 0.34;
                 float rim = 0, wet = 0;
-                if (_Mood > 0.5) wet = ApplyMood(IsleMood(i.world, rim) * float4(1, 1, 1, _Moss), i.world, n.y - _Terrain * saturate(i.surface.x) * 0.52, dot(t.tint, 0.333), albedo);
+                float4 mood = IsleMood(i.world, rim);
+                mood.w *= _Moss;
+                mood.x *= _Cover;
+                mood.z = max(mood.z, mood.z * _Cover);
+                // 사막의 모래는 땅에만 두껍게 덮인다. 땅 위에 선 것들은 제 빛깔이 남아야 무엇인지 보인다
+                float dust = saturate(mood.y - 1.0);
+                mood.y = min(mood.y, 1.0) * lerp(1.0, lerp(0.6, 1.0, _Terrain) * _Cover, dust) + dust * lerp(0.42, 1.0, _Terrain) * _Cover;
+                if (_Mood > 0.5) wet = ApplyMood(mood, i.world, n.y - _Terrain * saturate(i.surface.x) * 0.52, dot(t.tint, 0.333), albedo);
                 n = SafeNormal(n + bend * _Bump * (1.0 - wet * 0.4));
 
                 float ao = lerp(1.0, t.ao, _Detail);

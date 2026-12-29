@@ -7,7 +7,7 @@ namespace PAP.Orbs
     /// <summary>밟으면 퍼즐이 처음으로 돌아가는 발판.</summary>
     public class ResetPlate : MonoBehaviour
     {
-        private const float PressDepth = 0.11f;
+        private const float PressDepth = 0.14f;
         private const float PressTime = 0.18f;
 
         [SerializeField] private BoxCollider sensor;

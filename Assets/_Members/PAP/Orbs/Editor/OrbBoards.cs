@@ -21,7 +21,7 @@ namespace PAP.Orbs.EditorTools
         private const float BoardLift = 0.14f;
         private const float StoneCell = 2f, ChannelCell = 2f, IceCell = 1.6f, LavaCell = 1.9f, MixCell = 2f;
         // 복합 판의 선로가 땅에서 뜬 높이. 판석과 얼음 위로 침목이 보인다
-        private const float RailLift = 0.1f;
+        private const float RailLift = 0.1f, BedLift = 0.07f;
         // 판 둘레에서 비워 두는 너비
         private const float Apron = 1.3f;
         // 되돌리는 장치가 판과 한 화면에 드는 거리
@@ -38,7 +38,9 @@ namespace PAP.Orbs.EditorTools
         // 섬의 바위 빛이 도는 돌
         private readonly Color stoneTone;
         // 판의 얼음과 판석. 판석에는 이끼가 옅게만 껴서 풀밭과 갈린다
-        private readonly Material iceSheet, boardStone, boardLava;
+        // 판의 돌과, 밀고 밟는 장치에 눈과 모래와 재가 덮이는 정도. 섬이 어떻게 바뀌어도 장치는 또렷해야 한다
+        private const float BoardCover = 0.35f, DeviceCover = 0.15f;
+        private readonly Material iceSheet, boardStone, boardLava, device;
 
         // 지금 짓는 판
         private Board board;
@@ -60,6 +62,10 @@ namespace PAP.Orbs.EditorTools
             boardStone = BuildKit.GetSurface("Orb_BoardStone");
             // 숲의 구슬을 꽂아도 판에는 이끼가 끼지 않는다. 풀이 타일을 뚫은 것처럼 보이기 때문이다
             boardStone.SetFloat("_Moss", 0f);
+            boardStone.SetFloat("_Cover", BoardCover);
+            device = BuildKit.GetSurface("Orb_Device");
+            device.SetFloat("_Moss", 0f);
+            device.SetFloat("_Cover", DeviceCover);
             boardLava = BuildKit.GetMaterial("Orb_BoardLava", "PAP/Lava");
             boardLava.CopyPropertiesFromMaterial(BuildKit.LavaLake);
             // 판의 용암은 바닥에서 4cm 떠 있다. 그보다 깊이 출렁이면 땅이 둥글게 뚫고 나온다
@@ -85,6 +91,10 @@ namespace PAP.Orbs.EditorTools
             }
 
             foreach (Board board in layout.Boards) boards.Raise(board, resultsOf(board));
+            // 아직 풍경을 꾸미기 전이라 여기 있는 것은 모두 판의 장치다
+            foreach (Transform holder in parts.Puzzles.Select(puzzle => puzzle.transform).Concat(parts.Worlds.Where(world => world != null).Select(world => world.Root)))
+                foreach (Renderer part in holder.GetComponentsInChildren<Renderer>(true))
+                    if (part.sharedMaterial == BuildKit.Solid) part.sharedMaterial = boards.device;
         }
 
         private static bool HasReset(Board board) => board.Kind is BoardKind.Stones or BoardKind.Rails or BoardKind.Mix;
@@ -202,9 +212,10 @@ namespace PAP.Orbs.EditorTools
             return box;
         }
 
-        private const float ResetHalf = 0.7f, ResetLift = 0.05f;
+        private const float ResetHalf = 0.85f, ResetLift = 0.05f;
 
-        private ResetPlate Reset()
+        // 되돌리는 발판이 놓일 높이까지 잰 자리
+        private Vector3 ResetSpot()
         {
             Vector2 at = resets[board] - center;
             // 구슬 속 땅은 섬의 땅과 이어지는 곳에서 조금 낮다. 둘 다 재어 발판 둘레에서 가장 높은 곳에 올려야 묻히지 않는다
@@ -215,7 +226,12 @@ namespace PAP.Orbs.EditorTools
                 place.y = Mathf.Max(place.y, world.On(near).y, site.Plan.Height(center + near));
             }
 
-            Transform plate = RailSet.ResetPlate(site, world.Root, place + Vector3.up * ResetLift, out BoxCollider sensor);
+            return place + Vector3.up * ResetLift;
+        }
+
+        private ResetPlate Reset()
+        {
+            Transform plate = RailSet.ResetPlate(site, world.Root, ResetSpot(), out BoxCollider sensor);
             var reset = plate.parent.gameObject.AddComponent<ResetPlate>();
             BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate));
             return reset;
@@ -478,7 +494,8 @@ namespace PAP.Orbs.EditorTools
         /// <summary>첫 수레가 바위를 실었다. 그것이 동쪽 끝의 누름쇠에 닿으면 풀린다.</summary>
         private void Rails(YardResult[] results)
         {
-            float ground = layout.HeightOf(board.Level);
+            // 구슬 속 땅은 섬의 땅보다 조금 높다. 그만큼 올려야 침목이 모래에 묻히지 않는다
+            float ground = layout.HeightOf(board.Level) + BedLift;
             var track = new RailTrack(board.Corner, board.Cells);
             var puzzle = Begin<RailPuzzle>();
             var rails = new RailSet(site, "OrbRails", track, world.Root, null, ground);
@@ -491,7 +508,7 @@ namespace PAP.Orbs.EditorTools
 
             ResultPlug plug = Plug(track, board.Goal, ground, results);
             rails.Join(plug, board.Goal.x, board.Goal.y);
-            rails.Finish(resets[board], track.Links.Keys.Where(cell => !IsInside(track, cell)).ToArray());
+            rails.Finish(ResetSpot(), track.Links.Keys.Where(cell => !IsInside(track, cell)).ToArray());
             rails.Yard.enabled = false;
             plug.transform.SetParent(IsInside(track, board.Goal) ? world.Root : root, true);
 

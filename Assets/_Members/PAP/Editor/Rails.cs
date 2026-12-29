@@ -178,10 +178,13 @@ namespace PAP.EditorTools
         }
 
         /// <summary>broken에 적은 칸에는 레일을 깔지 않는다. resetAt은 수레를 되돌리는 발판 자리.</summary>
-        public void Finish(Vector2 resetAt, params Vector2Int[] broken)
+        public void Finish(Vector2 resetAt, params Vector2Int[] broken) => Finish(site.Plan.OnGround(resetAt, 0.08f), broken);
+
+        /// <summary>발판이 놓일 높이까지 정해 준다</summary>
+        public void Finish(Vector3 resetAt, params Vector2Int[] broken)
         {
             LayTrack(owner == site.Root ? Root : owner, cell => !broken.Contains(cell));
-            Transform plate = ResetPlate(site, owner, site.Plan.OnGround(resetAt, 0.08f), out BoxCollider sensor);
+            Transform plate = ResetPlate(site, owner, resetAt, out BoxCollider sensor);
 
             var serialized = new SerializedObject(yard);
             serialized.FindProperty("cellSize").floatValue = RailTrack.Cell;
@@ -233,7 +236,15 @@ namespace PAP.EditorTools
         public static Transform ResetPlate(IslandSite site, Transform parent, Vector3 at, out BoxCollider sensor)
         {
             Transform holder = BuildKit.Child(parent, "ResetPlate", at);
-            Transform plate = JarDevices.Plate(site, holder);
+            // 땅에 박힌 돌테에서 금빛 단추가 솟아 있고, 밟으면 돌테 속으로 들어간다
+            BuildKit.Model(holder, "Collar", site.MeshName("ResetCollar"), Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Shade(Structures.Stone, 0.8f), 8, new Vector2(1.42f, -0.2f), new Vector2(1.36f, 0.04f), new Vector2(1.28f, 0.08f), new Vector2(1.02f, 0.08f), new Vector2(1f, -0.06f)));
+            Transform plate = BuildKit.Model(holder, "Plate", site.MeshName("ResetButton"), Vector3.zero, 0f, m =>
+            {
+                m.Turned(Vector3.zero, Vector3.up, Structures.Gold, 8, new Vector2(0.97f, -0.15f), new Vector2(0.97f, 0.12f), new Vector2(0.9f, 0.17f), new Vector2(0.72f, 0.17f));
+                m.Turned(Vector3.zero, Vector3.up, Shade(Structures.StoneDark, 0.8f), 8, new Vector2(0.72f, 0.17f), new Vector2(0.7f, 0.14f), new Vector2(0f, 0.14f));
+            }).transform;
+            var top = plate.gameObject.AddComponent<BoxCollider>();
+            (top.center, top.size) = (Vector3.zero, new Vector3(1.6f, 0.2f, 1.6f));
             sensor = site.Trigger(holder, "Sensor", Vector3.up * 0.6f, new Vector3(2f, 1.3f, 2f));
             // 발판 옆의 도르래. 밟으면 수레가 처음 자리로 끌려온다는 것을 보여 준다
             GameObject winch = BuildKit.Model(holder, "Winch", site.MeshName("Winch"), new Vector3(0f, 0f, 1.6f), 0f, m =>
