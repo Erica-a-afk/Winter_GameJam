@@ -285,7 +285,8 @@ namespace PAP.Orbs.EditorTools
                 }).transform;
                 pieces.Add(piece);
                 Transform rest = BuildKit.Child(foot.transform, "Caged", foot.transform.InverseTransformPoint(site.Root.TransformPoint(rests[i])));
-                rest.localRotation = Quaternion.Euler(i % 2 * 24f - 12f, i * 57f, i * 40f);
+                // 두 조각을 마주 보게 눕혀 끊어진 고리로 읽히게 한다
+                rest.localRotation = Quaternion.Euler(0f, i / 3 * 180f - 90f, 0f) * Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 0f, -middle);
                 fallen.Add(rest);
             }
 

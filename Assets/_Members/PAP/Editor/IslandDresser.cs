@@ -151,6 +151,8 @@ namespace PAP.EditorTools
             BuildKit.Part(root, "Cliffs", BuildKit.SaveMesh(plan.Name + "_Cliffs", mesh.ToMesh()), BuildKit.Solid);
         }
 
+        private const float SlopeThickness = 0.4f;
+
         private void BuildPaths()
         {
             var mesh = new LowPolyMesh();
@@ -186,6 +188,12 @@ namespace PAP.EditorTools
                 GameObject part = BuildKit.Part(root, "Steps", BuildKit.SaveMesh($"{plan.Name}_Steps_{plan.Ramps.IndexOf(ramp)}", steps.ToMesh()), BuildKit.Solid);
                 part.transform.localPosition = new Vector3(ramp.A.x, ramp.HeightA, ramp.A.y);
                 part.transform.localRotation = Quaternion.Euler(0f, Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg, 0f);
+                // 울퉁불퉁한 땅 대신 곧은 비탈을 밟고 오른다. 양 끝은 위아래 땅과 높이가 같아 턱이 없다
+                float rise = ramp.HeightB - ramp.HeightA;
+                Quaternion tilt = Quaternion.Euler(-Mathf.Atan2(rise, way.magnitude) * Mathf.Rad2Deg, 0f, 0f);
+                Transform slope = BuildKit.Child(part.transform, "Slope", new Vector3(0f, rise, way.magnitude) * 0.5f + tilt * Vector3.down * (SlopeThickness * 0.5f));
+                slope.localRotation = tilt;
+                slope.gameObject.AddComponent<BoxCollider>().size = new Vector3(ramp.HalfWidth * 2f + 0.4f, SlopeThickness, new Vector2(rise, way.magnitude).magnitude);
             }
 
             GameObject stones = BuildKit.Part(root, "PathStones", BuildKit.SaveMesh(plan.Name + "_Paths", mesh.ToMesh()), BuildKit.Solid);

@@ -146,6 +146,7 @@ namespace PAP.Orbs.EditorTools
             OrbBloom.Plant(site, parts);
             new IslandDresser(plan, root, Props()).Dress();
             plan.IsCut = false;
+            Sightlines.Clear(site, IsleLayout.Of(plan));
 
             Wall(root, "TurtleWall", plan.Name + "_Wall", plan.BuildWalls());
             Vector2 inward = (plan.BeachIn - plan.BeachOut).normalized;

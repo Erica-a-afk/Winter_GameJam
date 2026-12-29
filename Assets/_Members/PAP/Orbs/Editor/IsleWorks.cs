@@ -36,7 +36,7 @@ namespace PAP.Orbs.EditorTools
                 parts.Cage = OrbKit.Cage(site, treasure, OrbCage, recipe.Stone, 0, out _);
             }
 
-            parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 0.7f - 0.35f, i / 3 * 0.3f - 0.15f), 1.1f + i / 3 * 0.35f)).ToArray());
+            parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 1.1f - 0.55f, 0f), 0.85f)).ToArray());
             ShardResult[] shards = layout.Shards.Select((at, part) => Shard(site, at, part, recipe.Stone, parts.Heart, layout.Boards.First(board => board.Seam == part).Area.center)).ToArray();
             OrbBoards.Build(site, parts, layout, plan.Seed, board => new[]
             {

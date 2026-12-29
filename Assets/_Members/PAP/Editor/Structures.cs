@@ -42,7 +42,7 @@ namespace PAP.EditorTools
             {
                 float t = (i + 0.5f) / count;
                 for (int s = -1; s <= 1; s += 2)
-                    m.Slab(new Vector3(s * halfWidth * 0.47f + Range(random, -0.05f, 0.05f), rise * t - 0.12f, length * t), new Vector3(halfWidth * 0.93f, 0.32f, length / count * 0.98f), Range(random, -2f, 2f), Shade(color, Range(random, 0.85f, 1.1f)), random.Next(), 0.05f, 0.035f);
+                    m.Slab(new Vector3(s * halfWidth * 0.47f + Range(random, -0.05f, 0.05f), rise * t - 0.2f, length * t), new Vector3(halfWidth * 0.93f, 0.32f, length / count * 0.98f), Range(random, -2f, 2f), Shade(color, Range(random, 0.85f, 1.1f)), random.Next(), 0.05f, 0.035f);
             }
         }
 

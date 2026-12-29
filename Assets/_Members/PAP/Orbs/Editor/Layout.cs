@@ -87,6 +87,8 @@ namespace PAP.Orbs.EditorTools
     public class IsleLayout
     {
         public const float BrookDepth = 0.4f, LavaBed = 0.7f;
+        // 비탈 가운데와 판 가장자리에서 물가까지 적어도 이만큼은 땅이다
+        private const float StepShore = 4.4f, BoardShore = 3.2f;
         private const float RampHalf = 2f, PondDepth = 1.4f, HoleRadius = 5f, DropHalf = 1.4f;
         // 비탈 화면. 문과 비탈 양 끝이 들어올 만큼만 넓다
         private const float StepHalfX = 9.6f, StepHalfZ = 7.4f;
@@ -122,6 +124,14 @@ namespace PAP.Orbs.EditorTools
             foreach (Level level in Levels) plan.Raise(level.Corners, level.Height);
             peaks?.Invoke();
             Straits.Shape(plan, this);
+            // 땅이 끊긴 물 위를 지나는 비탈과, 해안선이 모서리를 파먹는 판의 밑을 땅으로 채운다. 비우면 계단과 돌판만 허공에 떠서 거북이가 빠진다
+            foreach (Step step in Steps)
+            {
+                Vector2[] line = { step.Foot, step.Head };
+                plan.Firm.Add((p => StepShore - LineDistance(p, line), false));
+            }
+
+            foreach (Rect area in Boards.GroupBy(board => board.Seam).Select(seam => seam.First().Area)) plan.Firm.Add((p => BoardShore - OrbBoards.Distance(area, p), true));
             foreach (Vector3 pond in Ponds)
             {
                 Vector2 middle = V(pond.x, pond.y);

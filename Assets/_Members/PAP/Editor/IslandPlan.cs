@@ -28,6 +28,10 @@ namespace PAP.EditorTools
         private const float MaxSlope = 0.72f;
         private const float LowestGround = 1.75f;
         private const float RampEnds = 0.4f;
+        // 디딤돌 바깥으로 땅이 더 나오는 너비. 좁으면 계단 끝을 밟다가 빠진다
+        private const float RampShoulder = 0.8f;
+        // 디딤돌 밑의 땅을 꺼뜨리는 깊이
+        private const float RampSink = 0.25f;
         private const float RampClearEnds = 1.3f;
         private const float RampClearSide = 0.5f;
         private const float TurtleRadius = 0.36f;
@@ -101,6 +105,8 @@ namespace PAP.EditorTools
         public float Dunes;
         public Palette Colors;
         public Vector3[] Land; // x, z, 반지름
+        /// <summary>해안선이 파고들면 안 되는 자리. 안쪽으로 들어온 거리를 돌려준다. IsMerged면 조각이 붙었을 때만 땅이다</summary>
+        public readonly List<(Func<Vector2, float> Inside, bool IsMerged)> Firm = new List<(Func<Vector2, float>, bool)>();
         public Vector2 BeachIn, BeachOut;
         public float BeachHalfWidth = 5f;
         /// <summary>바다 쪽으로 갈수록 벌어지는 정도. 0이면 곧은 해변</summary>
@@ -214,8 +220,14 @@ namespace PAP.EditorTools
             {
                 float t = Project(p, a, b, out float side);
                 float ends = Smooth((Mathf.Min(t, 1f - t) * Vector2.Distance(a, b) + 0.5f) / 0.5f);
-                return ends * Smooth((halfWidth + 0.35f - Mathf.Abs(side)) / 0.7f);
-            }, p => Mathf.Lerp(heightA, heightB, Mathf.Clamp01(Project(p, a, b, out _))));
+                return ends * Smooth((halfWidth + RampShoulder - Mathf.Abs(side)) / 0.7f);
+            }, p =>
+            {
+                float t = Project(p, a, b, out float side), end = Mathf.Min(t, 1f - t) * Vector2.Distance(a, b);
+                // 디딤돌 밑의 땅은 조금 꺼뜨려서 모래나 풀이 돌 위로 올라오지 않게 한다. 거북이는 IslandDresser가 까는 비탈을 밟는다
+                float sink = RampSink * Smooth((halfWidth + 0.2f - Mathf.Abs(side)) / 0.4f) * Smooth(end / 0.6f);
+                return Mathf.Lerp(heightA, heightB, Mathf.Clamp01(t)) - sink;
+            });
         }
 
         public void AddRoom(string name, float x, float z, float halfX, float halfZ, float height, float pitch = 54f, bool isIndoor = false) =>
@@ -289,7 +301,10 @@ namespace PAP.EditorTools
 
             float noise = (Mathf.PerlinNoise(p.x * 0.11f + Seed * 13f, p.y * 0.11f + 60f) - 0.5f) * 2.2f
                         + (Mathf.PerlinNoise(p.x * 0.34f + 20f, p.y * 0.34f + Seed * 5f) - 0.5f) * 0.9f;
-            return inland + noise * CoastNoise * calm;
+            inland += noise * CoastNoise * calm;
+            foreach ((Func<Vector2, float> inside, bool isMerged) in Firm)
+                if (!isMerged || !IsCut) inland = Mathf.Max(inland, inside(p));
+            return inland;
         }
 
         public float BeachWeight(Vector2 p, out float height)
@@ -338,6 +353,8 @@ namespace PAP.EditorTools
                 float roll = Cave != null ? 0f : (Mathf.PerlinNoise(p.x * 0.17f + Seed, p.y * 0.17f + 9f) - 0.5f) * 0.22f;
                 if (Dunes > 0f) roll += Dunes * Mathf.Pow(Mathf.Sin(p.x * 0.26f + p.y * 0.48f + Mathf.Sin(p.x * 0.3f) * 0.8f) * 0.5f + 0.5f, 2f);
                 foreach (Vector3 flat in Flats) roll *= Smooth(Vector2.Distance(p, new Vector2(flat.x, flat.y)) - flat.z);
+                // 계단과 그 위아래 발치에는 모래 언덕이 쌓이지 않는다
+                foreach (Ramp ramp in Ramps) roll *= Smooth((LineDistance(p, new[] { ramp.A, ramp.B }) - ramp.HalfWidth - 0.5f) / 1.5f);
                 height = (height + roll) * (height > 0f ? Smooth(d / 0.9f) : 1f);
             }
 

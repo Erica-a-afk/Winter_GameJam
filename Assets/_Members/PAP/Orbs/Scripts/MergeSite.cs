@@ -14,8 +14,8 @@ namespace PAP.Orbs
     /// </summary>
     public class MergeSite : MonoBehaviour
     {
-        private const float SeatReach = 2.7f;
-        private const float SeatFacing = 0.35f;
+        private const float SeatReach = 3.2f;
+        private const float SeatFacing = 0.2f;
         private const float SinkDepth = 16f;
         // 덩이 하나가 떠올라 맞물리는 시간과, 다음 덩이까지의 사이. 모두 붙는 데 걸리는 시간은 덩이 수와 상관없이 비슷하다
         private const float RiseTime = 1.7f, SpreadTime = 1.3f;

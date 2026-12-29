@@ -32,7 +32,7 @@ namespace PAP
         private const float SeaHeight = -0.04f;
         private const float DryHeight = 0.12f;
 
-        private const float PickUpRadius = 0.95f;
+        private const float PickUpRadius = 1.3f;
         private const float PickUpForward = 0.35f;
         private const float ThrowForwardImpulse = 14f;
         private const float ThrowUpImpulse = 8f;
@@ -76,7 +76,8 @@ namespace PAP
         // 구멍으로 들어온 동굴 천장의 높이
         private const float DropInHeight = 7f;
         // 수레 앞 이만큼 안에 몸이 있으면 닿은 것으로 친다
-        private const float PushReach = 0.2f;
+        // 바짝 붙지 않아도 밀리도록 몸보다 조금 크게 앞을 더듬는다
+        private const float PushReach = 0.35f, PushMargin = 0.12f;
         // 구르는 수레에 이만큼 넘게 파묻히면 옆으로 비켜난다
         private const float SquashDepth = 0.08f;
         private const float DodgeGap = 0.04f;
@@ -378,13 +379,20 @@ namespace PAP
         // 수레 쪽으로 계속 걸으면 민다. 부딪힌 면의 각도 대신 서 있는 자리와 걷는 방향만 본다
         private void PushCart(Vector3 direction)
         {
-            int count = Physics.OverlapSphereNonAlloc(BodyCenter + direction * PushReach, controller.radius, nearby, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapSphereNonAlloc(BodyCenter + direction * PushReach, controller.radius + PushMargin, nearby, ~0, QueryTriggerInteraction.Ignore);
+            IPushable best = null;
+            Vector3 bestWay = Vector3.zero;
+            float bestSide = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
                 if (!nearby[i].TryGetComponent(out IPushable thing) || !thing.TryFindPush(transform.position, direction, out Vector3 way)) continue;
-                thing.Lean(way);
-                return;
+                // 여럿이 닿으면 가장 정면에 있는 것만 민다
+                float side = Mathf.Abs(Vector3.Dot(nearby[i].transform.position - transform.position, Vector3.Cross(Vector3.up, way)));
+                if (side >= bestSide) continue;
+                (best, bestWay, bestSide) = (thing, way, side);
             }
+
+            best?.Lean(bestWay);
         }
 
         // 굴러오는 수레는 거북이를 빈 옆자리로 밀어낸다
