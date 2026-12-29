@@ -66,7 +66,11 @@ namespace PAP.Orbs.EditorTools
                 plan.Cut(new[] { root, middle }, isLaunch ? HighHalf : LowHalf, height, 1f);
                 plan.Flats.Add(Blob(stand, StandBack));
                 plan.Bare.Add(Blob(stand, StandBack));
-                plan.AddRoom("Strait_" + strait.From + strait.To, middle.x, middle.y, 12f, 8.6f, height, 50f);
+                plan.AddRoom(ThrowViews.NameOf(strait.From, strait.To), middle.x, middle.y, 12f, 8.6f, height, 50f, isLaunch);
+                if (!isLaunch) continue;
+                // 던지는 돌마루에 서 있는 동안에는 건너편 둥지까지 담은 화면을 붙든다. 구도는 섬을 다 놓은 뒤 ThrowViews가 잡는다
+                plan.Rooms[^1].Zone = V(ThrowViews.ZoneHalf, ThrowViews.ZoneHalf);
+                plan.Rooms[^1].ZoneOffset = stand - middle;
             }
 
             plan.Land = land.ToArray();
