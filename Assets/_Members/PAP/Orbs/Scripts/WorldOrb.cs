@@ -35,6 +35,14 @@ namespace PAP.Orbs
         private const float BounceTime = 0.35f;
         private const float SecondBounce = 0.45f;
 
+        // 한곳에 여럿이 떨어질 때 차지하는 차례. 가운데, 위, 아래, 왼쪽, 오른쪽, 그리고 네 귀퉁이
+        private static readonly Vector3[] Around =
+        {
+            Vector3.zero, Vector3.forward, Vector3.back, Vector3.left, Vector3.right,
+            new Vector3(-1f, 0f, 1f), new Vector3(1f, 0f, 1f), new Vector3(-1f, 0f, -1f), new Vector3(1f, 0f, -1f)
+        };
+        private const float Spacing = 1.35f, SpotDrop = 0.4f;
+
         // 우리에 갇힌 동안에는 창살 너머로 잘 보이게 크게 떠 있다가, 열리면 돌단으로 내려앉는다
         private const float CagedScale = 1.8f;
         private const float CagedHeight = 0.85f;
@@ -68,6 +76,8 @@ namespace PAP.Orbs
         [SerializeField] private Renderer silhouette;
 
         private bool isTravelling;
+        // 날아가는 동안 내려앉기로 한 자리. 잇달아 던져도 같은 곳에 겹치지 않는다
+        private Vector3? goal;
 
         public static IReadOnlyList<WorldOrb> All => Orbs;
         public OrbTheme Theme => theme;
@@ -151,8 +161,37 @@ namespace PAP.Orbs
         }
 
         /// <summary>발밑의 땅이 사라지기 전에 다른 자리로 폴짝 옮긴다.</summary>
-        public void HopTo(Vector3 ground) =>
-            transform.DOJump(ground + Vector3.up * Radius, TossHeight * 2f, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(Land);
+        public void HopTo(Vector3 ground)
+        {
+            goal = FindSpot(ground);
+            transform.DOJump(goal.Value + Vector3.up * Radius, TossHeight * 2f, 1, SeatTime).SetEase(Ease.Linear).SetLink(gameObject).OnComplete(() =>
+            {
+                goal = null;
+                Land();
+            });
+        }
+
+        // center 둘레에서 다른 구슬이 없고 발밑에 땅이 이어진 첫 자리
+        private Vector3 FindSpot(Vector3 center)
+        {
+            foreach (Vector3 offset in Around)
+            {
+                Vector3 at = center + offset * Spacing;
+                if (IsTaken(at)) continue;
+                if (offset == Vector3.zero) return center;
+                if (Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.point.y - center.y) < SpotDrop) return hit.point;
+            }
+
+            return center;
+        }
+
+        private bool IsTaken(Vector3 at) => Orbs.Exists(orb =>
+        {
+            if (orb == this || orb.IsHeld || orb.Seat != null) return false;
+            Vector3 gap = (orb.goal ?? orb.transform.position) - at;
+            gap.y = 0f;
+            return gap.magnitude < Radius * 2f;
+        });
 
         /// <summary>첫 장면. 물결에 실려 와 해변을 굴러 오르다 스르르 멈춘다.</summary>
         public IEnumerator DriftAshore(Vector3 from, Vector3 to)
@@ -186,10 +225,9 @@ namespace PAP.Orbs
         private IEnumerator Fly(LaunchSpot spot)
         {
             isTravelling = true;
-            // 둥지에 먼저 온 구슬이 있으면 그 옆에 떨어진다
-            Vector3 landing = spot.Landing.position;
-            while (Orbs.Exists(orb => orb.IsLoose && Vector3.Distance(orb.transform.position, landing) < Radius * 2f)) landing += spot.Landing.right * (Radius * 2.6f);
-            yield return Soar(landing);
+            goal = FindSpot(spot.Landing.position);
+            yield return Soar(goal.Value);
+            goal = null;
             isTravelling = false;
         }
 

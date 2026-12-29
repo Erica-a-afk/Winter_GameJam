@@ -22,7 +22,6 @@ namespace PAP.Orbs
         private const float SinkTime = 1.3f, SinkSpread = 0.8f;
         // 바깥 덩이가 떨어져 있던 거리와, 맞물리며 눌렸다 돌아오는 깊이
         private const float Drift = 13f, Dip = 0.3f, DipTime = 0.4f;
-        private const float RefugeGap = 1.3f;
         // 이보다 낮은 땅에 놓인 구슬은 물이 다시 차기 전에 옮긴다
         private const float WetHeight = 2f;
 
@@ -202,12 +201,11 @@ namespace PAP.Orbs
 
         private void RescueOrbs()
         {
-            int count = 0;
             foreach (WorldOrb orb in WorldOrb.All)
             {
                 if (!orb.IsLoose || !island.Contains(orb.transform.position)) continue;
                 bool isOnWorld = !MergePuzzle.IsOnIsle(terrain, orb.transform.position), isLow = orb.transform.position.y < WetHeight;
-                if (isOnWorld || isLow) orb.HopTo(refuge.position + refuge.right * (count++ * RefugeGap));
+                if (isOnWorld || isLow) orb.HopTo(refuge.position);
             }
         }
     }

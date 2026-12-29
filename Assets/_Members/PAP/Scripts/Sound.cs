@@ -12,7 +12,7 @@ namespace PAP
         // 퍼즐 장치
         StonePush, StoneSettle, Nudge, CartBump, PressIn, TileTurn, WaterFill, PlateDown, IceSlide, IceBreak, LavaSink, LavaStep, SpotOpen, Solve,
         // 문과 고리
-        GateSlip, GateFall, GateThud, GateBurst, BoltRattle, BoltDrop, ShardLift, RingHit, RingDone,
+        GateSlip, GateFall, GateThud, GateBurst, BoltRattle, BoltDrop, ShardLift, RingHit, RingDone, Burrow,
         // 화면
         Tick, Accept,
         // 가끔 들리는 자연

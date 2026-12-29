@@ -90,6 +90,8 @@ namespace PAP
         private const float SlideTurnTime = 0.15f;
         private const float HopHeight = 2.4f;
         private const float HopTime = 0.75f;
+        // 굴에 드나드는 시간과, 땅속을 지나는 시간. 굴 안쪽에서는 어둠에 묻히게 몸을 줄인다
+        private const float CrawlTime = 0.3f, BurrowTime = 0.55f, BurrowScale = 0.35f;
 
         // 발소리 하나마다 걷는 거리. 이보다 오래 떠 있다가 닿으면 착지 소리를 낸다
         private const float StepLength = 1.3f, LandTime = 0.3f;
@@ -168,6 +170,30 @@ namespace PAP
             controller.enabled = true;
             waitForRelease = true;
         }
+
+        /// <summary>굴속으로 기어들어 가 다른 굴에서 나온다. 나온 뒤 조작까지 돌려준다.</summary>
+        public IEnumerator Burrow(Vector3 inside, Vector3 from, Vector3 exit, Quaternion facing)
+        {
+            canControl = false;
+            controller.enabled = false;
+            velocity = Vector3.zero;
+            SoundPlayer.Play(Sound.Burrow, inside);
+            yield return Crawl(inside, BurrowScale, Ease.InSine);
+            transform.SetPositionAndRotation(from, facing);
+            // 화면이 건너편에 거의 닿았을 때 머리를 내민다
+            yield return new WaitForSeconds(BurrowTime);
+            SoundPlayer.Play(Sound.Burrow, from);
+            yield return Crawl(exit, 1f, Ease.OutSine);
+            Teleport(exit, facing);
+            RememberDryPlace();
+            waitForRelease = true;
+            canControl = true;
+        }
+
+        private YieldInstruction Crawl(Vector3 to, float scale, Ease ease) => DOTween.Sequence()
+            .Append(transform.DOMove(to, CrawlTime).SetEase(ease))
+            .Join(transform.DOScale(scale, CrawlTime).SetEase(ease))
+            .SetLink(gameObject).WaitForCompletion();
 
         /// <summary>바다 한가운데에 머리만 내밀고 떠 있게 한다.</summary>
         public void FloatAt(Transform point)
