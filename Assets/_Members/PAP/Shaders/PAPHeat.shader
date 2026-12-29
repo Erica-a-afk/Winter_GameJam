@@ -19,7 +19,7 @@ Shader "PAP/Heat"
 
         // 화면 높이에 견준 흔들림 폭, 거북이 곁에 남기는 세기, 붉은 기운의 밝기
         #define SWAY 0.006
-        #define NEAR_SHARE 0.35
+        #define NEAR_SHARE 0.55
         #define GLOW 0.2
 
         float4 _PAPFogShape;
@@ -35,14 +35,19 @@ Shader "PAP/Heat"
             return o;
         }
 
-        // 흔들린 그림에서 제 그림을 뺀 차이
-        float3 Shift(float2 uv, out float ring, out float low)
+        float3 WorldAt(float2 uv)
         {
             float depth = SampleSceneDepth(uv);
             #if !UNITY_REVERSED_Z
             depth = depth * 2.0 - 1.0;
             #endif
-            float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+            return ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+        }
+
+        // 흔들린 그림에서 제 그림을 뺀 차이
+        float3 Shift(float2 uv, out float ring, out float low)
+        {
+            float3 world = WorldAt(uv);
             ring = smoothstep(_PAPFogShape.x * 0.6, _PAPFogShape.y, distance(world, _PAPFogFocus.xyz));
             // 바다 위는 비운다. 물속 바위의 테두리가 검은 줄로 비치고, 붉은 빛이 물빛과 섞여 보라로 뜬다
             float land = smoothstep(-0.7, 0.05, world.y);
@@ -54,7 +59,9 @@ Shader "PAP/Heat"
             float2 fine = float2(uv.x * aspect * 30.0 + 9.0, uv.y * 46.0 - time * 4.4);
             float2 sway = float2(ValueNoise(wave) + ValueNoise(fine) * 0.5, ValueNoise(wave + 17.3) + ValueNoise(fine + 5.1) * 0.5) - 0.75;
             sway *= float2(1.0 / aspect, 0.6) * SWAY * 2.0 * land * _PAPHeat * lerp(NEAR_SHARE, 1.0, ring);
-            return SampleSceneColor(saturate(uv + sway)) - SampleSceneColor(uv);
+            // 흔들린 자리가 바다면 물 밑이 비쳐 바위 가장자리에 흰 테가 생긴다
+            float2 to = saturate(uv + sway);
+            return (SampleSceneColor(to) - SampleSceneColor(uv)) * smoothstep(-0.7, 0.05, WorldAt(to).y);
         }
         ENDHLSL
 
