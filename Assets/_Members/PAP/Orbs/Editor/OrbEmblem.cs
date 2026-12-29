@@ -11,13 +11,13 @@ namespace PAP.Orbs.EditorTools
     public static class OrbEmblem
     {
         // 구슬이 앉는 무늬 없는 돌판, 진짜 구슬과 같은 구슬, 그 둘레에 팬 홈의 반지름과, 구슬을 나누는 칸 수
-        private const float Radius = 1.02f, Inner = 0.5f, Socket = 0.55f;
+        private const float Radius = 1.02f, Inner = 0.5f, Socket = 0.535f;
         private const int Cells = 130;
-        // 돌판 위로 솟는 높이. 가운데가 볼록해 구슬처럼 빛을 받는다
-        private const float Floor = 0.03f, Dome = 0.3f, Top = 0.12f, Depth = 0.55f;
+        // 돌판의 높이와, 거기서 파낸 바닥, 새긴 깊이. 문양은 땅에 박혀 있어 가장 높은 곳도 돌판 위로 나오지 않는다
+        private const float Top = 0.1f, Floor = Top - 0.055f, Depth = 0.5f;
         private const float WaterLine = -0.08f, Bow = 0.12f;
-        // 깊이 팬 곳일수록 그늘이 져 어둡고, 가장자리도 공처럼 어두워진다
-        private const float Hollow = 0.8f, Raised = 1.22f, FullHeight = 0.09f, Limb = 0.14f;
+        // 깊이 팬 곳일수록 그늘이 져 어둡다
+        private const float Hollow = 0.58f, Raised = 1.12f, FullHeight = 0.09f;
 
         public static void Carve(Transform floor, string meshName, Color stone)
         {
@@ -26,11 +26,21 @@ namespace PAP.Orbs.EditorTools
             carved.SetFloat("_Cover", 0.08f);
             carved.SetFloat("_Detail", 0.6f);
             var mesh = new LowPolyMesh();
-            mesh.Turned(Vector3.zero, Vector3.up, Shade(stone, 0.94f), 64, new Vector2(Radius, -0.05f), new Vector2(Radius, Top - 0.03f), new Vector2(Radius - 0.03f, Top), new Vector2(Socket + 0.03f, Top), new Vector2(Socket, Top - 0.02f));
-            mesh.Turned(Vector3.zero, Vector3.up, Shade(stone, 0.5f), 64, new Vector2(Socket, Top - 0.02f), new Vector2(Socket - 0.02f, 0.02f), new Vector2(Inner - 0.05f, 0.01f));
+            Slab(mesh, Shade(stone, 0.94f), new Vector2(Radius, -0.05f), new Vector2(Radius, Top - 0.03f), new Vector2(Radius - 0.03f, Top), new Vector2(Socket, Top));
+            Slab(mesh, Shade(stone, 0.5f), new Vector2(Socket, Top), new Vector2(Socket - 0.01f, Floor - 0.02f), new Vector2(Inner - 0.03f, Floor - 0.02f));
             Relief(mesh, stone);
             GameObject emblem = BuildKit.Part(floor, "OrbEmblem", BuildKit.SaveMesh(meshName, mesh.ToMesh(true)), carved);
             emblem.transform.rotation = Quaternion.identity;
+        }
+
+        // 바깥에서 안으로 이어지는 둥근 띠. Turned와 달리 가운데를 막지 않는다
+        private static void Slab(LowPolyMesh mesh, Color color, params Vector2[] profile)
+        {
+            const int sides = 72;
+            for (int i = 0; i < sides; i++)
+                for (int k = 1; k < profile.Length; k++) mesh.Quad(On(profile[k], i), On(profile[k], i + 1), On(profile[k - 1], i + 1), On(profile[k - 1], i), color);
+
+            Vector3 On(Vector2 point, int side) => Quaternion.Euler(0f, -side * 360f / sides, 0f) * new Vector3(point.x, point.y, 0f);
         }
 
         private static void Relief(LowPolyMesh mesh, Color stone)
@@ -44,8 +54,8 @@ namespace PAP.Orbs.EditorTools
                 {
                     Vector2 p = At(x, z);
                     float carved = Soften(p);
-                    places[x, z] = new Vector3(p.x * Inner, Floor + Dome * Mathf.Sqrt(Mathf.Clamp01(1f - p.sqrMagnitude)) + carved * Depth, p.y * Inner);
-                    tones[x, z] = Shade(stone, Mathf.Lerp(Hollow, Raised, carved / FullHeight) * (1f - Limb * Mathf.Pow(p.sqrMagnitude, 3f)));
+                    places[x, z] = new Vector3(p.x * Inner, Mathf.Min(Top, Floor + carved * Depth), p.y * Inner);
+                    tones[x, z] = Shade(stone, Mathf.Lerp(Hollow, Raised, carved / FullHeight));
                 }
 
             for (int x = 0; x <= Cells; x++)
