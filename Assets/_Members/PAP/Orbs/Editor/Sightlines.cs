@@ -57,7 +57,19 @@ namespace PAP.Orbs.EditorTools
                 Object.DestroyImmediate(thing);
             }
 
+            foreach (GrowthEffect growth in root.GetComponentsInChildren<GrowthEffect>(true)) Forget(growth);
+
             Debug.Log($"{site.Plan.Name} 판을 가려서 치움 {gone.Count}: {string.Join(", ", gone.Distinct())}" + (wide.Count > 0 ? " / 넓어서 남김: " + string.Join(", ", wide) : ""));
+        }
+
+        // 치운 풀을 돋아날 차례에서도 뺀다. 빈 칸이 남으면 시작하자마자 오류가 난다
+        private static void Forget(GrowthEffect growth)
+        {
+            var saved = new SerializedObject(growth);
+            SerializedProperty pieces = saved.FindProperty("pieces");
+            for (int i = pieces.arraySize - 1; i >= 0; i--)
+                if (pieces.GetArrayElementAtIndex(i).objectReferenceValue == null) pieces.DeleteArrayElementAtIndex(i);
+            saved.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static List<Vector3> Targets(IslandSite site, IsleLayout layout)

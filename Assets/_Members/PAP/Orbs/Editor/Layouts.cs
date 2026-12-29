@@ -15,7 +15,7 @@ namespace PAP.Orbs.EditorTools
             ["Plain"] = new IsleLayout
             {
                 Seat = V(-14.2f, 0.4f), Heart = V(-43.5f, 17f),
-                Shards = new[] { V(-12f, -14f), V(15f, -5.5f), V(-37.5f, 18f) },
+                Shards = new[] { V(-12.6f, -15.3f), V(15f, -5.5f), V(-37.5f, 18f) },
                 Land = new[] { new Vector3(-25f, -10.5f, 16.5f), new Vector3(-8f, -2f, 15f), new Vector3(-36f, 8f, 17f), new Vector3(-44f, 18f, 13f), new Vector3(-26f, 21f, 13f), new Vector3(8f, -10f, 16f), new Vector3(4f, -28f, 11f), new Vector3(8f, 14f, 13f), new Vector3(-1f, 12f, 9.5f), new Vector3(16f, 20f, 8f), new Vector3(-41.5f, -7f, 9.5f), new Vector3(-9f, -24.5f, 6.5f) },
                 Levels = new[]
                 {
@@ -131,7 +131,7 @@ namespace PAP.Orbs.EditorTools
             ["River"] = new IsleLayout
             {
                 Seat = V(6f, 0f), Heart = V(1.5f, 20.5f), Treasure = V(22.6f, -3f),
-                Shards = new[] { V(11.5f, -5f), V(25.6f, 4f), V(-6.6f, 17f) },
+                Shards = new[] { V(11f, -3f), V(25.6f, 4f), V(-6.6f, 17f) },
                 Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 15f), new Vector3(-30f, -8f, 10f), new Vector3(16f, -12f, 13f), new Vector3(30f, -4f, 13f), new Vector3(32f, 14f, 11f), new Vector3(0f, 13f, 15f), new Vector3(-20f, 14f, 14f), new Vector3(-32f, 8f, 11f), new Vector3(3f, 22f, 9f), new Vector3(-10f, -2f, 13f), new Vector3(17.5f, 4f, 6.5f), new Vector3(18.5f, 13f, 6.5f), new Vector3(21f, 19f, 6.5f) },
                 Levels = new[]
                 {
@@ -248,7 +248,7 @@ namespace PAP.Orbs.EditorTools
             ["Volcano"] = new IsleLayout
             {
                 Seat = V(1f, 1f), Heart = V(37f, 18.6f), Treasure = V(-18.6f, 2.6f),
-                Shards = new[] { V(-6f, -12.5f), V(-32.5f, -8.5f), V(11.6f, 17.6f) },
+                Shards = new[] { V(-6f, -14.2f), V(-22f, -6.9f), V(11.6f, 17.6f) },
                 Land = new[] { new Vector3(4f, -9f, 15f), new Vector3(24f, -9f, 12f), new Vector3(32f, -13.5f, 9f), new Vector3(-18f, -5f, 13f), new Vector3(-30f, -1f, 13f), new Vector3(-28f, -18f, 11f), new Vector3(4f, 8f, 14f), new Vector3(0f, 28f, 16f), new Vector3(18f, 14f, 15f), new Vector3(34f, 13f, 14f), new Vector3(34f, 1f, 10f), new Vector3(-12f, -17.5f, 6.5f) },
                 Levels = new[]
                 {

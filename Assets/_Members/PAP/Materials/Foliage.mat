@@ -13,6 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
+  - _MOOD_ON
   - _WITHER_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -30,6 +31,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Mood: 1
     - _Wither: 1
     m_Colors: []
   m_BuildTextureStacks: []

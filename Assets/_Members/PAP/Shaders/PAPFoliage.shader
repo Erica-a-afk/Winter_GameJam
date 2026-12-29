@@ -6,6 +6,7 @@ Shader "PAP/Foliage"
     {
         _LeafTex ("Leaves (RGB 밝기, A 모양)", 2D) = "white" {}
         [Toggle] _Wither ("사막이 되면 잎이 짐", Float) = 1
+        [Toggle] _Mood ("Isle Mood", Float) = 1
     }
     SubShader
     {
@@ -19,7 +20,7 @@ Shader "PAP/Foliage"
         #include "PAPMood.hlsl"
         TEXTURE2D(_LeafTex); SAMPLER(sampler_LeafTex);
         CBUFFER_START(UnityPerMaterial)
-            float _Wither;
+            float _Wither, _Mood;
         CBUFFER_END
         // z에 그 자리의 잎이 얼마나 졌는지 담는다. 사막에서는 모두 지고, 재가 내리면 듬성듬성해진다. 풀잎은 그대로 둔다
         float3 LeafUV(float2 uv, float3 world)
@@ -80,7 +81,7 @@ Shader "PAP/Foliage"
                 float patch = ValueNoise(i.world.xz * 0.35) - 0.5;
                 float3 albedo = i.color * CutLeaf(i.uv) * (1.0 + patch * 0.4 * float3(1.3, 1.0, 0.5));
                 float rim;
-                ApplyMood(IsleMood(i.world, rim), i.world, n.y * 0.5 + 0.42, 1.0, albedo);
+                if (_Mood > 0.5) ApplyMood(IsleMood(i.world, rim), i.world, n.y * 0.5 + 0.42, 1.0, albedo);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 float shadow = light.shadowAttenuation;
                 float lit = saturate((dot(n, light.direction) + 0.3) / 1.3) * shadow;

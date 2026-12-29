@@ -28,7 +28,7 @@ namespace PAP.Orbs.EditorTools
         private static readonly Vector4[] TallRows = { new Vector4(-12.6f, -11.6f, 2.8f, -90f), new Vector4(-31.2f, 19.1f, 3.6f, 0f), new Vector4(-46f, 8.6f, 3f, -90f) };
 
         // 높고 작은 것이 서는 자리
-        private static readonly Vector4[] TallSpots = { new Vector4(9.4f, -12.2f, 1.6f, -20f), new Vector4(22.4f, 1.6f, 1.6f, 14f), new Vector4(-42.6f, 19.9f, 1.6f, 0f), new Vector4(-24.9f, 15.4f, 1.6f, -10f) };
+        private static readonly Vector4[] TallSpots = { new Vector4(9.4f, -12.2f, 1.6f, -20f), new Vector4(20.3f, 2.2f, 1.6f, 14f), new Vector4(-42.6f, 19.9f, 1.6f, 0f), new Vector4(-24.9f, 15.4f, 1.6f, -10f) };
 
         /// <summary>장면이 서는 자리. 섬 본체의 바위와 선인장이 여기에 나지 않게 한다.</summary>
         public static IEnumerable<Vector2> Spots => LowRows.Concat(LowSpots).Concat(TallRows).Concat(TallSpots).Select(spot => V(spot.x, spot.y));

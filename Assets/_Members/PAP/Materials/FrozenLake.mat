@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _MOOD_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -26,6 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Board: 0
+    - _Mood: 1
     m_Colors:
     - _Center: {r: 17, g: -713, b: 17, a: 0}
     - _Clear: {r: 0.12999997, g: 0.29999998, b: 0.35999998, a: 1}

@@ -8,6 +8,7 @@ Shader "PAP/Ice"
         _Frost ("Frost", Color) = (0.70, 0.80, 0.85, 1)
         _Center ("Lake Center (xz), Radius", Vector) = (0, 0, 10, 0)
         [Toggle] _Board ("퍼즐 판의 얼음", Float) = 0
+        [Toggle] _Mood ("Isle Mood", Float) = 1
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "PAP/Ice"
             #include "PAPMood.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Deep, _Clear, _Frost, _Center;
-                float _Board;
+                float _Board, _Mood;
             CBUFFER_END
             struct Attributes { float4 pos : POSITION; float3 normal : NORMAL; };
             struct Varyings { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float3 normal : TEXCOORD1; };
@@ -84,7 +85,7 @@ Shader "PAP/Ice"
                     face = SafeNormal(i.normal);
                     // 꽂힌 구슬에 따라 눈가루 대신 모래나 재가 엷게 쓸려 있다. 얼음이 훨씬 넓게 드러나야 미끄러워 보인다
                     float rim, sand, ash;
-                    float4 mood = IsleMood(i.world, rim);
+                    float4 mood = IsleMood(i.world, rim) * _Mood;
                     sand = saturate(mood.y - 1.0);
                     ash = saturate(-mood.z);
                     dust = lerp(lerp(dust, float3(0.56, 0.38, 0.20), sand), float3(0.12, 0.11, 0.115), ash);
