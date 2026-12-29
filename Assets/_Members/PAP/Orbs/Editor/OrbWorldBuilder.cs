@@ -109,7 +109,7 @@ namespace PAP.Orbs.EditorTools
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
             Camera view = Camera.main;
-            BuildKit.SetFields(game, ("guide", KeyGuideBuilder.Build(turtle.GetComponent<Turtle>(), plainOrb, view)));
+            BuildKit.SetFields(game, ("guide", KeyGuideBuilder.Build(turtle.GetComponent<Turtle>(), plainOrb)));
             OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");

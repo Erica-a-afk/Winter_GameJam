@@ -12,10 +12,8 @@ namespace PAP.Orbs.EditorTools
         // 1920 × 1080 화면에서 잰 크기
         private const float KeySize = 82f, KeyGap = 10f, Bottom = 120f, SpaceWidth = 250f, SpaceHeight = 74f;
         private const int LetterSize = 34, SpaceLetterSize = 26;
-        // 키의 아래 두께만큼 글자를 윗면 가운데로 올린다
-        private const float LetterLift = 5f;
 
-        public static KeyGuide Build(Turtle turtle, WorldOrb orb, Camera view)
+        public static KeyGuide Build(Turtle turtle, WorldOrb orb)
         {
             var holder = new GameObject("KeyGuideCanvas", typeof(Canvas), typeof(CanvasScaler));
             var canvas = holder.GetComponent<Canvas>();
@@ -30,19 +28,19 @@ namespace PAP.Orbs.EditorTools
             Sprite square = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCap.png", 1f), wide = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCapWide.png", SpaceWidth / SpaceHeight);
 
             CanvasGroup walk = Group("Walk", holder.transform);
-            var bottom = (RectTransform)walk.transform;
-            bottom.anchorMin = bottom.anchorMax = new Vector2(0.5f, 0f);
-            bottom.anchoredPosition = new Vector2(0f, Bottom);
+            Transform bottom = walk.transform;
             const float step = KeySize + KeyGap;
             Vector2 size = Vector2.one * KeySize;
-            var keys = new Object[] { Key("W", bottom, new Vector2(0f, step), size, square, LetterSize), Key("A", bottom, new Vector2(-step, 0f), size, square, LetterSize), Key("S", bottom, Vector2.zero, size, square, LetterSize), Key("D", bottom, new Vector2(step, 0f), size, square, LetterSize) };
+            Key("W", bottom, new Vector2(0f, step), size, square, LetterSize);
+            Key("A", bottom, new Vector2(-step, 0f), size, square, LetterSize);
+            Key("S", bottom, Vector2.zero, size, square, LetterSize);
+            Key("D", bottom, new Vector2(step, 0f), size, square, LetterSize);
 
             CanvasGroup grab = Group("Grab", holder.transform);
             RectTransform space = Key("Space", grab.transform, Vector2.zero, new Vector2(SpaceWidth, SpaceHeight), wide, SpaceLetterSize);
 
             var guide = holder.AddComponent<KeyGuide>();
-            BuildKit.SetFields(guide, ("turtle", turtle), ("orb", orb), ("view", view), ("walk", walk), ("grab", grab), ("grabKey", space));
-            BuildKit.SetArray(guide, "walkKeys", keys);
+            BuildKit.SetFields(guide, ("turtle", turtle), ("orb", orb), ("walk", walk), ("grab", grab), ("grabKey", space));
             return guide;
         }
 
@@ -50,7 +48,11 @@ namespace PAP.Orbs.EditorTools
         {
             var group = new GameObject(name, typeof(RectTransform), typeof(CanvasGroup)).GetComponent<CanvasGroup>();
             group.transform.SetParent(parent, false);
-            ((RectTransform)group.transform).sizeDelta = Vector2.zero;
+            // 둘 다 화면 아래 가운데에 뜬다
+            var area = (RectTransform)group.transform;
+            area.anchorMin = area.anchorMax = new Vector2(0.5f, 0f);
+            area.anchoredPosition = new Vector2(0f, Bottom);
+            area.sizeDelta = Vector2.zero;
             group.alpha = 0f;
             group.interactable = group.blocksRaycasts = false;
             return group;
@@ -64,7 +66,10 @@ namespace PAP.Orbs.EditorTools
             key.rectTransform.sizeDelta = size;
             Text text = SettingsMenuBuilder.Words(key.rectTransform, "Letter", word, TextAnchor.MiddleCenter, letter);
             text.color = Color.white;
-            text.rectTransform.anchoredPosition = Vector2.up * LetterLift;
+            // 밝은 모래와 눈 위에서도 흰 테두리가 보인다
+            var shade = key.gameObject.AddComponent<Shadow>();
+            shade.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            shade.effectDistance = new Vector2(1.5f, -2f);
             return key.rectTransform;
         }
     }

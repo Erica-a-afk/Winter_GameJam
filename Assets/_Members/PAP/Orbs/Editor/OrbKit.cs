@@ -505,7 +505,8 @@ namespace PAP.Orbs.EditorTools
             whole.Blob(Vector3.zero, Vector3.one * radius, Color.white, Color.white, 1, 0f, 4);
             Material blink = BuildKit.GetMaterial("Orb_Hidden", "PAP/Hidden");
             blink.SetFloat("_Blink", 1f);
-            blink.SetFloat("_Fill", 1f);
+            // 거북이와 같은 점무늬로 비친다
+            blink.SetFloat("_Fill", 0.72f);
             var silhouette = BuildKit.Part(model, "Silhouette", BuildKit.SaveMesh("Orb_Silhouette", whole.ToMesh()), blink).GetComponent<Renderer>();
             BuildKit.NoShadow(silhouette.gameObject);
 

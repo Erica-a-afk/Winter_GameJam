@@ -28,7 +28,7 @@ namespace PAP.Orbs.EditorTools
         private const float NameHeight = 178f, LineHeight = 62f, PromptHeight = -392f;
         private const int NameSize = 148, PromptSize = 25;
         // 글자 사이. 넓게 띄워야 가는 글자가 가볍게 보인다
-        private const float NameTracking = 34f, PromptTracking = 9f;
+        private const float NameTracking = 50f, PromptTracking = 11f;
         // 구슬의 지름과, 글줄 한가운데에서 대문자 한가운데까지
         private const float OrbSize = 134f, CapDrop = -0.075f;
         private const float LineWidth = 620f, LineThick = 2f;
@@ -64,7 +64,7 @@ namespace PAP.Orbs.EditorTools
             // 글자가 밝은 하늘과 구름 위에서도 읽히게 위아래를 옅게 눌러 준다
             Image shade = SettingsMenuBuilder.Picture(canvas.transform, "Shade", Color.white);
             SettingsMenuBuilder.Fill(shade.rectTransform);
-            shade.sprite = Gradient("TitleShade", 4, 256, (x, y) => 0.62f * Mathf.Pow(1f - y, 2.2f) + 0.42f * Mathf.Pow(y, 1.6f), Shade);
+            shade.sprite = Gradient("TitleShade", 4, 256, (x, y) => 0.62f * Mathf.Pow(1f - y, 2.2f) + 0.16f * Mathf.Pow(y, 1.6f), Shade);
 
             RectTransform name = Group("Name", canvas.transform, NameHeight);
             List<Object> letters = Spell(name, Title, NameSize, NameTracking);
@@ -135,7 +135,7 @@ namespace PAP.Orbs.EditorTools
         {
             var font = AssetDatabase.LoadAssetAtPath<Font>(LightFont);
             font.RequestCharactersInTexture(words, size);
-            float WidthOf(char letter) => letter == OrbLetter && size == NameSize ? OrbSize : font.GetCharacterInfo(letter, out CharacterInfo info, size) ? info.advance : size * 0.3f;
+            float WidthOf(char letter) => letter == OrbLetter && size == NameSize ? OrbSize : letter != ' ' && font.GetCharacterInfo(letter, out CharacterInfo info, size) ? info.glyphWidth : size * 0.3f;
             float whole = -tracking, at = 0f;
             foreach (char letter in words) whole += WidthOf(letter) + tracking;
             var letters = new List<Object>();
@@ -157,6 +157,10 @@ namespace PAP.Orbs.EditorTools
                         Text text = SettingsMenuBuilder.Words(area, "Glyph", letter.ToString(), TextAnchor.MiddleCenter, size);
                         text.font = font;
                         text.color = Ink;
+                        // 글자마다 다른 옆 여백을 빼고 보이는 모양끼리 같은 간격으로 놓는다
+                        font.GetCharacterInfo(letter, out CharacterInfo glyph, size);
+                        text.rectTransform.anchoredPosition = Vector2.right * ((glyph.advance - glyph.minX - glyph.maxX) * 0.5f);
+                        text.GetComponent<Shadow>().effectColor = new Color(0f, 0.04f, 0.08f, 0.32f);
                     }
 
                     letters.Add(area.GetComponent<CanvasGroup>());
@@ -197,7 +201,10 @@ namespace PAP.Orbs.EditorTools
             options.requiresColorTexture = options.requiresDepthTexture = true;
             var target = new RenderTexture(PortraitSize, PortraitSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             camera.targetTexture = target;
+            // 메인화면의 흐림이 구슬까지 뭉개지 않게 잠깐 끈다
+            title.gameObject.SetActive(false);
             camera.Render();
+            title.gameObject.SetActive(true);
             RenderTexture.active = target;
             var picture = new Texture2D(PortraitSize, PortraitSize, TextureFormat.RGBA32, false);
             picture.ReadPixels(new Rect(0f, 0f, PortraitSize, PortraitSize), 0, 0);

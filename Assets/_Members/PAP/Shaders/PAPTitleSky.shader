@@ -47,7 +47,7 @@ Shader "PAP/TitleSky"
             {
                 float3 way = normalize(i.way);
                 float up = saturate(way.y);
-                float3 sky = lerp(float3(0.58, 0.70, 0.78), float3(0.13, 0.30, 0.54), pow(up, 0.55));
+                float3 sky = lerp(float3(0.62, 0.72, 0.78), float3(0.11, 0.32, 0.60), pow(up, 0.55));
                 // 평평한 구름층을 올려다본 모양. 수평선 가까이에서는 뭉개지므로 옅어진다
                 float2 p = way.xz / (up + 0.12) * 1.1 + _Time.y * 0.004;
                 float cloud = smoothstep(0.46, 0.78, Cloud(p)) * smoothstep(0.02, 0.16, up);

@@ -172,21 +172,18 @@ namespace PAP.EditorTools
         public static Sprite ArrowMark(string path) => Mark(path, (u, v) => Mathf.Min(v + 0.45f, (0.62f - v - Mathf.Abs(u) * 1.4f) / 1.72f));
 
         /// <summary>
-        /// 자판의 키 하나. 어두운 유리 같은 윗면에 흰 테를 두르고, 아래쪽을 두껍게 해 눌리는 물건으로 보이게 한다.
+        /// 자판의 키 하나. 속이 빈 흰 테두리다.
         /// 가로세로 비율이 aspect인 칸에 맞춰 그린다.
         /// </summary>
         public static Sprite KeyCap(string path, float aspect)
         {
-            const float corner = 0.26f, line = 0.055f, lip = 0.13f, edge = 0.95f;
+            const float corner = 0.3f, line = 0.075f, edge = 0.95f;
             Save(path, true, false, (x, y) =>
             {
                 float u = ((x + 0.5f) / Size * 2f - 1f) * aspect, v = (y + 0.5f) / Size * 2f - 1f;
-                float whole = Inside(u, v, aspect - 1f + edge, -edge, edge), face = Inside(u, v, aspect - 1f + edge - line, -edge + line + lip, edge - line);
-                float isFace = Soft(face);
-                Color color = Color.Lerp(new Color(0.93f, 0.96f, 0.97f), new Color(0.07f, 0.13f, 0.17f), isFace);
-                color = Color.Lerp(color, new Color(0.62f, 0.69f, 0.73f), Soft(whole) * (1f - isFace) * Soft(-edge + line + lip - v));
-                color.a = Soft(whole) * Mathf.Lerp(1f, 0.72f, isFace);
-                return color;
+                // 속이 빈 흰 테두리
+                float depth = Inside(u, v, aspect - 1f + edge, -edge, edge);
+                return new Color(1f, 1f, 1f, Soft(depth) * (1f - Soft(depth - line)));
             });
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
 
