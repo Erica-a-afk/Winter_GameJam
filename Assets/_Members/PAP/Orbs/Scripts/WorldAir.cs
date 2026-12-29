@@ -11,7 +11,7 @@ namespace PAP.Orbs
     {
         private const float BlendTime = 2.8f, FocusSpeed = 2.5f;
         // 꽂은 구슬의 공기가 차지하는 몫. 나머지는 섬 자신의 공기다
-        private const float OrbShare = 0.65f;
+        private const float OrbShare = 0.5f;
         // 0은 바다, 그다음은 구슬 차례
         private const int Count = 6;
 
@@ -65,6 +65,9 @@ namespace PAP.Orbs
 
         private readonly float[] shares = new float[Count];
         private Vector3 focus;
+        // 크레딧에서 거북이 대신 비추는 자리와, 안개를 멀리 미는 정도
+        private Vector3? stage;
+        private float reach = 1f;
         private Vector2 drift;
         private float[] rates;
 
@@ -79,23 +82,37 @@ namespace PAP.Orbs
 
         private void LateUpdate()
         {
-            int own = scape.Isle + 1, world = scape.World + 1;
             float whole = 0f;
             for (int i = 0; i < Count; i++)
             {
-                float share = own == world || own == 0 ? (i == world ? 1f : 0f) : i == world ? OrbShare : i == own ? 1f - OrbShare : 0f;
-                shares[i] = Mathf.MoveTowards(shares[i], share, Time.deltaTime / BlendTime);
+                shares[i] = Mathf.MoveTowards(shares[i], ShareOf(i), Time.deltaTime / BlendTime);
                 whole += shares[i];
             }
 
-            focus = Vector3.Lerp(focus, turtle.position, 1f - Mathf.Exp(-FocusSpeed * Time.deltaTime));
-            around.position = turtle.position;
+            Vector3 middle = stage ?? turtle.position;
+            focus = Vector3.Lerp(focus, middle, 1f - Mathf.Exp(-FocusSpeed * Time.deltaTime));
+            around.position = middle;
             Show(shares, focus, whole);
             for (int i = 0; i < motes.Length; i++)
             {
                 ParticleSystem.EmissionModule emission = motes[i].emission;
                 emission.rateOverTime = rates[i] * shares[Mathf.Min(i + 1, Count - 1)];
             }
+        }
+
+        /// <summary>화면이 덮여 있는 동안 다른 자리의 공기로 바로 넘어간다. 멀리서 비출수록 distance를 키워 안개를 뒤로 민다.</summary>
+        public void Jump(Vector3 at, float distance)
+        {
+            (stage, focus, reach) = (at, at, distance);
+            for (int i = 0; i < Count; i++) shares[i] = ShareOf(i);
+        }
+
+        // 지금 그 공기가 차지해야 하는 몫
+        private float ShareOf(int i)
+        {
+            int own = scape.Isle + 1, world = scape.World + 1;
+            if (own == world || own == 0) return i == world ? 1f : 0f;
+            return i == world ? OrbShare : i == own ? 1f - OrbShare : 0f;
         }
 
         /// <summary>세계마다의 몫대로 공기를 섞어 보인다.</summary>
@@ -130,7 +147,7 @@ namespace PAP.Orbs
             drift += new Vector2(flow.x, flow.y) * Time.deltaTime;
             Shader.SetGlobalVector(FogColor, fog);
             Shader.SetGlobalVector(FogGlow, glow);
-            Shader.SetGlobalVector(FogShape, shape);
+            Shader.SetGlobalVector(FogShape, new Vector4(shape.x * reach, shape.y * reach, shape.z, shape.w));
             Shader.SetGlobalVector(FogDrift, new Vector4(drift.x, drift.y, flow.z, 0f));
             Shader.SetGlobalVector(FogFocus, at);
             // 게임 밖에서는 이 값이 비어 있으므로 1에서 벗어난 만큼만 넘긴다

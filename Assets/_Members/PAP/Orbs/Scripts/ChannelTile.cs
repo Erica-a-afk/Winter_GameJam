@@ -20,8 +20,12 @@ namespace PAP.Orbs
         [Tooltip("이어진 방향. 북 1, 동 2, 남 4, 서 8")]
         [SerializeField] private int links;
         [SerializeField] private bool isFixed;
+        [Tooltip("물 대신 용암이 흐르는 칸")]
+        [SerializeField] private bool isLava;
         [SerializeField] private Transform model;
         [SerializeField] private Transform water;
+        [Tooltip("물이 흐를 짙은 홈. 판이 맞물려 있는 동안에만 보인다")]
+        [SerializeField] private Transform bed;
         [Tooltip("이어지지 않은 끝에서 넘치는 물")]
         [SerializeField] private ParticleSystem spill;
         [Tooltip("물길 끝의 물레바퀴. 물이 닿으면 돈다. 끝이 아닌 칸은 비워 둔다")]
@@ -73,6 +77,24 @@ namespace PAP.Orbs
             Spill(Vector3.zero);
         }
 
+        /// <summary>판이 맞물리면 물길이 파여 나온다.</summary>
+        public void Open()
+        {
+            bed.DOKill();
+            bed.localPosition = Vector3.up * DryLevel;
+            bed.gameObject.SetActive(true);
+            bed.DOLocalMoveY(0f, FillTime).SetLink(gameObject);
+        }
+
+        /// <summary>판이 갈라지면 물이 빠지고 물길도 사라진다. 돌려 둔 방향은 그대로다.</summary>
+        public void Close()
+        {
+            SetWet(false, 0f);
+            Spill(Vector3.zero);
+            bed.DOKill();
+            bed.DOLocalMoveY(DryLevel, FillTime).SetLink(gameObject).OnComplete(() => bed.gameObject.SetActive(false));
+        }
+
         public void SetWet(bool isWet, float delay)
         {
             if (IsWet == isWet) return;
@@ -81,7 +103,7 @@ namespace PAP.Orbs
             Roll(isWet, delay + FillTime);
             if (isWet)
             {
-                SoundPlayer.Play(Sound.WaterFill, transform.position, 1f, delay);
+                SoundPlayer.Play(isLava ? Sound.LavaFill : Sound.WaterFill, transform.position, 1f, delay);
                 water.localPosition = Vector3.up * DryLevel;
                 water.gameObject.SetActive(true);
                 water.DOLocalMoveY(0f, FillTime).SetDelay(delay).SetLink(gameObject);

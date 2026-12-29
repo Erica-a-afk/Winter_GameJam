@@ -49,6 +49,8 @@ namespace PAP
         public static bool IsPaused { get; private set; }
         /// <summary>처음부터 다시 시작하겠다고 대답했다.</summary>
         public static event Action Restarted;
+        /// <summary>어딘가에 끼어서 지금 섬의 시작 지점으로 돌아가겠다고 했다.</summary>
+        public static event Action Rescued;
 
         private void Awake()
         {
@@ -65,9 +67,8 @@ namespace PAP
         private void OnDestroy()
         {
             options?.Restore();
-            if (!IsPaused) return;
             IsPaused = false;
-            Time.timeScale = 1f;
+            Pace.Reset();
         }
 
         private void Update()
@@ -103,7 +104,7 @@ namespace PAP
         private void Open()
         {
             isOpen = IsPaused = true;
-            Time.timeScale = 0f;
+            Pace.Stop();
             pointer = Mouse.current.position.ReadValue();
             Choose(Array.FindIndex(rows, row => row.Option == GameOption.Resume));
             Fade(1f);
@@ -124,7 +125,7 @@ namespace PAP
             yield return null;
             if (isOpen) yield break;
             IsPaused = false;
-            Time.timeScale = 1f;
+            Pace.Go();
         }
 
         private void Fade(float alpha)
@@ -253,6 +254,10 @@ namespace PAP
                 case GameOption.Quit:
                     Quit();
                     break;
+                case GameOption.Rescue:
+                    Close();
+                    Rescued?.Invoke();
+                    break;
                 case GameOption.Restart:
                     ShowQuestion(true);
                     break;
@@ -271,7 +276,7 @@ namespace PAP
             }
 
             GameOption option = rows[chosen].Option;
-            if (option is GameOption.Resume or GameOption.Restart or GameOption.Quit) return;
+            if (option is GameOption.Resume or GameOption.Rescue or GameOption.Restart or GameOption.Quit) return;
             options.Step(option, way);
             SoundPlayer.Play(Sound.Accept);
             if (option is GameOption.ScreenSize or GameOption.FullScreen) screenTime = Time.unscaledTime + ScreenDelay;

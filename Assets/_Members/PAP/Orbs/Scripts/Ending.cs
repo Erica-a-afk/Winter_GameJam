@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Linq;
 using DG.Tweening;
@@ -16,6 +17,8 @@ namespace PAP.Orbs
         private const float WalkLength = 6.8f;
         private const float WalkPace = 0.45f;
         private const float SettleTime = 1.5f;
+        // 들판은 넓어서 섬의 안개를 그대로 두면 뿌옇다
+        private const float FieldAir = 5f;
 
         [SerializeField] private Soundscape soundscape;
         [SerializeField] private HeartResult[] hearts;
@@ -26,6 +29,11 @@ namespace PAP.Orbs
         [SerializeField] private GameObject diorama;
         [SerializeField] private TurtleBody bearer;
         [SerializeField] private Cutscene lastScene;
+        [SerializeField] private Credits credits;
+        [SerializeField] private WorldAir air;
+
+        /// <summary>크레딧까지 모두 끝나 화면이 덮여 있다.</summary>
+        public event Action Finished;
 
         /// <summary>마지막 장면이 시작되었는지</summary>
         public bool IsOver { get; private set; }
@@ -54,9 +62,15 @@ namespace PAP.Orbs
             root.DOMove(root.forward * WalkLength, WalkTime).SetRelative().SetEase(Ease.Linear).SetLink(gameObject).OnUpdate(() => bearer.Animate(WalkPace, true))
                 // 다 걸은 뒤에도 제자리에서 발을 구르지 않게 멈춰 세운다
                 .OnComplete(() => DOVirtual.Float(WalkPace, 0f, SettleTime, pace => bearer.Animate(pace, true)).SetLink(gameObject));
+            air.Jump(root.position, FieldAir);
             yield return lastScene.Hold(null);
             yield return new WaitForSeconds(CutPause);
             yield return fade.Reveal();
+            yield return new WaitForSeconds(WalkTime + SettleTime - CutPause);
+            yield return fade.Cover();
+            diorama.SetActive(false);
+            yield return credits.Play(fade);
+            Finished?.Invoke();
         }
     }
 }

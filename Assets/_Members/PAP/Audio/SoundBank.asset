@@ -19,7 +19,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  endingMusic: {fileID: 0}
+  endingMusic: {fileID: 8300000, guid: 665a5f528441596458aef31cc6dbdc23, type: 3}
   entries:
   - name: StepGrass
     group: {fileID: 861025063000062335, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
@@ -371,3 +371,9 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: b13fd58fca5903dd4c340f6d6d177a8c, type: 3}
     - {fileID: 8300000, guid: 9157c3bcc2c2820843b77b90f0fdbae6, type: 3}
+  - name: LavaFill
+    group: {fileID: 4623492474141217533, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 23d9f72fc85c5d144b012d6a7327193e, type: 3}
+    - {fileID: 8300000, guid: 21700a1bdee53df47b3b9e4584d70fb9, type: 3}
+    - {fileID: 8300000, guid: 20d7c50a9c5aecf449a464b08fa80a99, type: 3}
