@@ -45,12 +45,13 @@ namespace PAP.Orbs
             new Air(new Vector2(42f, -66f), new Color(0.96f, 0.93f, 0.82f), 1.9f, new Color(0.96f, 1.06f, 1.06f), new Color(0.56f, 0.70f, 0.70f, 0.50f), new Color(0.24f, 0.24f, 0.14f, 0.18f), new Vector4(4f, 22f, 0.35f, 0.7f), new Vector3(0.45f, 0.35f, 0.075f)),
             // 얼음: 창백한 겨울 해와 흰 안개
             new Air(new Vector2(31f, -38f), new Color(1f, 0.96f, 0.92f), 1.85f, new Color(1.10f, 1.08f, 1.10f), new Color(0.80f, 0.86f, 0.92f, 0.54f), new Color(0.16f, 0.14f, 0.10f, 0.06f), new Vector4(3f, 19f, 0.1f, 0.5f), new Vector3(1.5f, 0.6f, 0.055f)),
-            // 화산: 연기에 가린 붉은 해와 짙은 재 안개
-            new Air(new Vector2(35f, -60f), new Color(1f, 0.78f, 0.58f), 2.3f, new Color(1.25f, 1.08f, 1.05f), new Color(0.27f, 0.19f, 0.17f, 0.54f), new Color(0.42f, 0.13f, 0.03f, 0.16f), new Vector4(5f, 24f, 0.1f, 0.6f), new Vector3(0.9f, 0.5f, 0.05f))
+            // 화산: 연기에 가린 붉은 해와 용암빛이 밴 재 안개
+            new Air(new Vector2(35f, -60f), new Color(1f, 0.70f, 0.48f), 2.3f, new Color(1.32f, 1.02f, 0.96f), new Color(0.40f, 0.16f, 0.11f, 0.56f), new Color(0.52f, 0.13f, 0.02f, 0.16f), new Vector4(5f, 24f, 0.1f, 0.6f), new Vector3(0.9f, 0.5f, 0.05f))
         };
 
         private static readonly int FogColor = Shader.PropertyToID("_PAPFogColor"), FogGlow = Shader.PropertyToID("_PAPFogGlow"), FogShape = Shader.PropertyToID("_PAPFogShape"),
-            FogDrift = Shader.PropertyToID("_PAPFogDrift"), FogFocus = Shader.PropertyToID("_PAPFogFocus"), SkyTint = Shader.PropertyToID("_PAPSkyTint");
+            FogDrift = Shader.PropertyToID("_PAPFogDrift"), FogFocus = Shader.PropertyToID("_PAPFogFocus"), SkyTint = Shader.PropertyToID("_PAPSkyTint"),
+            Heat = Shader.PropertyToID("_PAPHeat");
 
         [SerializeField] private Soundscape scape;
         [SerializeField] private Transform turtle;
@@ -134,6 +135,8 @@ namespace PAP.Orbs
             Shader.SetGlobalVector(FogFocus, at);
             // 게임 밖에서는 이 값이 비어 있으므로 1에서 벗어난 만큼만 넘긴다
             Shader.SetGlobalVector(SkyTint, sky - Color.white);
+            // 맨 끝이 화산. 그 몫만큼 열기로 일렁인다
+            Shader.SetGlobalFloat(Heat, mix[Count - 1] / whole);
         }
 
         private void OnDestroy()
@@ -141,6 +144,7 @@ namespace PAP.Orbs
             Shader.SetGlobalVector(FogColor, Vector4.zero);
             Shader.SetGlobalVector(FogGlow, Vector4.zero);
             Shader.SetGlobalVector(SkyTint, Vector4.zero);
+            Shader.SetGlobalFloat(Heat, 0f);
         }
     }
 }
