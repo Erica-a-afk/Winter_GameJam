@@ -38,7 +38,6 @@ namespace PAP.Orbs
         [SerializeField] private Island[] isles;
         [SerializeField] private MergeSite[] sites;
 
-        private int isle = -1;
         private bool isEnding;
         private int playing;
         private float nextCall;
@@ -56,8 +55,8 @@ namespace PAP.Orbs
         /// <summary>섬에 들어선다. null이면 바다로 나온다.</summary>
         public void Enter(Island island)
         {
-            isle = Array.IndexOf(isles, island);
-            UseMusic(isle < 0 ? bank.SeaMusic : bank.IsleMusic(isle));
+            Isle = Array.IndexOf(isles, island);
+            UseMusic(Isle < 0 ? bank.SeaMusic : bank.IsleMusic(Isle));
         }
 
         /// <summary>마지막 장면. 바다가 멀어지고 풀밭의 소리만 남는다.</summary>
@@ -67,15 +66,18 @@ namespace PAP.Orbs
             UseMusic(bank.EndingMusic);
         }
 
+        /// <summary>지금 있는 섬. 바다면 -1.</summary>
+        public int Isle { get; private set; } = -1;
+
         // 지금 들려야 하는 세계. 꽂힌 구슬이 있으면 그 세계, 없으면 섬 자신
-        private int World => isEnding ? (int)OrbTheme.Plain : isle < 0 ? -1 : (int)(sites[isle].Current ?? (OrbTheme)isle);
+        public int World => isEnding ? (int)OrbTheme.Plain : Isle < 0 ? -1 : (int)(sites[Isle].Current ?? (OrbTheme)Isle);
 
         private void Update()
         {
             float step = Time.unscaledDeltaTime / FadeTime;
             int world = World;
-            Fade(sea, isEnding ? 0f : isle < 0 ? 1f : ShoreSea, step);
-            for (int i = 0; i < beds.Length; i++) Fade(beds[i], i == world ? 1f : i == isle && !isEnding ? OwnUnderOrb : 0f, step);
+            Fade(sea, isEnding ? 0f : Isle < 0 ? 1f : ShoreSea, step);
+            for (int i = 0; i < beds.Length; i++) Fade(beds[i], i == world ? 1f : i == Isle && !isEnding ? OwnUnderOrb : 0f, step);
             for (int i = 0; i < music.Length; i++) Fade(music[i], i == playing && music[i].clip != null ? 1f : 0f, Time.unscaledDeltaTime / MusicFade);
 
             if (Time.time < nextCall) return;

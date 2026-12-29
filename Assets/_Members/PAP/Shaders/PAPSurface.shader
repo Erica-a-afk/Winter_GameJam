@@ -239,9 +239,9 @@ Shader "PAP/Surface"
                 float3 result = LightingPhysicallyBased(brdf, light, n, view);
 
                 // 하늘빛과 땅에서 튀는 빛, 하늘이 비친 반사
-                float3 ambient = lerp(float3(0.17, 0.15, 0.13), float3(0.31, 0.38, 0.49), n.y * 0.5 + 0.5);
+                float3 ambient = lerp(float3(0.17, 0.15, 0.13), float3(0.31, 0.38, 0.49), n.y * 0.5 + 0.5) * (1.0 + _PAPSkyTint.rgb);
                 float3 mirrored = reflect(-view, n);
-                float3 sky = lerp(float3(0.10, 0.09, 0.08), float3(0.42, 0.52, 0.66), smoothstep(-0.2, 0.7, mirrored.y));
+                float3 sky = lerp(float3(0.10, 0.09, 0.08), float3(0.42, 0.52, 0.66), smoothstep(-0.2, 0.7, mirrored.y)) * (1.0 + _PAPSkyTint.rgb);
                 float fresnel = pow(1.0 - saturate(dot(n, view)), 4.0);
                 result += (brdf.diffuse * ambient + sky * lerp(brdf.specular, brdf.grazingTerm, fresnel) * (0.25 + smooth * 0.75)) * ao;
 

@@ -113,6 +113,7 @@ namespace PAP.Orbs.EditorTools
             OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
+            AirBuilder.Build(turtle.transform);
             TitleBuilder.TakePortrait(title, plainOrb.gameObject);
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);

@@ -87,7 +87,7 @@ Shader "PAP/Foliage"
                 float lit = saturate((dot(n, light.direction) + 0.3) / 1.3) * shadow;
                 float3 view = GetWorldSpaceNormalizeViewDir(i.world);
                 float through = pow(saturate(dot(view, -light.direction) * 0.5 + 0.5), 3.0) * shadow;
-                float3 ambient = lerp(float3(0.14, 0.14, 0.12), float3(0.31, 0.38, 0.49), n.y * 0.5 + 0.5);
+                float3 ambient = lerp(float3(0.14, 0.14, 0.12), float3(0.31, 0.38, 0.49), n.y * 0.5 + 0.5) * (1.0 + _PAPSkyTint.rgb);
                 float3 result = albedo * (light.color * lit + ambient) + albedo * through * light.color * float3(0.7, 0.6, 0.15);
                 float haze = saturate((distance(_WorldSpaceCameraPos, i.world) - 45.0) / 650.0) * 0.5;
                 return half4(lerp(result, float3(0.36, 0.50, 0.60), haze), 1);

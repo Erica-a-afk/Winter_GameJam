@@ -1,6 +1,9 @@
 #ifndef PAP_COMMON_INCLUDED
 #define PAP_COMMON_INCLUDED
 
+// 섬마다 다른 하늘빛. 1에서 벗어난 만큼이다. WorldAir가 넣는다
+float4 _PAPSkyTint;
+
 // 길이가 0인 법선을 그냥 normalize하면 깨진 픽셀이 되고, 블룸이 그것을 하얗고 큰 빛으로 퍼뜨린다
 float3 SafeNormal(float3 n)
 {

@@ -32,7 +32,7 @@ namespace PAP.Orbs.EditorTools
         // 구슬의 지름과, 글줄 한가운데에서 대문자 한가운데까지
         private const float OrbSize = 134f, CapDrop = -0.075f;
         private const float LineWidth = 620f, LineThick = 2f;
-        private const string Title = "WORLTLE", Prompt = "PRESS TO START";
+        private const string Title = "WORTLE", Prompt = "PRESS TO START";
         private const char OrbLetter = 'O';
         private const string LightFont = BuildKit.Root + "/Fonts/NotoSansKR-DemiLight.otf", OrbPicture = BuildKit.Root + "/Textures/TitleOrb.png";
         private static readonly Color Ink = new Color(0.98f, 0.97f, 0.94f), Shade = new Color(0.02f, 0.07f, 0.11f);
