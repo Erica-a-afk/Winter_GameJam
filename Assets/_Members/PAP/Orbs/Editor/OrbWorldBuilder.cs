@@ -27,9 +27,6 @@ namespace PAP.Orbs.EditorTools
         // 섬 한가운데에서 가장자리까지, 그리고 전체 지도에서 보이는 폭에 견준 카메라 거리
         private const float IsleHalfWidth = 80f, IsleHalfDepth = 58f, DistancePerWidth = 0.755f, ScreenShape = 1.6f, SeaPerDistance = 0.0054f;
 
-        // 평야와 사막 사이의 바다. 거북이가 떠서 기다린다
-        private static readonly Vector3 Hub = new Vector3(-94f, 0f, -34f);
-
         private class Isle
         {
             public IsleRecipe Recipe;
@@ -62,7 +59,7 @@ namespace PAP.Orbs.EditorTools
                 orbs.Add(inside == null ? null : OrbKit.Orb(isle.Recipe.Orb, inside, isle.Recipe.Glass));
             }
 
-            foreach (Isle isle in isles) isle.Island.transform.position = isle.Recipe.Place;
+            foreach (Isle isle in isles) isle.Island.transform.position = Straits.PlaceOf(isle.Recipe.Name);
             foreach (Isle isle in isles)
                 foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target), isle.Recipe.Name);
             WorldOrb plainOrb = orbs[0];
@@ -70,8 +67,8 @@ namespace PAP.Orbs.EditorTools
                 if (orbs[i] != null) orbs[i].transform.position = isles[i].Parts.Treasure.position + Vector3.up * 0.5f;
 
             // 섬이 모두 들어오는 전체 지도
-            float left = isles.Min(isle => isle.Recipe.Place.x) - IsleHalfWidth, right = isles.Max(isle => isle.Recipe.Place.x) + IsleHalfWidth;
-            float near = isles.Min(isle => isle.Recipe.Place.z) - IsleHalfDepth, back = isles.Max(isle => isle.Recipe.Place.z) + IsleHalfDepth;
+            float left = isles.Min(isle => isle.Island.transform.position.x) - IsleHalfWidth, right = isles.Max(isle => isle.Island.transform.position.x) + IsleHalfWidth;
+            float near = isles.Min(isle => isle.Island.transform.position.z) - IsleHalfDepth, back = isles.Max(isle => isle.Island.transform.position.z) + IsleHalfDepth;
             Vector3 center = new Vector3((left + right) * 0.5f, 0f, (near + back) * 0.5f);
             float distance = Mathf.Max(right - left, (back - near) * ScreenShape) * DistancePerWidth;
 
@@ -80,7 +77,7 @@ namespace PAP.Orbs.EditorTools
             sea.transform.localScale = new Vector3(distance * SeaPerDistance, 1f, distance * SeaPerDistance);
             BuildKit.NoShadow(sea);
 
-            Transform hub = BuildKit.Child(null, "HubPoint", Hub);
+            Transform hub = BuildKit.Child(null, "HubPoint", Straits.Hub);
             hub.rotation = Quaternion.Euler(0f, 180f, 0f);
             GameObject turtle = BuildKit.Spawn(AssetDatabase.LoadAssetAtPath<GameObject>(BuildKit.Root + "/Prefabs/Turtle.prefab"), null);
             turtle.transform.SetPositionAndRotation(hub.position, hub.rotation);
@@ -221,21 +218,21 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 
-        // 던지는 곳에서 건너편 둥지까지가 한눈에 들어오는 화면을 놓는다
+        // 해협을 사이에 둔 두 자리를 잇는다. 벼랑이 아니면 건너편에서도 되던질 수 있다
         private static void Aim(LaunchSpot spot, Isle target, string source)
         {
             if (target == null) return;
             Transform nest = target.Parts.Nests.TryGetValue(source, out Transform own) ? own : target.Parts.Nest;
-            Vector3 from = spot.transform.position, to = nest.position, middle = (from + to) * 0.5f;
-            spot.transform.rotation = Quaternion.LookRotation(new Vector3(to.x - from.x, 0f, to.z - from.z));
-            Transform holder = BuildKit.Child(spot.transform.parent, "ThrowScene", Vector3.zero);
-            holder.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            CinemachineCamera shot = BuildKit.CreateShot(holder, "CM Throw", middle + Vector3.up * 4f, Mathf.Max(60f, Vector3.Distance(from, to) * 1.35f), 38f, -1);
-            shot.Lens.FarClipPlane = FarPlane;
-            var scene = holder.gameObject.AddComponent<Cutscene>();
-            BuildKit.SetFields(scene, ("shot", shot));
-            BuildKit.SetFields(spot, ("landing", nest), ("scene", scene));
+            Face(spot.transform, nest.position);
+            BuildKit.SetFields(spot, ("landing", nest));
+            if (Straits.All.First(strait => strait.From == source && strait.To == target.Recipe.Name).IsOneWay) return;
+            Transform back = BuildKit.Child(nest.parent, "ThrowBack", Vector3.zero);
+            Face(back, spot.transform.position);
+            BuildKit.SetFields(back.gameObject.AddComponent<LaunchSpot>(), ("landing", spot.transform));
         }
+
+        private static void Face(Transform spot, Vector3 to) =>
+            spot.rotation = Quaternion.LookRotation(new Vector3(to.x - spot.position.x, 0f, to.z - spot.position.z));
 
         // ---------------------------------------------------------------- 카메라
 

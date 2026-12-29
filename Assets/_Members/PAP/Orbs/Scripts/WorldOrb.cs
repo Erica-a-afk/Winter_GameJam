@@ -7,7 +7,7 @@ namespace PAP.Orbs
 {
     /// <summary>
     /// 작은 세계가 담긴 유리구슬. 등에 업고 다니다가 스페이스로 놓는다.
-    /// 꽂는 자리 앞이면 꽂히고, 던지는 곳에서 바다를 보면 건너편 섬까지 날아가고, 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
+    /// 꽂는 자리 앞이면 꽂히고, 해협을 사이에 둔 물가에서 바다를 보면 바로 건너편 섬으로 넘어가고, 그 밖에서는 걸어갈 수 있는 바로 앞에 구른다.
     /// 그래서 잃어버리거나 못 가는 곳에 떨어지는 일이 없다.
     /// </summary>
     public class WorldOrb : Carryable
@@ -27,13 +27,12 @@ namespace PAP.Orbs
         private const float BodyRadius = 0.42f;
         private const float RollDegrees = 360f;
 
-        // 이만큼 떨어진 섬까지의 높이와 시간. 더 멀면 거리에 맞춰 높고 길어진다
-        private const float FlyDistance = 70f;
-        private const float FlyHeight = 17f;
-        private const float FlyTime = 3f;
+        // 해협을 넘길 때. 섬 안에서 던질 때와 같은 손맛으로, 컷신 없이 바로 건너간다
+        private const float FlyHeight = 3.2f;
+        private const float FlySpeed = 11f;
         private const float FlySpin = 520f;
-        private const float BounceHeight = 1.4f;
-        private const float BounceTime = 0.55f;
+        private const float BounceHeight = 0.7f;
+        private const float BounceTime = 0.35f;
 
         private const float DriftTime = 4.2f;
         private const float DriftBob = 0.16f;
@@ -137,16 +136,16 @@ namespace PAP.Orbs
             // 둥지에 먼저 온 구슬이 있으면 그 옆에 떨어진다
             Vector3 landing = spot.Landing.position;
             while (Orbs.Exists(orb => orb.IsLoose && Vector3.Distance(orb.transform.position, landing) < Radius * 2f)) landing += spot.Landing.right * (Radius * 2.6f);
-            yield return spot.Scene.Play(Soar(landing));
+            yield return Soar(landing);
             isTravelling = false;
         }
 
         private IEnumerator Soar(Vector3 ground)
         {
             Vector3 way = ground - transform.position, end = ground + Vector3.up * Radius;
-            float far = Mathf.Max(1f, way.magnitude / FlyDistance), time = FlyTime * Mathf.Sqrt(far);
+            float time = way.magnitude / FlySpeed;
             transform.DORotate(Vector3.Cross(Vector3.up, way).normalized * FlySpin, time, RotateMode.WorldAxisAdd).SetEase(Ease.Linear).SetLink(gameObject);
-            yield return transform.DOJump(end, FlyHeight * far, 1, time).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+            yield return transform.DOJump(end, FlyHeight, 1, time).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             dust.Play();
             yield return transform.DOJump(end, BounceHeight, 1, BounceTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             dust.Play();

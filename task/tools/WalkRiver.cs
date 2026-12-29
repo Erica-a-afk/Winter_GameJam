@@ -9,7 +9,7 @@ void Test(string stage, UnityEngine.Vector2 from, params (string n, float x, flo
  log += "\n" + stage + "  갈 수 있음: "; foreach (var p in pts) { log += id[p] + " "; id.Remove(p); } log += " | 못 감: "; foreach (var v in id.Values) log += v + " "; }
 var hw = F("HoleWall").GetComponent<UnityEngine.Collider>();
 System.Collections.Generic.List<(string, float, float)> Around(string name, bool carts) { var l = new System.Collections.Generic.List<(string, float, float)>(); return l; }
-var s = new UnityEngine.Vector2(8f,-34f); var K = new[]{("받침",1.6f,-19f),("둥지",-44f,17.6f),("숲",-40f,-5f),("심장",-40f,-11f),("계단밑",10f,17.4f),("절벽위",9f,29f),("강구슬",4f,33.6f),("동쪽",36f,-7f),("동끝",50f,0f),("던지기",59f,28f),("던지기앞",44f,22f),("선로끝",21f,4f)}; var gs = new System.Collections.Generic.Dictionary<string, UnityEngine.Collider>();
+var s = new UnityEngine.Vector2(8f,-34f); var K = new[]{("받침",1.6f,-19f),("숲",-40f,-5f),("심장",-40f,-11f),("계단밑",10f,17.4f),("절벽위",9f,29f),("강구슬",4f,33.6f),("동쪽",36f,-7f),("동끝",50f,0f),("던지기앞",44f,22f),("선로끝",21f,4f),("평야에서받음",-49f,27.48f),("얼음로던짐",64.32f,34.37f)}; var gs = new System.Collections.Generic.Dictionary<string, UnityEngine.Collider>();
 gs["계단문"] = Gate(10f,21.4f); if (gs["계단문"] == null) return "문 없음 계단문";
 gs["동문"] = Gate(27f,-7f); if (gs["동문"] == null) return "문 없음 동문";
 gs["곶문"] = Gate(45f,14f); if (gs["곶문"] == null) return "문 없음 곶문";
