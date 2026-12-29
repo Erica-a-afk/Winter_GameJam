@@ -1,0 +1,23 @@
+fileFormatVersion: 2
+guid: d0c3ce0d2ad8b56429f8b5e2389653a2
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Open Sans
+  - Noto Sans KR
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: f7276b0fe86383f408e1918717d8a9ea, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

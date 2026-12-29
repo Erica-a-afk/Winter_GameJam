@@ -40,6 +40,7 @@ namespace PAP.Orbs
 
         private void Update()
         {
+            if (SettingsMenu.IsPaused) return;
             if (isChoosing) ChooseIsland();
             else if (!isMoving && turtle.IsInSea) StartCoroutine(turtle.IsCarrying ? SinkAndRollBack() : LeaveIsland());
         }
