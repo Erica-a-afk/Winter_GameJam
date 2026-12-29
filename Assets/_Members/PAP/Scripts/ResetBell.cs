@@ -6,7 +6,7 @@ namespace PAP
     /// <summary>되돌리는 발판 뒤에 매달린 종. 판이 처음으로 돌아가면 좌우로 흔들리며 울린다.</summary>
     public class ResetBell : MonoBehaviour
     {
-        // 소리 파일의 추 부딪는 때가 이 박자에 맞춰져 있다. 함께 바꿔야 한다
+        // 소리는 종이 처음 한쪽 끝까지 흔들린 때에 한 번 울린다. 박자를 바꾸면 소리 파일도 함께 바꿔야 한다
         private const float Beat = 1.6f;
         private const float SwingTime = 2.4f, SwingAngle = 25f, Damping = 1.7f;
         // 추는 종보다 조금 늦게, 더 크게 흔들린다
