@@ -220,13 +220,13 @@ namespace PAP.Orbs.EditorTools
                 && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
             // 판 뒤(북쪽)에 서면 화면에서 선로 위에 얹힌 듯 보인다. 양옆과 앞을 먼저 살피고, 판에서도 넉넉히 뗀다
             // 벼랑 바위의 윗면은 땅 안쪽으로 1m 넘게 걸쳐 있어서 벼랑에서도 뗀다
-            foreach ((float gap, bool isAside, float edge) in new[] { (2.9f, true, 2.8f), (2.3f, true, 2.8f), (2.9f, false, 2.8f), (2.3f, true, 2.3f), (1.9f, false, 2.3f), (1.9f, false, 1.7f) })
+            foreach ((float gap, bool isAside, float edge, float most) in new[] { (2.9f, true, 2.8f, MostAway), (2.3f, true, 2.8f, MostAway), (2.9f, false, 2.8f, MostAway), (2.3f, true, 2.3f, MostAway), (1.9f, false, 2.3f, MostAway), (1.9f, false, 1.7f, MostAway), (1.9f, false, 1.7f, 99f) })
                 foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })
                     for (int i = 0; i < 32 * 24; i++)
                     {
                         float angle = i % 32 * Mathf.PI / 16f, away = 2.2f + i / 32 * 0.4f;
                         Rect area = board.Area;
-                        if (isAside && (Mathf.Sin(angle) > 0.4f || away > MostAway)) continue;
+                        if (away > most || (isAside && Mathf.Sin(angle) > 0.4f)) continue;
                         Vector2 at = area.center + V(Mathf.Cos(angle) * (area.width * 0.5f + away), Mathf.Sin(angle) * (area.height * 0.5f + away));
                         if (plan.SocketInside(at) > room && IsFree(at, gap, edge)) return at;
                     }
