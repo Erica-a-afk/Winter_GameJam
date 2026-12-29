@@ -6,7 +6,7 @@ using static PAP.EditorTools.LowPolyMesh;
 namespace PAP.EditorTools
 {
     /// <summary>나무·바위·선인장 같은 소품 모델.</summary>
-    public static class PropModels
+    public static partial class PropModels
     {
         public enum Solid { None, Trunk, Round }
 
@@ -22,7 +22,7 @@ namespace PAP.EditorTools
         private static readonly Color BarkLight = Hex("7A6150");
         public static readonly Color Slate = Hex("666873");
         private static readonly Color Sandstone = Hex("B07E55");
-        private static readonly Color Basalt = Hex("4E475A");
+        private static readonly Color Basalt = Hex("4A464E");
         private static readonly Color Snow = Hex("DDE7EF");
 
         public static Dictionary<string, Prop> All()
@@ -31,13 +31,13 @@ namespace PAP.EditorTools
             {
                 ["Tree_A"] = Trunk(m => Tree(m, 1, 1.25f), 0.24f, 1.9f),
                 ["Tree_B"] = Trunk(m => Tree(m, 2, 1.0f), 0.22f, 1.6f),
-                ["Tree_Autumn"] = Trunk(m => Tree(m, 5, 1.05f, "7E4427", "C98A3E"), 0.22f, 1.6f),
+                ["Tree_Autumn"] = Trunk(m => Tree(m, 5, 1.05f, "6E4128", "B9864A"), 0.22f, 1.6f),
                 ["Bush"] = new Prop { Build = Bush, Solid = Solid.Round, Radius = 0.36f, Height = 0.15f },
                 ["Grass"] = Decor(m => Grass(m, 3, "4B6A36", "98A552", 0.36f)),
                 ["Flower_White"] = Decor(m => Flowers(m, 7, "FFF6E8", "F5C24C")),
                 ["Flower_Violet"] = Decor(m => Flowers(m, 9, "A98BE8", "FFE58A")),
                 ["Boulder_Slate"] = Round(m => Boulder(m, Slate, 11, true), 0.5f),
-                ["Crag_Slate"] = Round(m => Crag(m, Slate, 13, "77853F"), 0.85f),
+                ["Crag_Slate"] = Round(m => Crag(m, Slate, 13, true), 0.85f),
                 ["Reed"] = Decor(Reed),
                 ["Palm"] = Trunk(Palm, 0.16f, 1.8f),
                 ["Cactus_A"] = Trunk(m => Cactus(m, true), 0.24f, 1.3f),
@@ -54,7 +54,7 @@ namespace PAP.EditorTools
                 ["Boulder_Basalt"] = Round(m => Boulder(m, Basalt, 31, false), 0.5f),
                 ["Columns_Basalt"] = Round(Columns, 0.65f),
                 ["Ember_Rock"] = Round(EmberRock, 0.42f),
-                ["DeadTree"] = Trunk(DeadTree, 0.18f, 1.3f),
+                ["DeadTree"] = Trunk(m => DeadTree(m, 3, "3D353A", "776A60"), 0.18f, 1.3f),
                 ["SeaRock"] = Decor(SeaRock),
                 ["Starfish"] = Decor(Starfish),
                 ["Shell"] = Decor(Shell),
@@ -62,10 +62,10 @@ namespace PAP.EditorTools
                 ["Thicket"] = Round(Thicket, 0.7f),
                 ["Fern"] = Decor(Fern),
                 ["TallGrass"] = Decor(TallGrass),
-                ["Mushroom"] = Decor(m => Mushrooms(m, "B4523C", "E8D9B8")),
+                ["Mushroom"] = Decor(m => Mushrooms(m, "7A5A40", "CFC2A6")),
                 ["Log"] = Round(m => Log(m, "4F3B33", "7A6150", "6F8440"), 0.42f),
                 ["Stump"] = Round(Stump, 0.36f),
-                ["Sapling"] = Trunk(m => Tree(m, 9, 0.55f), 0.12f, 0.8f),
+                ["Sapling"] = Trunk(m => Tree(m, 4, 0.55f), 0.12f, 0.8f),
                 ["LilyPad"] = Decor(LilyPads),
                 ["HayBale"] = Round(HayBale, 0.55f),
                 ["Wheat"] = Decor(Wheat),
@@ -80,27 +80,15 @@ namespace PAP.EditorTools
                 ["CharredLog"] = Round(m => Log(m, "231E22", "3D353A", null), 0.42f),
                 ["Obsidian"] = Decor(Obsidian),
                 ["AshMound"] = Decor(AshMound),
-                ["Vent"] = Round(Vent, 0.5f)
+                ["Vent"] = Round(Vent, 0.5f),
+                // 얼음, 화산, 사막 섬에 모자라던 것
+                ["Tree_Frost"] = Trunk(m => DeadTree(m, 8, "4F4540", "776A60", true), 0.18f, 1.3f),
+                ["Boulder_Ice"] = Round(IceBoulder, 0.5f),
+                ["Tree_Charred"] = Trunk(m => DeadTree(m, 14, "231E22", "3D353A"), 0.18f, 1.3f),
+                ["Scoria"] = Round(Scoria, 0.5f),
+                ["Tree_Bleached"] = Trunk(m => DeadTree(m, 21, "8C7660", "B7A184"), 0.18f, 1.3f),
+                ["Boulder_Slab"] = Round(SlabBoulder, 0.5f)
             };
-        }
-
-        // 여러 덩어리가 엉킨 큰 수풀
-        private static void Thicket(LowPolyMesh m)
-        {
-            Color d = Hex("26452A"), l = Hex("7C9548");
-            for (int i = 0; i < 6; i++)
-            {
-                float angle = i * 1.25f, reach = i == 0 ? 0f : 0.62f, size = i == 0 ? 0.74f : 0.46f + i % 3 * 0.07f;
-                Vector3 at = new Vector3(Mathf.Cos(angle) * reach, size * 0.72f, Mathf.Sin(angle) * reach), radius = new Vector3(size, size * 0.86f, size);
-                m.Blob(at, radius * 0.75f, Shade(d, 0.6f), Shade(d, 0.9f), 11 + i, 0.1f, 2);
-                m.LeafCluster(at, radius, d, Color.Lerp(l, d, i % 3 * 0.18f), 150, 0.115f, 21 + i, 0.4f);
-            }
-
-            for (int i = 0; i < 7; i++)
-            {
-                float a = i * 2.4f;
-                m.Blob(new Vector3(Mathf.Cos(a) * 0.85f, 0.35f + i % 3 * 0.28f, Mathf.Sin(a) * 0.85f), Vector3.one * 0.045f, Hex("B3402F"), Hex("DE6A4C"), i, 0f, 1);
-            }
         }
 
         private static void Fern(LowPolyMesh m)
@@ -134,40 +122,6 @@ namespace PAP.EditorTools
                 Vector3 tip = root + dir * Range(random, 0.08f, 0.3f) + Vector3.up * Range(random, 0.5f, 0.95f);
                 m.Leaves.GrassBlade(root, tip, Vector3.Cross(dir, Vector3.up) * 0.034f, Hex("2F5134"), Shade(Hex("8FA857"), Range(random, 0.75f, 1.12f)));
             }
-        }
-
-        private static void Mushrooms(LowPolyMesh m, string cap, string stem)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                float angle = i * 1.9f, size = 0.5f + (i * 3 % 5) * 0.14f;
-                Vector3 at = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (0.08f + i * 0.055f), top = at + new Vector3(0.02f, 0.24f * size, 0f);
-                m.Tube(at + Vector3.down * 0.03f, top, 0.045f * size, 0.035f * size, 6, Shade(Hex(stem), 0.85f), Hex(stem));
-                m.Tube(top, top + Vector3.up * 0.11f * size, 0.15f * size, 0.05f * size, 9, Shade(Hex(cap), 0.75f), Hex(cap));
-                for (int k = 0; k < 3; k++) m.Blob(top + new Vector3(Mathf.Cos(k * 2.1f) * 0.08f * size, 0.075f * size, Mathf.Sin(k * 2.1f) * 0.08f * size), Vector3.one * 0.018f, Hex("F6EBD2"), Hex("F6EBD2"), k, 0f, 1);
-            }
-        }
-
-        // 쓰러진 통나무. 윗면에 이끼나 눈이 덮인다
-        private static void Log(LowPolyMesh m, string dark, string light, string cover)
-        {
-            Vector3 a = new Vector3(-0.85f, 0.2f, 0.08f), b = new Vector3(0.85f, 0.24f, -0.08f);
-            m.Tube(a, b, 0.24f, 0.2f, 9, Hex(dark), Hex(light));
-            m.Tube(a + Vector3.left * 0.01f, a + Vector3.left * 0.03f, 0.18f, 0.17f, 9, Shade(Hex(light), 1.35f), Shade(Hex(light), 1.35f));
-            m.Tube(b + Vector3.right * 0.01f, b + Vector3.right * 0.03f, 0.15f, 0.14f, 9, Shade(Hex(light), 1.35f), Shade(Hex(light), 1.35f));
-            m.Tube(new Vector3(0.2f, 0.3f, 0f), new Vector3(0.42f, 0.66f, 0.14f), 0.07f, 0.03f, 6, Hex(dark), Hex(light));
-            if (cover == null) return;
-            m.Blob(new Vector3(-0.3f, 0.41f, 0.03f), new Vector3(0.42f, 0.07f, 0.16f), Shade(Hex(cover), 0.75f), Hex(cover), 4, 0.15f, 2);
-            m.Blob(new Vector3(0.5f, 0.42f, -0.05f), new Vector3(0.24f, 0.06f, 0.13f), Shade(Hex(cover), 0.75f), Hex(cover), 6, 0.15f, 2);
-        }
-
-        private static void Stump(LowPolyMesh m)
-        {
-            m.Tube(Vector3.down * 0.1f, Vector3.up * 0.42f, 0.34f, 0.27f, 10, Bark, BarkLight);
-            m.Tube(Vector3.up * 0.42f, Vector3.up * 0.44f, 0.24f, 0.23f, 10, Hex("B08D66"), Hex("C9A67A"));
-            m.Tube(Vector3.up * 0.44f, Vector3.up * 0.446f, 0.12f, 0.115f, 9, Hex("94704E"), Hex("94704E"));
-            for (int i = 0; i < 5; i++) m.Tube(new Vector3(Mathf.Cos(i * 1.257f) * 0.52f, -0.06f, Mathf.Sin(i * 1.257f) * 0.52f), Vector3.up * 0.18f, 0.03f, 0.13f, 6, Bark, Bark);
-            m.Blob(new Vector3(-0.2f, 0.22f, -0.2f), new Vector3(0.14f, 0.12f, 0.12f), Hex("4E6B35"), Hex("8A9A4C"), 3, 0.2f, 2);
         }
 
         private static void LilyPads(LowPolyMesh m)
@@ -265,16 +219,6 @@ namespace PAP.EditorTools
             m.Loft(rings, color, false);
         }
 
-        private static void FrostBush(LowPolyMesh m)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 at = new Vector3((i - 1) * 0.28f, 0.24f - Mathf.Abs(i - 1) * 0.06f, i % 2 * 0.12f), radius = Vector3.one * (0.38f - Mathf.Abs(i - 1) * 0.08f);
-                m.Blob(at, radius * 0.72f, Hex("3E5C66"), Hex("6E8D96"), 14 + i, 0.1f, 2);
-                m.LeafCluster(at, radius, Hex("7FA0AE"), Snow, 110, 0.08f, 31 + i, 0.15f);
-            }
-        }
-
         private static void Obsidian(LowPolyMesh m)
         {
             for (int i = 0; i < 5; i++)
@@ -295,7 +239,7 @@ namespace PAP.EditorTools
         {
             m.Tube(Vector3.down * 0.1f, Vector3.up * 0.55f, 0.72f, 0.3f, 9, Shade(Basalt, 0.7f), Shade(Basalt, 1.2f), 0.2f);
             m.Tube(Vector3.up * 0.54f, Vector3.up * 0.56f, 0.24f, 0.23f, 9, Glow(Hex("C8330F"), 0.5f), Glow(Hex("E85A1C"), 0.55f));
-            for (int i = 0; i < 5; i++) m.Rock(new Vector3(Mathf.Cos(i * 1.257f) * 0.62f, 0.05f, Mathf.Sin(i * 1.257f) * 0.62f), Vector3.one * 0.2f, Basalt, i + 90, 9, i * 40f, 1);
+            Rubble(m, Basalt, 0.66f, 5, 90, 0.15f);
         }
 
         private static Prop Trunk(Action<LowPolyMesh> build, float radius, float height) =>
@@ -305,47 +249,6 @@ namespace PAP.EditorTools
             new Prop { Build = build, Solid = Solid.Round, Radius = radius, Height = radius * 0.5f };
 
         private static Prop Decor(Action<LowPolyMesh> build) => new Prop { Build = build, Solid = Solid.None };
-
-        private static void Tree(LowPolyMesh m, int seed, float scale, string dark = "2F4A2C", string light = "8E9F4C")
-        {
-            var random = new System.Random(seed);
-            scale *= 1.55f;
-            Vector3 bend = new Vector3(Range(random, -0.22f, 0.22f), 0.75f, Range(random, -0.14f, 0.14f)) * scale;
-            Vector3 top = bend + new Vector3(Range(random, -0.2f, 0.2f), 0.55f, 0f) * scale;
-            m.Tube(Vector3.down * 0.15f, bend, 0.15f * scale, 0.1f * scale, 8, Bark, BarkLight);
-            m.Tube(bend, top, 0.1f * scale, 0.06f * scale, 8, BarkLight, BarkLight);
-            for (int i = 0; i < 4; i++)
-            {
-                float angle = i * 1.6f + seed;
-                m.Tube(new Vector3(Mathf.Cos(angle) * 0.34f, -0.1f, Mathf.Sin(angle) * 0.34f) * scale, Vector3.up * 0.26f * scale, 0.02f, 0.07f * scale, 5, Bark, Bark);
-            }
-
-            Color d = Hex(dark), l = Hex(light);
-            for (int i = 0; i < 5; i++)
-            {
-                float angle = i * 1.2566f + Range(random, -0.35f, 0.35f);
-                float size = Range(random, 0.42f, 0.58f) * scale;
-                Vector3 at = i == 0
-                    ? top + Vector3.up * 0.5f * scale
-                    : top + new Vector3(Mathf.Cos(angle) * 0.5f, Range(random, -0.02f, 0.34f), Mathf.Sin(angle) * 0.46f) * scale;
-                m.Tube(bend, at, 0.05f * scale, 0.02f * scale, 5, Bark, BarkLight);
-                var radius = new Vector3(size, size * 0.74f, size);
-                m.Blob(at, radius * 0.72f, Shade(d, 0.6f), Shade(d, 0.9f), seed * 7 + i, 0.1f, 2);
-                m.LeafCluster(at, radius, d, Color.Lerp(l, d, Range(random, 0f, 0.3f)), 240, 0.088f * scale, seed * 13 + i, 0.55f);
-            }
-        }
-
-        private static void Bush(LowPolyMesh m)
-        {
-            Color d = Hex("33502F"), l = Hex("839650");
-            Vector4[] lumps = { new Vector4(0f, 0.24f, 0f, 0.42f), new Vector4(0.34f, 0.16f, 0.1f, 0.3f), new Vector4(-0.3f, 0.15f, -0.12f, 0.29f) };
-            for (int i = 0; i < lumps.Length; i++)
-            {
-                Vector3 at = lumps[i], radius = new Vector3(lumps[i].w, lumps[i].w * 0.8f, lumps[i].w);
-                m.Blob(at, radius * 0.75f, Shade(d, 0.6f), Shade(d, 0.9f), 3 + i, 0.1f, 2);
-                m.LeafCluster(at, radius, d, l, 160, 0.082f, 5 + i, 0.3f);
-            }
-        }
 
         private static void Grass(LowPolyMesh m, int seed, string dark, string light, float height)
         {
@@ -358,136 +261,6 @@ namespace PAP.EditorTools
                 Vector3 tip = root + dir * Range(random, 0.05f, 0.2f) + Vector3.up * height * Range(random, 0.6f, 1.15f);
                 m.Leaves.GrassBlade(root, tip, Vector3.Cross(dir, Vector3.up) * 0.028f, Hex(dark), Hex(light));
             }
-        }
-
-        private static void Flowers(LowPolyMesh m, int seed, string petal, string heart)
-        {
-            var random = new System.Random(seed);
-            Grass(m, seed, "4B6A36", "8A9A50", 0.22f);
-            for (int i = 0; i < 5; i++)
-            {
-                float angle = i * 1.35f + seed;
-                float distance = Range(random, 0.08f, 0.26f);
-                Vector3 at = new Vector3(Mathf.Cos(angle) * distance, Range(random, 0.2f, 0.32f), Mathf.Sin(angle) * distance);
-                m.Tube(new Vector3(at.x * 0.6f, 0f, at.z * 0.6f), at, 0.012f, 0.01f, 3, Hex("4F8A3C"), Hex("4F8A3C"));
-                for (int p = 0; p < 5; p++)
-                {
-                    float a = p * 1.2566f;
-                    m.Blob(at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.045f, new Vector3(0.035f, 0.016f, 0.035f), Shade(Hex(petal), 0.85f), Hex(petal), i, 0f, 1);
-                }
-
-                m.Blob(at + Vector3.up * 0.012f, Vector3.one * 0.025f, Hex(heart), Hex(heart), i, 0f, 1);
-            }
-        }
-
-        private static void Boulder(LowPolyMesh m, Color color, int seed, bool moss)
-        {
-            m.Rock(new Vector3(0f, 0.26f, 0f), new Vector3(0.52f, 0.44f, 0.47f), color, seed);
-            m.Rock(new Vector3(0.42f, 0.1f, -0.2f), new Vector3(0.22f, 0.19f, 0.2f), color, seed + 1);
-            if (moss) m.Blob(new Vector3(-0.08f, 0.56f, 0.04f), new Vector3(0.3f, 0.09f, 0.26f), Hex("4E6B35"), Hex("8A9A4C"), seed, 0.2f);
-        }
-
-        private static void Crag(LowPolyMesh m, Color color, int seed, string topColor)
-        {
-            m.Rock(new Vector3(0f, 0.55f, 0f), new Vector3(0.75f, 1.15f, 0.68f), color, seed, 17);
-            m.Rock(new Vector3(0.62f, 0.25f, -0.15f), new Vector3(0.5f, 0.68f, 0.48f), color, seed + 1);
-            m.Rock(new Vector3(-0.55f, 0.15f, -0.3f), new Vector3(0.42f, 0.5f, 0.4f), color, seed + 2);
-            m.Blob(new Vector3(0f, 1.44f, 0f), new Vector3(0.44f, 0.12f, 0.4f), Shade(Hex(topColor), 0.7f), Hex(topColor), seed, 0.2f);
-            m.Blob(new Vector3(0.62f, 0.78f, -0.15f), new Vector3(0.3f, 0.09f, 0.29f), Shade(Hex(topColor), 0.7f), Hex(topColor), seed + 1, 0.2f);
-        }
-
-        private static void Reed(LowPolyMesh m)
-        {
-            Grass(m, 41, "48683C", "95A45A", 0.7f);
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 at = new Vector3(Mathf.Cos(i * 2.1f) * 0.1f, 0f, Mathf.Sin(i * 2.1f) * 0.1f);
-                Vector3 top = at * 1.6f + Vector3.up * (0.55f + i * 0.09f);
-                m.Tube(at, top, 0.012f, 0.01f, 4, Hex("6E8F4A"), Hex("6E8F4A"));
-                m.Tube(top, top + Vector3.up * 0.16f, 0.032f, 0.028f, 6, Hex("7C4B33"), Hex("95603E"));
-            }
-        }
-
-        private static void Palm(LowPolyMesh m)
-        {
-            Vector3 previous = Vector3.down * 0.1f;
-            for (int i = 1; i <= 7; i++)
-            {
-                float t = i / 7f;
-                Vector3 next = new Vector3(0.42f * t * t, 1.75f * t, 0f);
-                m.Tube(previous, next, 0.13f - 0.05f * t, 0.1f - 0.05f * t, 7, Hex("8A6148"), Hex("C09468"));
-                previous = next;
-            }
-
-            for (int i = 0; i < 8; i++)
-            {
-                float angle = i * 0.785f + 0.2f;
-                Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                Vector3 side = Vector3.Cross(Vector3.up, dir);
-                Vector3 last = previous;
-                for (int s = 1; s <= 5; s++)
-                {
-                    float t = s / 5f;
-                    Vector3 next = previous + dir * (0.95f * t) + Vector3.up * (0.3f * Mathf.Sin(t * 2.6f) - 0.42f * t * t);
-                    float w0 = 0.19f * Mathf.Sin(((s - 1) / 5f * 0.85f + 0.12f) * Mathf.PI);
-                    float w1 = 0.19f * Mathf.Sin((t * 0.85f + 0.12f) * Mathf.PI);
-                    Color color = Color.Lerp(Hex("41663F"), Hex("9CAB55"), t);
-                    Vector3 droop = Vector3.down * 0.07f;
-                    m.Quad(last, next, next + side * w1 + droop, last + side * w0 + droop, color);
-                    m.Quad(last, last + side * w0 + droop, next + side * w1 + droop, next, Shade(color, 0.7f));
-                    m.Quad(last, last - side * w0 + droop, next - side * w1 + droop, next, Shade(color, 0.92f));
-                    m.Quad(last, next, next - side * w1 + droop, last - side * w0 + droop, Shade(color, 0.7f));
-                    last = next;
-                }
-            }
-
-            for (int i = 0; i < 3; i++)
-                m.Blob(previous + new Vector3(Mathf.Cos(i * 2.1f), -0.8f, Mathf.Sin(i * 2.1f)) * 0.11f, Vector3.one * 0.085f, Hex("6A4030"), Hex("9A6444"), i, 0.05f, 2);
-        }
-
-        private static void Cactus(LowPolyMesh m, bool tall)
-        {
-            Color d = Hex("3A5F4A"), l = Hex("7D9A62");
-            float height = tall ? 1.25f : 0.75f;
-            Column(m, Vector3.down * 0.05f, Vector3.up * height, 0.19f, d, l);
-            Arm(m, 1f, height * 0.45f, 0.34f, height * 0.38f, d, l);
-            if (tall) Arm(m, -1f, height * 0.6f, 0.31f, height * 0.26f, d, l);
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i * 1.2566f;
-                m.Blob(Vector3.up * (height + 0.16f) + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.06f, new Vector3(0.055f, 0.035f, 0.055f), Hex("D9507A"), Hex("FF9CB4"), i, 0f, 1);
-            }
-        }
-
-        private static void Arm(LowPolyMesh m, float side, float height, float reach, float up, Color d, Color l)
-        {
-            Vector3 elbow = new Vector3(side * reach, height + 0.05f, 0f);
-            m.Tube(Vector3.up * height, elbow, 0.1f, 0.11f, 8, d, d);
-            m.Blob(elbow, Vector3.one * 0.13f, d, l, 2, 0f);
-            Column(m, elbow, elbow + Vector3.up * up, 0.12f, d, l);
-        }
-
-        private static void Column(LowPolyMesh m, Vector3 from, Vector3 to, float radius, Color d, Color l)
-        {
-            m.Tube(from, to, radius, radius, 10, d, l);
-            m.Blob(to, new Vector3(radius, radius * 0.85f, radius), l, l, 1, 0f);
-        }
-
-        // 가로 줄무늬가 있는 사암 기둥
-        private static void Layered(LowPolyMesh m, int seed)
-        {
-            string[] bands = { "A85F45", "D08A55", "E5AC6E", "BE7049", "E0A266", "EFC58A" };
-            var random = new System.Random(seed);
-            float y = -0.1f;
-            for (int i = 0; i < bands.Length; i++)
-            {
-                float height = Range(random, 0.26f, 0.38f);
-                float radius = Mathf.Lerp(0.85f, 0.52f, i / 5f) + Range(random, -0.06f, 0.1f);
-                m.Tube(new Vector3(0f, y, 0f), new Vector3(Range(random, -0.05f, 0.05f), y + height, 0f), radius, radius * 0.93f, 9, Shade(Hex(bands[i]), 0.9f), Hex(bands[i]), 0.15f);
-                y += height;
-            }
-
-            m.Rock(new Vector3(0.85f, 0.12f, -0.35f), new Vector3(0.36f, 0.32f, 0.34f), Sandstone, seed);
         }
 
         private static void Bones(LowPolyMesh m)
@@ -511,35 +284,6 @@ namespace PAP.EditorTools
             }
         }
 
-        private static void Pine(LowPolyMesh m, float scale)
-        {
-            scale *= 1.5f;
-            m.Tube(Vector3.down * 0.1f, Vector3.up * 1.9f * scale, 0.11f * scale, 0.03f, 8, Bark, BarkLight);
-            var random = new System.Random(Mathf.RoundToInt(scale * 100f));
-            for (int i = 0; i < 6; i++)
-            {
-                float y = (0.38f + i * 0.29f) * scale, radius = (0.72f - i * 0.105f) * scale;
-                m.Tube(Vector3.up * y, Vector3.up * (y + 0.42f * scale), radius * 0.72f, 0.02f, 9, Shade(Hex("1F3F42"), 0.7f), Hex("2A5250"), 0.2f);
-                int needles = 26 - i * 2;
-                for (int n = 0; n < needles; n++)
-                {
-                    float angle = n * 6.2832f / needles + i * 0.5f + Range(random, -0.1f, 0.1f);
-                    var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                    Vector3 tip = dir * (radius * Range(random, 0.85f, 1.12f)) + Vector3.up * (y - 0.05f * scale), root = Vector3.up * (y + 0.3f * scale) + dir * (radius * 0.2f);
-                    Vector3 normal = (dir + Vector3.up).normalized;
-                    Color snow = Color.Lerp(Hex("B9CEDF"), Snow, Range(random, 0f, 1f)), green = Hex("2C5553");
-                    snow.a = 0.3f; green.a = 0.35f;
-                    m.Leaves.Leaf((tip + root) * 0.5f, (tip - root) * 0.5f, Vector3.Cross(dir, Vector3.up) * (radius * 0.17f), normal, n % 3 == 0 ? green : snow, n % 3 == 0 ? Shade(green, 1.4f) : Shade(snow, 0.82f));
-                }
-            }
-        }
-
-        private static void SnowBoulder(LowPolyMesh m)
-        {
-            m.Rock(new Vector3(0f, 0.22f, 0f), new Vector3(0.5f, 0.42f, 0.46f), Hex("7F8FAE"), 37);
-            m.Blob(new Vector3(0f, 0.47f, 0f), new Vector3(0.42f, 0.17f, 0.38f), Hex("CBDDEF"), Snow, 6, 0.12f);
-        }
-
         private static void Crystal(LowPolyMesh m, int seed, float scale)
         {
             var random = new System.Random(seed);
@@ -556,48 +300,6 @@ namespace PAP.EditorTools
                 m.Tube(root - dir * 0.1f, shoulder, radius * 0.8f, radius, 6, deep, bright);
                 m.Tube(shoulder, root + dir * height, radius, 0f, 6, bright, Glow(Snow, 0.15f));
             }
-        }
-
-        private static void Columns(LowPolyMesh m)
-        {
-            var random = new System.Random(43);
-            for (int i = 0; i < 9; i++)
-            {
-                float angle = i * 2.4f, distance = 0.19f * Mathf.Sqrt(i) * 1.15f;
-                Vector3 root = new Vector3(Mathf.Cos(angle) * distance, -0.1f, Mathf.Sin(angle) * distance);
-                float height = Range(random, 0.9f, 1.5f) - distance * 1.1f;
-                m.Tube(root, root + Vector3.up * height, 0.21f, 0.2f, 6, Shade(Basalt, 0.75f), Shade(Basalt, 1.35f));
-            }
-        }
-
-        private static void EmberRock(LowPolyMesh m)
-        {
-            m.Rock(new Vector3(0f, 0.2f, 0f), new Vector3(0.44f, 0.4f, 0.4f), Basalt, 47);
-            m.Rock(new Vector3(0.02f, 0.2f, 0f), new Vector3(0.4f, 0.37f, 0.415f), Glow(Hex("F0501E"), 0.35f), 53, 9);
-        }
-
-        private static void DeadTree(LowPolyMesh m)
-        {
-            Color d = Hex("3B323D"), l = Hex("6B5A62");
-            Vector3 fork = new Vector3(0.05f, 0.6f, 0f);
-            m.Tube(Vector3.down * 0.1f, fork, 0.14f, 0.09f, 6, d, l);
-            Branch(m, fork, new Vector3(0.42f, 1.15f, 0.1f), new Vector3(0.6f, 1.6f, 0f), l);
-            Branch(m, fork, new Vector3(-0.3f, 1.05f, -0.1f), new Vector3(-0.62f, 1.32f, -0.15f), l);
-            Branch(m, fork, new Vector3(0.02f, 1.2f, 0.2f), new Vector3(-0.1f, 1.7f, 0.3f), l);
-        }
-
-        private static void Branch(LowPolyMesh m, Vector3 a, Vector3 b, Vector3 c, Color color)
-        {
-            m.Tube(a, b, 0.075f, 0.045f, 5, color, color);
-            m.Tube(b, c, 0.045f, 0f, 5, color, color);
-            m.Tube(b, b + (c - a) * 0.25f + Vector3.up * 0.1f, 0.03f, 0f, 4, color, color);
-        }
-
-        private static void SeaRock(LowPolyMesh m)
-        {
-            m.Rock(new Vector3(0f, -0.1f, 0f), new Vector3(0.7f, 0.75f, 0.6f), Slate, 59);
-            m.Rock(new Vector3(0.65f, -0.15f, 0.2f), new Vector3(0.42f, 0.45f, 0.4f), Slate, 61);
-            m.Blob(new Vector3(-0.03f, 0.5f, 0f), new Vector3(0.36f, 0.1f, 0.3f), Hex("4E6B35"), Hex("8A9A4C"), 8, 0.2f);
         }
 
         private static void Starfish(LowPolyMesh m)

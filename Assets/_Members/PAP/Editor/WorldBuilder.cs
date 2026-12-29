@@ -60,6 +60,15 @@ namespace PAP.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>소품만 새로 만든다. 구슬 씬은 만들어 둔 소품을 가져다 쓰므로, PropModels를 고치면 구슬 씬보다 먼저 실행한다.</summary>
+        [MenuItem("PAP/소품 다시 만들기 (소품 프리팹 덮어씀)")]
+        public static void BuildProps()
+        {
+            BuildKit.CreateMaterials();
+            CreateProps();
+            AssetDatabase.SaveAssets();
+        }
+
         // ---------------------------------------------------------------- 섬 프리팹
 
         private static Material GroundMaterial(string island)
