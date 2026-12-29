@@ -16,6 +16,8 @@ namespace PAP.Orbs
         private const float JoinSpread = 0.8f;
         private const float JoinHop = 0.7f;
         private const float BreakTime = 0.7f;
+        // 땅을 찾는 광선의 높이와, 땅 위에 놓였다고 보는 높이 차이
+        private const float SkyHeight = 30f, GroundDrop = 1.5f;
 
         [Tooltip("구슬 속 땅. 잘린 자리 위에 있는 부품은 이것과 함께 솟고 가라앉는다")]
         [SerializeField] private Transform world;
@@ -26,9 +28,8 @@ namespace PAP.Orbs
         [SerializeField, HideInInspector] private Quaternion[] wholeTurns;
         [Tooltip("풀었을 때 섬에서 차례로 일어나는 일")]
         [SerializeField] private YardResult[] results;
-        [Tooltip("잘린 자리의 한가운데")]
-        [SerializeField] private Transform hole;
-        [SerializeField] private float holeRadius;
+        [Tooltip("구슬을 꽂기 전의 섬 땅. 부품이 섬에 놓였는지 가린다")]
+        [SerializeField] private Collider terrain;
 
         private Vector3[] brokenPlaces;
         private Quaternion[] brokenTurns;
@@ -70,8 +71,7 @@ namespace PAP.Orbs
             foreach (Transform piece in Pieces)
             {
                 if (piece == null) continue;
-                Vector3 offset = piece.position - hole.position;
-                piece.SetParent(new Vector2(offset.x, offset.z).magnitude < holeRadius ? world : transform, true);
+                piece.SetParent(IsOnIsle(terrain, piece.position) ? transform : world, true);
             }
 
             Remember();
@@ -90,6 +90,10 @@ namespace PAP.Orbs
             brokenTurns = new Quaternion[shards.Length];
             for (int i = 0; i < shards.Length; i++) (brokenPlaces[i], brokenTurns[i]) = (shards[i].localPosition, shards[i].localRotation);
         }
+
+        /// <summary>그 자리 밑에 구슬을 빼도 남는 섬 땅이 있는지.</summary>
+        public static bool IsOnIsle(Collider terrain, Vector3 at) =>
+            terrain.Raycast(new Ray(at + Vector3.up * SkyHeight, Vector3.down), out RaycastHit hit, SkyHeight * 2f) && hit.point.y > at.y - GroundDrop;
 
         protected virtual void OnMerged() { }
         protected virtual void OnParted() { }

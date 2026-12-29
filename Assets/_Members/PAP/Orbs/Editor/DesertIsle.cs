@@ -50,7 +50,11 @@ namespace PAP.Orbs.EditorTools
                 {
                     new Vector3(-62f, -18f, 9f), new Vector3(-50f, -22f, 13f), new Vector3(-34f, -28f, 13f), new Vector3(-16f, -28f, 13f), new Vector3(2f, -27f, 13f), new Vector3(-9f, -15f, 11f), new Vector3(20f, -29f, 13f), new Vector3(38f, -26f, 14f), new Vector3(54f, -20f, 13f),
                     new Vector3(-58f, 2f, 14f), new Vector3(-40f, 0f, 17f), new Vector3(-20f, 0f, 18f), new Vector3(0f, 0f, 18f), new Vector3(18f, 0f, 16f), new Vector3(36f, 2f, 15f), new Vector3(52f, 3f, 14f), new Vector3(65f, 4f, 9f),
-                    new Vector3(-50f, 20f, 14f), new Vector3(-32f, 22f, 16f), new Vector3(-12f, 28f, 18f), new Vector3(8f, 28f, 17f), new Vector3(-4f, 43f, 14f), new Vector3(34f, 22f, 14f), new Vector3(50f, 19f, 11f), new Vector3(-26f, 38f, 9f), new Vector3(24f, 38f, 9f)
+                    new Vector3(-50f, 20f, 14f), new Vector3(-32f, 22f, 16f), new Vector3(-12f, 28f, 18f), new Vector3(8f, 28f, 17f), new Vector3(-4f, 43f, 14f), new Vector3(34f, 22f, 14f), new Vector3(50f, 19f, 11f), new Vector3(-26f, 38f, 9f), new Vector3(24f, 38f, 9f),
+                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
+                    new Vector3(-27f, -17f, 9f), new Vector3(21f, 16f, 9f), new Vector3(24f, 29f, 9f),
+                    new Vector3(-37f, -15f, 8f), new Vector3(12f, 13f, 7f),
+                    new Vector3(21f, -18f, 9f), new Vector3(32f, -15f, 9f), new Vector3(-54f, -13f, 9f)
                 },
                 BeachIn = V(8f, -34f), BeachOut = V(9f, -52f), BeachHalfWidth = 9f, BeachFlare = 3.2f,
                 Colors = new Palette

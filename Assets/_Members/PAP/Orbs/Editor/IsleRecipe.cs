@@ -26,5 +26,7 @@ namespace PAP.Orbs.EditorTools
         public abstract void Build(IslandSite site);
         /// <summary>퍼즐과 장치</summary>
         public abstract IsleParts Connect(IslandSite site);
+        /// <summary>그 구슬을 이 섬에 꽂았을 때만 조각 위에 서는 것들. 꾸미지 않으면 구슬마다 정해진 풍경만 선다</summary>
+        public virtual void Dress(OrbWorlds world, OrbTheme theme) { }
     }
 }

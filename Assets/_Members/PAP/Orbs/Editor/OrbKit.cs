@@ -21,7 +21,8 @@ namespace PAP.Orbs.EditorTools
         /// <summary>구슬이 꼭 맞게 앉는 낮은 돌받침. 잘린 자리 쪽으로 물길 같은 홈이 이어진다.</summary>
         public static Transform Seat(IslandSite site, Vector2 at, Vector2 hole)
         {
-            float yaw = Mathf.Atan2(hole.x - at.x, hole.y - at.y) * Mathf.Rad2Deg, reach = Vector2.Distance(at, hole) - site.Plan.Hole.z - 0.4f;
+            float yaw = Mathf.Atan2(hole.x - at.x, hole.y - at.y) * Mathf.Rad2Deg, reach = 2f;
+            while (reach < Vector2.Distance(at, hole) && site.Plan.SocketInside(Vector2.MoveTowards(at, hole, reach)) < -0.6f) reach += 0.2f;
             GameObject stand = site.Place("OrbSeat", at.x, at.y, yaw, m =>
             {
                 m.Turned(Vector3.zero, Vector3.up, Stone, 32, new Vector2(0f, -0.3f), new Vector2(1.9f, -0.3f), new Vector2(1.9f, 0.1f), new Vector2(1.8f, 0.16f), new Vector2(1.2f, 0.18f), new Vector2(0f, 0.18f));
@@ -246,7 +247,7 @@ namespace PAP.Orbs.EditorTools
             foreach (MeshRenderer source in world.Root.GetComponentsInChildren<MeshRenderer>())
             {
                 // 구슬 안에서 보이지도 않을 만큼 작은 것은 담지 않는다
-                if (source.bounds.size.magnitude < 0.9f) continue;
+                if (source.bounds.size.magnitude < world.Radius * 0.045f) continue;
                 var copy = new GameObject(source.name);
                 copy.transform.SetParent(scenery, false);
                 copy.transform.SetPositionAndRotation(source.transform.position - world.Center, source.transform.rotation);

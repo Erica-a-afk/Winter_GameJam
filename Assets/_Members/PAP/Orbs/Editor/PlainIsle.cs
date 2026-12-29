@@ -20,6 +20,7 @@ namespace PAP.Orbs.EditorTools
         public override IslandPlan Plan() => PlainIsle.Plan();
         public override void Build(IslandSite site) => PlainIsle.Build(site);
         public override IsleParts Connect(IslandSite site) => PlainIsle.Connect(site);
+        public override void Dress(OrbWorlds world, OrbTheme theme) => PlainPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -41,7 +42,7 @@ namespace PAP.Orbs.EditorTools
         // 0번 줄이 잘린 자리에서 동쪽으로 나와 호수 바닥을 건넌다. 앞의 네 줄은 섬에 남은 선로다
         private static readonly RailTrack Track = new RailTrack(V(-36f, 0f),
             6, 0, 13, 0, 13, 0, 13, -4, 13, -4, 31, -4,
-            -1, 0, 6, 0, 0, 0, 0, 2, 0, 1, 0, -2, 0, -1, -4, -1, 2, 0, 2, 3, 2, 1, 2, -1);
+            -2, 0, 6, 0, -2, 1, -2, -3);
         private static readonly Vector2 Lake = V(3f, -7f), Peak = V(8f, 37f), Fall = V(8f, 23.6f);
         private static readonly Vector2[] Outlet = { V(4f, -13f), V(7f, -20f), V(5f, -28f), V(8f, -36f), V(8f, -50f) };
         private static readonly Vector2[] Brook = { V(8f, 20.4f), V(8.6f, 17f), V(5f, 13f), V(4.4f, 11.8f) };
@@ -61,7 +62,9 @@ namespace PAP.Orbs.EditorTools
                     new Vector3(66f, -24f, 7.5f), new Vector3(75f, -29f, 6.4f), new Vector3(-64f, 9f, 7f), new Vector3(62f, 12f, 7f), new Vector3(8f, 47f, 11f),
                     new Vector3(-54f, 2f, 14f), new Vector3(-34f, -4f, 18f), new Vector3(-12f, -4f, 18f), new Vector3(10f, -4f, 18f), new Vector3(30f, -4f, 18f), new Vector3(50f, 2f, 16f),
                     new Vector3(-46f, 20f, 15f), new Vector3(-28f, 20f, 17f), new Vector3(-8f, 22f, 17f), new Vector3(12f, 24f, 18f), new Vector3(32f, 22f, 17f), new Vector3(50f, 18f, 13f),
-                    new Vector3(-34f, 36f, 11f), new Vector3(-10f, 37f, 12f), new Vector3(10f, 40f, 13f), new Vector3(30f, 36f, 12f)
+                    new Vector3(-34f, 36f, 11f), new Vector3(-10f, 37f, 12f), new Vector3(10f, 40f, 13f), new Vector3(30f, 36f, 12f),
+                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
+                    new Vector3(1f, 9f, 8f), new Vector3(21f, 10f, 8f), new Vector3(-60f, -13f, 7f)
                 },
                 BeachIn = V(-27f, -34f), BeachOut = V(-26f, -51f), BeachHalfWidth = 8.6f, BeachFlare = 3.4f,
                 Colors = new Palette
@@ -185,7 +188,7 @@ namespace PAP.Orbs.EditorTools
 
             var boards = new OrbBoards(site, parts, 9);
             boards.Stones(new[] { "S.  .", "... .", "....P", ".  .G" }, OrbKit.Opens(site, west));
-            boards.Rails(Track, Lift, new[] { (-1, -1, true), (0, -1, false) }, V(5.4f, -6.6f), rails =>
+            boards.Rails(Track, Lift, new[] { (-2, -1, true), (1, 0, false) }, V(5.4f, -6.6f), rails =>
             {
                 rails.Join(lakePlug, 9, 0);
                 rails.Join(eastPlug, 29, -4);

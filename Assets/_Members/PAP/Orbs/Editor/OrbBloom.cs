@@ -13,7 +13,7 @@ namespace PAP.Orbs.EditorTools
     public static class OrbBloom
     {
         private const int Count = 74;
-        private const float RingClear = 19f;
+        private const float RingClear = 1.6f;
 
         private static readonly string[][] Kinds =
         {
@@ -59,6 +59,6 @@ namespace PAP.Orbs.EditorTools
 
         private static bool IsFree(IslandPlan plan, Vector2 at) =>
             plan.Inland(at) > 1.4f && plan.Height(at) > 1.7f && !plan.IsBlocked(at, 0.9f) && plan.TrailDistance(at) > 1.1f && !plan.InRamp(at) && !plan.InPassage(at) && !plan.InWaterway(at)
-            && Vector2.Distance(at, V(plan.Hole.x, plan.Hole.y)) > RingClear && !plan.Flats.Any(flat => Vector2.Distance(at, V(flat.x, flat.y)) < Mathf.Min(flat.z, 4f));
+            && plan.SocketInside(at) < -RingClear && !plan.Flats.Any(flat => Vector2.Distance(at, V(flat.x, flat.y)) < Mathf.Min(flat.z, 4f));
     }
 }

@@ -143,8 +143,11 @@ namespace PAP.EditorTools
         /// <summary>자리마다 땅에 덧칠하는 색</summary>
         public Func<Vector3, Color> Tint;
 
-        /// <summary>통째로 잘려 나가 바다가 비치는 둥근 자리. x, z, 반지름. IsCut일 때만 파인다</summary>
+        /// <summary>섬에서 빠져 있는 자리들. 바깥 자리는 섬 밖까지 넓어지는 땅이라 IsCut이 아닐 때만 섬에 붙는다</summary>
+        public readonly List<Socket> Sockets = new List<Socket>();
+        /// <summary>가운데 구멍의 중심과 대략의 반지름. 퍼즐 자리를 재는 기준이다</summary>
         public Vector3 Hole;
+        /// <summary>구슬을 꽂기 전의 모습. 빠진 자리가 모두 비어 있다</summary>
         public bool IsCut;
         /// <summary>물이 마르면 바닥까지 내려갈 수 있는 자리. 평소에는 비워 둔다</summary>
         public Func<Vector2, bool> Dry;
@@ -254,6 +257,15 @@ namespace PAP.EditorTools
                 inland = Mathf.Max(inland, d) + h * h * blend * 0.25f;
             }
 
+            if (!IsCut)
+                foreach (Socket socket in Sockets)
+                {
+                    // 조각이 너무 멀어 땅에 보탬이 없으면 재지 않는다
+                    if (!socket.IsOuter || -socket.Away(p) < inland - blend) continue;
+                    float d = socket.Inside(p), h = Mathf.Max(blend - Mathf.Abs(inland - d), 0f) / blend;
+                    inland = Mathf.Max(inland, d) + h * h * blend * 0.25f;
+                }
+
             float noise = (Mathf.PerlinNoise(p.x * 0.11f + Seed * 13f, p.y * 0.11f + 60f) - 0.5f) * 2.2f
                         + (Mathf.PerlinNoise(p.x * 0.34f + 20f, p.y * 0.34f + Seed * 5f) - 0.5f) * 0.9f;
             return inland + noise * CoastNoise * calm;
@@ -309,12 +321,27 @@ namespace PAP.EditorTools
 
             float weight = BeachWeight(p, out float beach);
             if (weight > 0f && d > -12f) height = Mathf.Lerp(height, beach, weight);
-            if (!IsCut || Hole.z <= 0f) return height;
-            float inside = Hole.z - Vector2.Distance(p, new Vector2(Hole.x, Hole.y)) - Wobble(p);
-            return Mathf.Lerp(height, HoleFloor, Smooth(0.5f + inside / 1.1f));
+            if (!IsCut || Sockets.Count == 0) return height;
+            return Mathf.Lerp(height, Mathf.Min(height, HoleFloor), Smooth(0.5f + SocketInside(p) / 1.1f));
         }
 
-        public bool IsPaved(Vector2 p) => Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z);
+        /// <summary>빠진 자리의 테두리에서 안쪽으로 들어온 거리. 음수면 섬에 남은 땅이거나 바다다.</summary>
+        public float SocketInside(Vector2 p)
+        {
+            float best = -50f;
+            foreach (Socket socket in Sockets)
+                if (-socket.Away(p) > best) best = Mathf.Max(best, socket.Inside(p));
+            return best < -12f ? best : best - Wobble(p) * 1.2f - (Mathf.PerlinNoise(p.x * 0.34f + Seed, p.y * 0.34f + 40f) - 0.5f) * 1.6f;
+        }
+
+        /// <summary>빠진 자리의 테두리를 따라가는 선분들. level만큼 안쪽을 지난다.</summary>
+        public void SocketEdge(float level, float step, Action<Vector2, Vector2> onSegment) => Contour(SocketInside, level, step, 6f, onSegment);
+
+        /// <summary>빠진 자리의 테두리에서 섬 쪽을 가리키는 방향</summary>
+        public Vector2 SocketOutward(Vector2 p) =>
+            new Vector2(SocketInside(p - V(0.4f, 0f)) - SocketInside(p + V(0.4f, 0f)), SocketInside(p - V(0f, 0.4f)) - SocketInside(p + V(0f, 0.4f))).normalized;
+
+        public bool IsPaved(Vector2 p) => SocketInside(p) > -1.4f || Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z);
 
         /// <summary>반지름이 radius인 돌을 다른 돌과 겹치지 않게 놓을 수 있으면 자리를 차지하고 true.</summary>
         public bool ClaimStone(Vector2 p, float radius)
@@ -369,6 +396,13 @@ namespace PAP.EditorTools
                 {
                     min = Vector2.Min(min, new Vector2(blob.x - blob.z, blob.y - blob.z));
                     max = Vector2.Max(max, new Vector2(blob.x + blob.z, blob.y + blob.z));
+                }
+
+                foreach (Socket socket in Sockets)
+                {
+                    if (!socket.IsOuter) continue;
+                    min = Vector2.Min(min, socket.Box.min);
+                    max = Vector2.Max(max, socket.Box.max);
                 }
 
                 return Rect.MinMaxRect(min.x - 3f, min.y - 3f, max.x + 3f, max.y + 3f);

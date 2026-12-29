@@ -11,9 +11,9 @@ using Object = UnityEngine.Object;
 namespace PAP.Orbs.EditorTools
 {
     /// <summary>
-    /// 섬 하나에 다섯 구슬의 퍼즐을 심는다. 판은 잘린 자리의 테두리에 걸쳐 있다.
+    /// 섬 하나에 다섯 구슬의 퍼즐을 심는다. 판은 빠진 자리의 테두리에 걸쳐 있다.
     /// 바깥쪽 칸은 부서진 채 섬에 흩어져 처음부터 보이고, 안쪽 칸은 구슬 속 땅에 딸려 솟아 하나로 맞물린다.
-    /// 판이 놓이는 자리는 모든 섬에서 같다: 서 선돌, 남서 물길, 남동 용암, 북동 얼음, 동 수레.
+    /// 어느 판이 어느 조각에 걸치는지는 섬마다 다르다. 자리는 Sockets에서 정한다.
     /// </summary>
     public class OrbBoards
     {
@@ -21,17 +21,17 @@ namespace PAP.Orbs.EditorTools
         // 판의 윗면. 잘린 자리 둘레의 땅은 이 높이에 맞춰 평평하다
         private const float BoardLift = 0.14f;
 
-        // 판마다 첫 칸(남서쪽 구석 칸의 가운데). 잘린 자리의 한가운데 기준
-        private static readonly Vector2 StoneCorner = V(-14f, -2f), ChannelCorner = V(-10.5f, -11.5f), IceCorner = V(2.8f, 4.8f), LavaCorner = V(4f, -11.2f);
-        private static readonly Rect[] Slots = { new Rect(-15f, -3f, 10f, 8f), new Rect(-13.5f, -14.5f, 11.2f, 11.4f), new Rect(1.4f, 3.4f, 11f, 10.8f), new Rect(2.4f, -13f, 11.2f, 9.4f), new Rect(6f, -1.2f, 14f, 2.4f) };
+        // 판마다 첫 칸(남서쪽 구석 칸의 가운데). 가운데 구멍의 중심 기준
+        private Vector2 StoneCorner => V(-14f, -2f) + Sockets.Shift(site.Plan, 0);
+        private Vector2 ChannelCorner => V(-10.5f, -11.5f) + Sockets.Shift(site.Plan, 1);
+        private Vector2 IceCorner => V(2.8f, 4.8f) + Sockets.Shift(site.Plan, 2);
+        private Vector2 LavaCorner => V(4f, -11.2f) + Sockets.Shift(site.Plan, 3);
 
         private static readonly Color Stone = Hex("8E8A80"), Gold = Hex("D2A24A");
 
         private readonly IslandSite site;
         private readonly IsleParts parts;
-        private readonly Transform hole;
         private readonly Vector2 center;
-        private readonly float radius;
         private readonly int seed;
 
         // 지금 짓는 판
@@ -44,26 +44,21 @@ namespace PAP.Orbs.EditorTools
         public OrbBoards(IslandSite site, IsleParts parts, int seed)
         {
             (this.site, this.parts, this.seed) = (site, parts, seed);
-            (center, radius) = (new Vector2(site.Plan.Hole.x, site.Plan.Hole.y), site.Plan.Hole.z);
-            hole = BuildKit.Child(site.Root, "HoleCenter", new Vector3(center.x, PlainIsle.Ground, center.y));
+            center = new Vector2(site.Plan.Hole.x, site.Plan.Hole.y);
         }
-
-        /// <summary>섬 쪽에 흩어진 조각들이 놓인 자리까지의 거리. 잘린 자리 가운데 기준</summary>
-        public static float SlotDistance(Vector2 p) => Slots.Min(slot => Distance(slot, p));
 
         /// <summary>판이 걸치는 땅을 평평하게 두고 소품을 비운다.</summary>
         public static void Prepare(IslandPlan plan)
         {
             Straits.Shape(plan);
-            plan.Flats.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 6.9f));
-            plan.Bare.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 6.4f));
+            Sockets.Shape(plan);
         }
 
-        private static float Distance(Rect rect, Vector2 p) =>
+        internal static float Distance(Rect rect, Vector2 p) =>
             new Vector2(Mathf.Max(0f, Mathf.Max(rect.xMin - p.x, p.x - rect.xMax)), Mathf.Max(0f, Mathf.Max(rect.yMin - p.y, p.y - rect.yMax))).magnitude;
 
         private Vector2 Flat(Vector3 local) => new Vector2(root.localPosition.x + local.x, root.localPosition.z + local.z) - center;
-        private bool IsInHole(Vector2 p) => p.magnitude < radius - 0.3f;
+        private bool IsInHole(Vector2 p) => site.Plan.SocketInside(center + p) > 0.3f;
 
         // ---------------------------------------------------------------- 뼈대
 
@@ -80,8 +75,7 @@ namespace PAP.Orbs.EditorTools
 
         private void Finish(MergePuzzle puzzle, IEnumerable<YardResult> results)
         {
-            BuildKit.SetFields(puzzle, ("world", world.Root), ("hole", hole));
-            BuildKit.SetNumber(puzzle, "holeRadius", radius);
+            BuildKit.SetFields(puzzle, ("world", world.Root), ("terrain", site.Root.Find("Terrain").GetComponent<Collider>()));
             BuildKit.SetArray(puzzle, "shards", shards);
             BuildKit.SetArray(puzzle, "results", results.ToList());
             var serialized = new SerializedObject(puzzle);
@@ -116,7 +110,7 @@ namespace PAP.Orbs.EditorTools
             turns.Add(piece.localRotation);
             var random = new System.Random(seed * 31 + shards.Count * 17);
             Quaternion tilt = Quaternion.AngleAxis(Range(random, 7f, 19f) * mess, Quaternion.Euler(0f, Range(random, 0f, 360f), 0f) * Vector3.right) * Quaternion.Euler(0f, Range(random, -16f, 16f) * mess, 0f);
-            Vector2 out2 = Flat(pivot).normalized;
+            Vector2 out2 = site.Plan.SocketOutward(center + Flat(pivot));
             Vector3 shift = new Vector3(out2.x * 0.3f + Range(random, -0.32f, 0.32f), Range(random, -0.2f, 0.02f), out2.y * 0.3f + Range(random, -0.32f, 0.32f)) * mess;
             piece.localPosition = pivot + shift + tilt * (piece.localPosition - pivot);
             piece.localRotation = tilt * piece.localRotation;
@@ -154,6 +148,21 @@ namespace PAP.Orbs.EditorTools
             return reset;
         }
 
+        // 판 바로 옆, 구슬 속 땅 위의 빈자리
+        private Vector2 Beside(Rect area)
+        {
+            // 넉넉한 자리부터 찾고, 좁은 조각이면 테두리에 더 붙인다
+            for (float room = 2.4f; room > 0.9f; room -= 0.7f)
+                for (int i = 0; i < 32 * 30; i++)
+                {
+                    float angle = i % 32 * Mathf.PI / 16f, away = 2.4f + i / 32 * 0.4f;
+                    Vector2 way = V(Mathf.Cos(angle), Mathf.Sin(angle)), at = area.center + V(way.x * (area.width * 0.5f + away), way.y * (area.height * 0.5f + away));
+                    if (Distance(area, at) > 2.2f && site.Plan.SocketInside(center + at) > room && site.Plan.Inland(center + at) > 3f) return at;
+                }
+
+            throw new InvalidOperationException(site.Plan.Name + ": 되돌리는 발판을 놓을 자리가 판 옆에 없습니다");
+        }
+
         private static void SetCells(Object target, string name, IReadOnlyList<Vector2Int> cells)
         {
             var serialized = new SerializedObject(target);
@@ -180,7 +189,7 @@ namespace PAP.Orbs.EditorTools
             int width = board[0].Length, height = board.Length;
             char At(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? ' ' : board[height - 1 - y][x];
             var area = new Rect(StoneCorner - Vector2.one, new Vector2(width, height) * StoneCell);
-            Vector2 resetAt = V(-2.4f, -2.6f);
+            Vector2 resetAt = Beside(area);
             var yard = Begin<StoneYard>(OrbTheme.Plain, StoneCorner, p => Mathf.Min(Distance(area, p), Vector2.Distance(p, resetAt) - 1.6f));
             var floor = new List<Vector2Int>();
             var goals = new List<Vector2Int>();
@@ -267,7 +276,7 @@ namespace PAP.Orbs.EditorTools
 
             // 섬에 남은 선로. 끊긴 자리에 가까운 칸은 휘고 튀어 올라 있다
             bool IsLand(Vector2Int cell) => !IsInside(track, cell) && (isLaid == null || isLaid(cell));
-            bool IsBent(Vector2Int cell) => (track.At(cell.x, cell.y) - center).magnitude < radius + 4.6f;
+            bool IsBent(Vector2Int cell) => site.Plan.SocketInside(track.At(cell.x, cell.y)) > -4.6f;
             rails.LayTrack(site.Root, cell => IsLand(cell) && !IsBent(cell)).name = "OldRails";
             foreach (Vector2Int bent in track.Links.Keys.Where(cell => IsLand(cell) && IsBent(cell)))
             {
@@ -285,7 +294,7 @@ namespace PAP.Orbs.EditorTools
         private bool IsInside(RailTrack track, Vector2Int cell) => IsInside(site.Plan, track, cell);
 
         /// <summary>그 칸의 선로가 잘려 나간 땅 위에 있는지.</summary>
-        public static bool IsInside(IslandPlan plan, RailTrack track, Vector2Int cell) => Vector2.Distance(track.At(cell.x, cell.y), new Vector2(plan.Hole.x, plan.Hole.y)) < plan.Hole.z + 0.6f;
+        public static bool IsInside(IslandPlan plan, RailTrack track, Vector2Int cell) => plan.SocketInside(track.At(cell.x, cell.y)) > -0.6f;
 
         /// <summary>선로 끝의 돌 누름쇠. 바위를 실은 수레가 닿으면 눌린다.</summary>
         public ResultPlug Plug(RailTrack track, int i, int j, params YardResult[] results)
