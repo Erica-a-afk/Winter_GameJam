@@ -283,7 +283,8 @@ namespace PAP.Orbs.EditorTools
             site.Plan.Paved.Add(new Vector3(at.x, at.y, LaunchFloor));
             GameObject floor = site.Place("LaunchSpot", at.x, at.y, yaw, m =>
             {
-                for (int ring = 0; ring < 3; ring++)
+                // 한가운데에는 돌로 새긴 구슬이 놓인다
+                for (int ring = 1; ring < 3; ring++)
                 {
                     int count = 5 + ring * 6;
                     for (int i = 0; i < count; i++)
@@ -297,6 +298,7 @@ namespace PAP.Orbs.EditorTools
                 for (int i = 0; i < 4; i++)
                     for (int s = -1; s <= 1; s += 2) m.Slab(new Vector3(s * 0.62f, 0.1f, 2.4f + i * 0.62f), new Vector3(0.3f, 0.3f + i * 0.06f, 0.58f), 0f, Shade(stone, 1f + i % 2 * 0.08f), i + s * 10 + 90, 0.06f, 0.03f);
             });
+            OrbEmblem.Carve(floor.transform, site.Plan.Name + "_OrbEmblem", stone);
             for (int s = -1; s <= 1; s += 2)
             {
                 GameObject horn = BuildKit.Model(floor.transform, "Horn", site.MeshName("LaunchHorn"), new Vector3(s * 3.5f, 0f, 1.7f), 0f, m =>
