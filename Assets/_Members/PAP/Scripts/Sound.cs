@@ -18,7 +18,9 @@ namespace PAP
         // 가끔 들리는 자연
         Bird, Gull, Wave, Insect, IceCreak, Rumble, Creak, Gust, SandGust, FishJump, Frost, LavaPop,
         // 퍼즐을 되돌리는 종
-        Bell
+        Bell,
+        // 물길에 용암이 차오를 때
+        LavaFill
     }
 
     /// <summary>밟으면 제 소리를 내는 땅.</summary>

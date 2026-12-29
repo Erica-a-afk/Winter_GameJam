@@ -23,7 +23,6 @@ namespace PAP
         // 등딱지에 살짝 파묻혀야 떠 보이지 않는다
         private const float SettleDepth = 0.05f;
         private const float ThrowLift = 0.32f;
-        private const float SettleTime = 0.22f;
 
         private const float SandSinkDepth = 0.9f;
         private const float SandSinkDuration = 1.6f;
@@ -121,15 +120,6 @@ namespace PAP
             transform.DOLocalJump(Vector3.up * (lift + restHeight - SettleDepth), height, 1, time).SetLink(gameObject);
             transform.DOLocalRotate(Vector3.zero, time).SetLink(gameObject);
             transform.DOScale(1f, time).SetLink(gameObject);
-        }
-
-        /// <summary>밑에 있던 것이 던져져 한 칸 내려앉는다.</summary>
-        public void SettleTo(float lift)
-        {
-            transform.DOKill();
-            transform.localScale = Vector3.one;
-            transform.DOLocalMove(Vector3.up * (lift + restHeight - SettleDepth), SettleTime).SetEase(Ease.InQuad).SetLink(gameObject);
-            transform.DOLocalRotate(Vector3.zero, SettleTime).SetLink(gameObject);
         }
 
         /// <summary>던지지 않고 등에서 떼어 낸다. 어디로 갈지는 부른 쪽이 정하고, 물리로는 움직이지 않는다.</summary>

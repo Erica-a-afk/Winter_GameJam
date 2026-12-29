@@ -22,7 +22,7 @@ namespace PAP.EditorTools
         private static readonly Vector2 ShadeOffset = new Vector2(2f, -2f);
 
         // SettingsPage의 차례와 같다
-        private static readonly string[] Pages = { "그래픽", "음악" };
+        private static readonly string[] Pages = { "그래픽", "음악", "게임" };
         private const float TabWidth = 130f, TabGap = 34f, TabLine = 3f;
         // 늘 보이는 줄과 갈래, 갈래와 그 이름 사이의 틈. 줄 높이의 몇 배인지로 적는다
         private const float PageGap = 0.7f, TabRise = 0.45f;
@@ -38,7 +38,10 @@ namespace PAP.EditorTools
             (GameOption.Music, "배경음악"),
             (GameOption.Nature, "자연 소리"),
             (GameOption.Effects, "효과음"),
+            (GameOption.QuickShow, "빠르게 연출보기"),
+            (GameOption.ShowSpeed, "연출 배속"),
             (GameOption.Resume, "계속하기"),
+            (GameOption.Rescue, "끼였을 때 시작 지점으로"),
             (GameOption.Restart, "처음부터"),
             (GameOption.Quit, "게임 끝내기")
         };
@@ -56,7 +59,7 @@ namespace PAP.EditorTools
             CanvasGroup list = Sheet("List", holder.transform), question = Sheet("Question", holder.transform);
             question.alpha = 0f;
             var rows = new List<Object>();
-            // 늘 보이는 줄은 맨 아래에, 두 갈래는 그 위 같은 자리에 윗줄을 맞춰 겹쳐 둔다
+            // 늘 보이는 줄은 맨 아래에, 갈래들은 그 위 같은 자리에 윗줄을 맞춰 겹쳐 둔다
             ILookup<SettingsPage, (GameOption Option, string Name)> pages = Rows.ToLookup(row => GameOptions.PageOf(row.Option));
             int always = pages[SettingsPage.Always].Count(), tallest = pages.Where(page => page.Key != SettingsPage.Always).Max(page => page.Count());
             foreach (IGrouping<SettingsPage, (GameOption Option, string Name)> page in pages)

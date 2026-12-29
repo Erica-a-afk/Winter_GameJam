@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using PAP.EditorTools;
 using Unity.Cinemachine;
@@ -78,19 +79,13 @@ namespace PAP.Orbs.EditorTools
                     BuildKit.NoShadow(copy);
                 }
 
-            // 물은 유리에 꼭 맞게 차 있다
-            const int rings = 12;
-            const float inside = 0.985f;
-            float brim = Mathf.Asin(-SeaInGlobe / inside);
-            Vector2[] bowl = Enumerable.Range(0, rings + 1).Select(i => Mathf.Lerp(-Mathf.PI * 0.5f, brim, i / (float)rings)).Select(angle => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * inside).Append(new Vector2(0f, -SeaInGlobe)).ToArray();
-            GameObject sea = BuildKit.Model(globe, "GlobeSea", "Orb_GlobeSea", Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Hex("1F5C7C"), 64, bowl));
-            // 바위 무늬가 물에 비치지 않게 매끈한 재질을 따로 쓴다
-            Material water = BuildKit.GetSurface("Orb_GlobeWater");
-            water.SetFloat("_Detail", 0f);
-            water.SetFloat("_Bump", 0f);
-            water.SetFloat("_Smooth", 0f);
-            sea.GetComponent<MeshRenderer>().sharedMaterial = water;
-            BuildKit.NoShadow(sea);
+            Mesh water = CreateGlobeSea(isles.Select(isle => isle.Find("Terrain").GetComponent<Collider>()).ToArray(), at => center + scenery.InverseTransformPoint(globe.TransformPoint(at)));
+            Material ocean = BuildKit.GetMaterial("Orb_GlobeOcean", "PAP/GlobeSea");
+            ocean.SetColor("_Deep", new Color(0.006f, 0.085f, 0.175f));
+            ocean.SetColor("_Shallow", new Color(0.045f, 0.40f, 0.42f));
+            ocean.SetFloat("_Absorb", 0.3f);
+            foreach (string map in new[] { "_WaveNormal", "_FoamTex" }) ocean.SetTexture(map, BuildKit.Sea.GetTexture(map));
+            BuildKit.NoShadow(BuildKit.Part(globe, "GlobeSea", BuildKit.SaveMesh("Orb_GlobeSea", water), ocean));
             var ball = new LowPolyMesh();
             ball.Blob(Vector3.zero, Vector3.one, Color.white, Color.white, 1, 0f, 5);
             Material glass = BuildKit.GetMaterial("Orb_Glass_World", "PAP/Globe");
@@ -98,6 +93,72 @@ namespace PAP.Orbs.EditorTools
             glass.SetFloat("_Fill", 0.03f);
             glass.SetFloat("_Glow", 0.6f);
             BuildKit.NoShadow(BuildKit.Part(globe, "Glass", BuildKit.SaveMesh("Orb_WorldGlobe", ball.ToMesh()), glass));
+        }
+
+        // 유리에 꼭 맞게 찬 물. 수면의 정점마다 그 자리의 진짜 물 깊이를 적어 물가가 옅어지고 포말이 인다. toSea는 구슬 속 자리를 섬들이 있는 바다로 옮긴다
+        private static Mesh CreateGlobeSea(Collider[] grounds, System.Func<Vector3, Vector3> toSea)
+        {
+            const int cells = 200, around = 96, rings = 20;
+            const float inside = 0.985f, deepest = 12f, skyHeight = 60f;
+            float brim = Mathf.Asin(-SeaInGlobe / inside), radius = Mathf.Cos(brim) * inside;
+            var places = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var data = new List<Vector2>();
+            var triangles = new List<int>();
+            Physics.SyncTransforms();
+
+            float DepthAt(Vector3 at)
+            {
+                Vector3 sea = toSea(at);
+                var ray = new Ray(new Vector3(sea.x, skyHeight, sea.z), Vector3.down);
+                float depth = deepest;
+                foreach (Collider ground in grounds)
+                    if (ground.Raycast(ray, out RaycastHit hit, skyHeight * 2f)) depth = Mathf.Min(depth, -hit.point.y);
+                return depth;
+            }
+
+            for (int z = 0; z <= cells; z++)
+                for (int x = 0; x <= cells; x++)
+                {
+                    Vector2 flat = Vector2.ClampMagnitude(new Vector2(x, z) / cells * 2f - Vector2.one, 1f) * radius;
+                    var at = new Vector3(flat.x, -SeaInGlobe, flat.y);
+                    places.Add(at);
+                    normals.Add(Vector3.up);
+                    data.Add(new Vector2(DepthAt(at), 1f));
+                }
+
+            for (int z = 0; z < cells; z++)
+                for (int x = 0; x < cells; x++)
+                {
+                    int a = z * (cells + 1) + x, b = a + cells + 1;
+                    triangles.AddRange(new[] { a, b, b + 1, a, b + 1, a + 1 });
+                }
+
+            int first = places.Count;
+            for (int ring = 0; ring <= rings; ring++)
+                for (int i = 0; i <= around; i++)
+                {
+                    float down = ring / (float)rings, angle = Mathf.Lerp(brim, -Mathf.PI * 0.5f, down), turn = i * Mathf.PI * 2f / around;
+                    var way = new Vector3(Mathf.Cos(turn) * Mathf.Cos(angle), Mathf.Sin(angle), Mathf.Sin(turn) * Mathf.Cos(angle));
+                    places.Add(way * inside);
+                    normals.Add(way);
+                    data.Add(new Vector2(down, 0f));
+                }
+
+            for (int ring = 0; ring < rings; ring++)
+                for (int i = 0; i < around; i++)
+                {
+                    int a = first + ring * (around + 1) + i, b = a + around + 1;
+                    triangles.AddRange(new[] { a, a + 1, b + 1, a, b + 1, b });
+                }
+
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(places);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, data);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         // 거북이가 걷는 z = 0 둘레는 평평하고, 양옆으로 갈수록 언덕이 된다
