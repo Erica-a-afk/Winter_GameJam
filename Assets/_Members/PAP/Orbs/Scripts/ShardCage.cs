@@ -6,11 +6,19 @@ namespace PAP.Orbs
 {
     /// <summary>
     /// 이음매 곁에서 심장 조각을 가둔 창살 우리. 그 이음매의 판을 하나 풀 때마다 빗장이 하나 빠지고,
-    /// 다 빠지면 창살이 내려가 조각이 심장으로 날아간다.
+    /// 다 빠지면 창살이 내려가 조각이 심장으로 날아간다. 빠진 자리에는 빈 걸쇠가 남아 몇 개 남았는지 보인다.
     /// </summary>
     public class ShardCage : MonoBehaviour
     {
-        private const float SlideLength = 0.9f, SlideTime = 0.7f, DropTime = 0.45f;
+        // 빗장이 걸쇠 안에서 덜그럭거리다가
+        private const float StrainReach = 0.07f, StrainTime = 0.32f;
+        // 걸쇠의 턱을 넘어 튀어나오고
+        private const float HopHeight = 0.24f, HopReach = 0.3f, HopTime = 0.2f;
+        // 앞 땅에 떨어져 한 번 튄다. 먼저 빠진 빗장과 겹치지 않게 차례마다 LieGap씩 더 멀리 눕는다
+        private const float LieHeight = 0.12f, LieReach = 0.42f, LieGap = 0.4f, FallTime = 0.34f;
+        private const float BounceHeight = 0.14f, BounceTime = 0.24f;
+        private const float TiltAngle = 9f, LieAngle = 3f;
+        private const int LandDust = 30;
 
         [SerializeField] private OrbGate gate;
         [SerializeField] private Transform[] bolts;
@@ -24,10 +32,20 @@ namespace PAP.Orbs
 
         public IEnumerator Release()
         {
-            Transform bolt = bolts[released++];
+            int index = released++;
+            Transform bolt = bolts[index];
+            float side = index % 2 == 0 ? 1f : -1f;
+            Vector3 hop = bolt.localPosition + new Vector3(0f, HopHeight, -HopReach), lie = bolt.localPosition + Vector3.back * (LieReach + index * LieGap);
+            lie.y = LieHeight;
             yield return DOTween.Sequence()
-                .Append(bolt.DOLocalMove(bolt.localPosition + bolt.localRotation * Vector3.right * SlideLength, SlideTime).SetEase(Ease.InOutSine))
-                .Append(bolt.DOLocalMoveY(0.08f, DropTime).SetEase(Ease.OutBounce))
+                .Append(bolt.DOPunchPosition(Vector3.right * StrainReach, StrainTime, 10, 0.8f))
+                .AppendCallback(gate.Rattle)
+                .Append(bolt.DOLocalMove(hop, HopTime).SetEase(Ease.OutQuad))
+                .Join(bolt.DOLocalRotate(Vector3.forward * (side * TiltAngle), HopTime))
+                .Append(bolt.DOLocalMove(lie, FallTime).SetEase(Ease.InQuad))
+                .Join(bolt.DOLocalRotate(Vector3.up * (index * LieAngle), FallTime).SetEase(Ease.InQuad))
+                .AppendCallback(() => gate.Puff(new Vector3(bolt.position.x, transform.position.y, bolt.position.z), LandDust))
+                .Append(bolt.DOLocalJump(lie, BounceHeight, 1, BounceTime).SetEase(Ease.Linear))
                 .SetLink(gameObject).WaitForCompletion();
             if (IsShut) yield break;
             yield return gate.Open();

@@ -39,7 +39,10 @@ namespace PAP.Orbs
         private const float CagedHeight = 0.85f;
         private const float CagedBob = 0.12f;
         private const float CagedBobTime = 1.8f;
-        private const float FreeTime = 0.9f;
+        private const float FreeTime = 0.5f;
+        // 돌단에 닿으면 유리가 통 하고 한 번 튄다
+        private const float TapHeight = 0.13f;
+        private const float TapTime = 0.26f;
 
         private const float DriftTime = 4.2f;
         private const float DriftBob = 0.16f;
@@ -77,10 +80,13 @@ namespace PAP.Orbs
             transform.DOMoveY(transform.position.y + CagedBob, CagedBobTime).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
             yield return new WaitUntil(() => cage.IsOpen);
             isTravelling = true;
+            // 창살이 다 내려간 다음에 떨어져야 돌단에 닿는 것이 보인다
+            yield return new WaitUntil(() => cage.IsClear);
             transform.DOKill();
-            transform.DOScale(1f, FreeTime).SetEase(Ease.InOutSine).SetLink(gameObject);
-            yield return transform.DOMove(rest, FreeTime).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
+            transform.DOScale(1f, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject);
+            yield return transform.DOMove(rest, FreeTime).SetEase(Ease.InQuad).SetLink(gameObject).WaitForCompletion();
             dust.Play();
+            yield return transform.DOJump(rest, TapHeight, 1, TapTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
             isTravelling = false;
         }
 

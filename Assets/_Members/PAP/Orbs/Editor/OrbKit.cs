@@ -73,12 +73,29 @@ namespace PAP.Orbs.EditorTools
 
             BoxCollider blocker = site.Block(frame, new Vector3(0f, 2f, 0f), new Vector3(width + 0.2f, 4f, 0.9f), 0f, true);
             var gate = frame.AddComponent<OrbGate>();
-            BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", site.Dust(frame.transform, Vector3.up * 0.3f, 2.6f)));
+            BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", WideDust(site, frame.transform, width, 0.7f, 2.4f)));
             BuildKit.SetArray(gate, "planks", planks);
             return gate;
         }
 
+        // 쇠와 돌이 부딪힌 자리를 따라 넓게 깔리는 돌가루. 그늘에서도 보이게 물보라처럼 옅은 빛깔로 둔다
+        private static ParticleSystem WideDust(IslandSite site, Transform parent, float width, float depth, float scale)
+        {
+            ParticleSystem dust = site.Dust(parent, Vector3.up * 0.1f, scale);
+            ParticleSystem.MainModule main = dust.main;
+            main.startColor = new Color(0.72f, 0.67f, 0.57f, 0.3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f * scale, 0.17f * scale);
+            main.gravityModifier = 0.3f;
+            ParticleSystem.ShapeModule shape = dust.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(width, depth, 0.1f);
+            shape.randomDirectionAmount = 0.55f;
+            return dust;
+        }
+
         private const float CageTall = 2.5f, BarGap = 0.44f;
+        // 빗장은 두 앞기둥의 쇠 걸쇠에 얹혀 있다. 빗장이 빠져도 걸쇠는 남아 몇 개 풀었는지 보인다
+        private const float BoltLow = 0.95f, BoltGap = 0.62f, BoltOut = 0.44f;
 
         /// <summary>
         /// 보상을 가둔 창살 우리. 풀기 전에도 안에 든 것이 훤히 보인다. 열리면 창살은 땅속으로 내려가고 네 기둥만 남는다.
@@ -96,6 +113,15 @@ namespace PAP.Orbs.EditorTools
                     for (int k = 0; k < 3; k++) m.Slab(turn * new Vector3(half, 0.42f + k * 0.86f, half), new Vector3(0.58f - k * 0.04f, 0.88f, 0.58f - k * 0.04f), i * 90f + k * 3f, Shade(stone, 0.9f + (i + k) % 3 * 0.07f), i * 5 + k, 0.08f, 0.04f);
                     m.Slab(turn * new Vector3(0f, CageTall + 0.18f, half), new Vector3(size + 0.6f, 0.3f, 0.42f), i * 90f, Shade(stone, 1.02f + i % 2 * 0.05f), i + 30, 0.07f, 0.03f);
                 }
+
+                for (int i = 0; i < boltCount; i++)
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var hook = new Vector3(s * half, BoltLow + i * BoltGap, -half - BoltOut);
+                        m.Slab(hook + new Vector3(0f, 0.02f, 0.15f), new Vector3(0.24f, 0.4f, 0.07f), 0f, Structures.Iron, i * 6 + s + 50, 0.02f, 0f);
+                        m.Slab(hook + new Vector3(0f, -0.14f, 0f), new Vector3(0.2f, 0.08f, 0.34f), 0f, Shade(Structures.Iron, 1.1f), i * 6 + s + 51, 0.02f, 0f);
+                        m.Slab(hook + new Vector3(0f, -0.05f, -0.15f), new Vector3(0.2f, 0.24f, 0.07f), 0f, Shade(Structures.Iron, 1.25f), i * 6 + s + 52, 0.02f, 0f);
+                    }
             });
             for (int i = 0; i < 4; i++) site.Block(frame, Quaternion.Euler(0f, i * 90f, 0f) * new Vector3(half, 1.2f, half), new Vector3(0.6f, 2.4f, 0.6f));
 
@@ -116,7 +142,7 @@ namespace PAP.Orbs.EditorTools
 
             bolts = new List<Object>();
             for (int i = 0; i < boltCount; i++)
-                bolts.Add(BuildKit.Model(frame.transform, "Bolt", $"Orb_CageBolt_{size:0.0}", new Vector3(0f, 0.95f + i * 0.62f, -half - 0.2f), 0f, m =>
+                bolts.Add(BuildKit.Model(frame.transform, "Bolt", $"Orb_CageBolt_{size:0.0}", new Vector3(0f, BoltLow + i * BoltGap, -half - BoltOut), 0f, m =>
                 {
                     m.Tube(Vector3.left * (half + 0.3f), Vector3.right * (half + 0.3f), 0.1f, 0.1f, 10, Gold, Shade(Gold, 1.1f));
                     for (int s = -1; s <= 1; s += 2) m.Tube(new Vector3(s * (half + 0.2f), 0f, 0f), new Vector3(s * (half + 0.36f), 0f, 0f), 0.17f, 0.15f, 10, Shade(Gold, 0.8f), Gold);
@@ -124,7 +150,7 @@ namespace PAP.Orbs.EditorTools
 
             BoxCollider blocker = site.Block(frame, new Vector3(0f, 1.2f, 0f), new Vector3(size, 2.4f, size), 0f, true);
             var gate = frame.AddComponent<OrbGate>();
-            BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", site.Dust(frame.transform, Vector3.up * 0.3f, 2f)));
+            BuildKit.SetFields(gate, ("door", door), ("blocker", blocker), ("dust", WideDust(site, frame.transform, size, size * 0.8f, 1.9f)));
             BuildKit.SetArray(gate, "planks", bars);
             return gate;
         }
@@ -267,7 +293,7 @@ namespace PAP.Orbs.EditorTools
             bead.transform.localPosition = Vector3.zero;
             var heart = foot.AddComponent<HeartResult>();
             Vector3 look = foot.transform.localPosition + Vector3.up * 2f;
-            BuildKit.SetFields(heart, ("ring", ring), ("scene", site.Scene(site.Root, look, HeartDistance, 34f, HeartYaw)));
+            BuildKit.SetFields(heart, ("ring", ring), ("dust", WideDust(site, foot.transform, 0.9f, 0.6f, 1.7f)), ("scene", site.Scene(site.Root, look, HeartDistance, 34f, HeartYaw)));
             BuildKit.SetArray(heart, "pieces", pieces);
             BuildKit.SetArray(heart, "fallen", fallen);
             return heart;
