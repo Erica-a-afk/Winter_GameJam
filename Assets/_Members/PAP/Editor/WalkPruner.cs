@@ -19,13 +19,16 @@ namespace PAP.EditorTools
         private static readonly Collider[] Touches = new Collider[48];
         private static readonly Vector2Int[] Sides = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
-        public static void Prune(Transform root, Vector3 spawn, List<Vector3> points, List<int> zones)
+        /// <summary>starts는 해변에서 걸어서는 닿지 않는 땅의 시작 자리. 그 자리에서 이어진 구역도 함께 살핀다.</summary>
+        public static void Prune(Transform root, Vector3 spawn, List<Vector3> starts, List<Vector3> points, List<int> zones)
         {
             Physics.SyncTransforms();
             HashSet<Vector2Int> reached = Flood(root, spawn);
+            foreach (Vector3 start in starts) reached.UnionWith(Flood(root, start));
+            var checkedZones = new HashSet<int>(starts.Select(start => zones[Enumerable.Range(0, points.Count).OrderBy(i => (points[i] - start).sqrMagnitude).First()])) { -1 };
             for (int i = points.Count - 1; i >= 0; i--)
             {
-                if (zones[i] >= 0 || IsNear(reached, ToCell(points[i]))) continue;
+                if (!checkedZones.Contains(zones[i]) || IsNear(reached, ToCell(points[i]))) continue;
                 points.RemoveAt(i);
                 zones.RemoveAt(i);
             }
@@ -70,9 +73,10 @@ namespace PAP.EditorTools
             return Touches.Take(count).Any(touch => touch.transform.IsChildOf(root) && !IsFloor(touch));
         }
 
-        // 걸어 다니는 바닥은 땅과 다리, 바람개비 받침, 언 호수뿐이다
+        // 걸어 다니는 바닥은 땅과 다리, 과녁 옆 바람 우물의 받침, 두껍거나 얇은 얼음뿐이다
         private static bool IsFloor(Collider collider) =>
-            collider.name == "Terrain" || collider.name == "PinwheelBase" || collider.name.Contains("Bridge") || collider.GetComponent<IceSurface>() != null;
+            collider.name == "Terrain" || collider.name == "PinwheelBase" || collider.name.Contains("Bridge") ||
+            collider.GetComponent<IceSurface>() != null || collider.GetComponent<IceTile>() != null || collider.GetComponent<ThinFloor>() != null;
 
         private static bool IsNear(HashSet<Vector2Int> cells, Vector2Int at)
         {

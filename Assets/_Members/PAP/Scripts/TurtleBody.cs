@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 
 namespace PAP
@@ -12,6 +13,11 @@ namespace PAP
         private const float WalkPace = 2.3f;
         private const float SpeedDamping = 0.08f;
         private const float ActionFade = 0.08f;
+        // 동작은 몸통과 다리 두 층에서 함께 튼다. 걷고 있으면 다리 층을 꺼서 발은 계속 걷게 한다
+        private const int BodyLayer = 1;
+        private const int LegLayer = 2;
+        private const float StrideThreshold = 0.05f;
+        private const float StrideBlendTime = 0.12f;
         private const float HeadBlend = 8f;
         private const float CarryHeadDip = 8f;
 
@@ -50,6 +56,11 @@ namespace PAP
         private const float ShakeAngle = 11f;
         private const float ShakeSpeed = 44f;
 
+        // 고개만 좌우로 젓는다
+        private const float NoTime = 0.6f;
+        private const float NoAngle = 24f;
+        private const float NoTurns = 2f;
+
         private static readonly int SpeedId = Animator.StringToHash("Speed"), PaceId = Animator.StringToHash("Pace"), SwimId = Animator.StringToHash("Swim");
         private static readonly int GrabState = Animator.StringToHash("Grab"), ThrowState = Animator.StringToHash("Throw"), DiveState = Animator.StringToHash("Dive"), ShakeState = Animator.StringToHash("Shake");
 
@@ -69,6 +80,7 @@ namespace PAP
         private Vector3 groundNormal = Vector3.up;
         private float groundOffset;
         private float headPitch;
+        private float stride;
         private bool isSwimming;
         private float swim;
         private bool isFloating;
@@ -77,6 +89,7 @@ namespace PAP
         private float climbPhase;
         private float slope;
         private float shakeTimer;
+        private float headYaw;
 
         /// <summary>잠수할 때 고개를 숙이는 각도. 양수면 아래를 본다.</summary>
         public float DivePitch { get; set; }
@@ -113,11 +126,19 @@ namespace PAP
             Play(ShakeState);
         }
 
+        /// <summary>할 수 없다고 고개를 젓는다.</summary>
+        public YieldInstruction ShakeHead() =>
+            DOVirtual.Float(0f, 1f, NoTime, t => headYaw = Mathf.Sin(t * NoTurns * Mathf.PI * 2f) * NoAngle * (1f - t)).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+
         public void Grab() => Play(GrabState);
         public void Throw() => Play(ThrowState);
         public void Dive() => Play(DiveState);
 
-        private void Play(int state) => animator.CrossFadeInFixedTime(state, ActionFade, 0, 0f);
+        private void Play(int state)
+        {
+            animator.CrossFadeInFixedTime(state, ActionFade, BodyLayer, 0f);
+            animator.CrossFadeInFixedTime(state, ActionFade, LegLayer, 0f);
+        }
 
         public void Animate(float speedRatio, bool isCarrying)
         {
@@ -130,6 +151,9 @@ namespace PAP
                 animator.SetFloat(SpeedId, Mathf.Clamp01(walk * 1.5f), SpeedDamping, Time.deltaTime);
                 animator.SetFloat(PaceId, Mathf.Max(walk * WalkPace, 0.4f));
                 animator.SetBool(SwimId, isSwimming);
+                bool isWalking = isStanding && !isSwimming && walk > StrideThreshold;
+                stride = Mathf.MoveTowards(stride, isWalking ? 1f : 0f, Time.deltaTime / StrideBlendTime);
+                animator.SetLayerWeight(LegLayer, 1f - stride);
             }
 
             float shake = 0f;
@@ -149,7 +173,7 @@ namespace PAP
         // 뼈대 애니메이션이 자세를 정한 뒤에 덧붙인다
         private void LateUpdate()
         {
-            head.localRotation = Quaternion.Euler(headPitch - SwimTilt * 0.7f * swim + ClimbHeadLift * climb - DivePitch * 0.25f, -Mathf.Sin(climbPhase) * climb * 12f, 0f) * head.localRotation;
+            head.localRotation = Quaternion.Euler(headPitch - SwimTilt * 0.7f * swim + ClimbHeadLift * climb - DivePitch * 0.25f, headYaw - Mathf.Sin(climbPhase) * climb * 12f, 0f) * head.localRotation;
             for (int i = 0; i < legs.Length; i++)
             {
                 // 대각선 발끼리 같이 젓는다. 왼발은 오른쪽으로, 오른발은 왼쪽으로 돌려야 앞으로 나간다

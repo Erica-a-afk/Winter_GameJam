@@ -69,6 +69,20 @@ namespace PAP
         private const float SinkTilt = 24f;
         private const float SinkDrift = 0.5f;
 
+        // 얼음이 꺼져 떨어질 때
+        private const float DropDepth = 6f;
+        private const float DropDuration = 0.85f;
+        private const float DropTilt = 50f;
+        // 구멍으로 들어온 동굴 천장의 높이
+        private const float DropInHeight = 7f;
+        // 수레 앞 이만큼 안에 몸이 있으면 닿은 것으로 친다
+        private const float PushReach = 0.2f;
+        // 구르는 수레에 이만큼 넘게 파묻히면 옆으로 비켜난다
+        private const float SquashDepth = 0.08f;
+        private const float DodgeGap = 0.04f;
+        private const float DodgeSpeed = 12f;
+        private const float DodgeGround = 1f;
+
         [SerializeField] private CharacterController controller;
         [SerializeField] private TurtleBody body;
         [SerializeField] private Transform holdPoint;
@@ -82,6 +96,12 @@ namespace PAP
         private float airTime;
         private Vector3 dryPosition;
         private Quaternion dryRotation;
+        private Vector3 throwPosition;
+        private Quaternion throwRotation;
+        // 얇은 얼음 위에서 집었으면 집기 전으로 되돌린다
+        private bool isPickedOnIce;
+        private Vector3 pickPosition;
+        private Vector3 pickedFrom;
         private Carryable held;
         private Carryable marked;
         private Island island;
@@ -218,6 +238,57 @@ namespace PAP
             waitForRelease = true;
         }
 
+        /// <summary>발밑이 꺼져 들고 있던 것과 함께 떨어진다.</summary>
+        public IEnumerator Drop()
+        {
+            canControl = false;
+            controller.enabled = false;
+            yield return DOTween.Sequence()
+                .Append(transform.DOMoveY(-DropDepth, DropDuration).SetRelative().SetEase(Ease.InQuad))
+                .Join(transform.DOLocalRotate(new Vector3(DropTilt, 0f, DropTilt * 0.4f), DropDuration, RotateMode.LocalAxisAdd))
+                .SetLink(gameObject)
+                .WaitForCompletion();
+        }
+
+        /// <summary>떨어지기 직전으로 되돌린다. 얇은 얼음 위에서 집다가 빠졌으면 집기 전으로 돌아간다.</summary>
+        public void RollBackDrop()
+        {
+            if (!isPickedOnIce)
+            {
+                RollBackToDryPlace();
+                return;
+            }
+
+            isPickedOnIce = false;
+            held.PutBack(pickedFrom);
+            held = null;
+            Teleport(pickPosition, transform.rotation);
+            transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            waitForRelease = true;
+        }
+
+        /// <summary>던지기 전 자리로 돌아가 던진 것을 다시 들고 선다.</summary>
+        public void TakeBack(Carryable item)
+        {
+            Teleport(throwPosition, throwRotation);
+            item.PickUp(holdPoint, island);
+            held = item;
+            waitForRelease = true;
+        }
+
+        /// <summary>계단이나 구멍을 지나 다른 곳에 나타난다. 구멍이면 위에서 떨어진다.</summary>
+        public void Arrive(Island destination, Transform point, bool isDrop)
+        {
+            island.Visit(null);
+            island = destination;
+            island.Visit(transform);
+            if (held != null) held.MoveTo(destination);
+            Teleport(point.position, point.rotation);
+            RememberDryPlace();
+            if (isDrop) Teleport(point.position + Vector3.up * DropInHeight, point.rotation);
+            waitForRelease = true;
+        }
+
         private void Update()
         {
             Vector2 input = canControl ? ReadMove() : Vector2.zero;
@@ -239,11 +310,72 @@ namespace PAP
                 return;
             }
 
-            Move(new Vector3(input.x, 0f, input.y));
+            DodgeCart();
+            var direction = new Vector3(input.x, 0f, input.y);
+            Move(direction);
+            if (input != Vector2.zero) PushCart(direction.normalized);
             body.Animate(new Vector2(velocity.x, velocity.z).magnitude / MoveSpeed, IsCarrying);
             if (canControl && Keyboard.current.spaceKey.wasPressedThisFrame) UseHands();
             MarkReachable();
-            if (controller.isGrounded && transform.position.y > DryHeight) RememberDryPlace();
+            bool isOnThinIce = StandOnThinIce();
+            if (controller.isGrounded && transform.position.y > DryHeight && !isOnThinIce) RememberDryPlace();
+        }
+
+        // 항아리를 들고 밟은 얇은 얼음은 바로 깨진다
+        private bool StandOnThinIce()
+        {
+            if (!FindGround(out RaycastHit ground)) return false;
+            if (ground.collider.TryGetComponent(out IceTile tile))
+            {
+                if (held != null && canControl) tile.Break(null, transform.position);
+                return true;
+            }
+
+            isPickedOnIce = false;
+            if (held != null && ground.collider.TryGetComponent(out ThinFloor floor)) floor.Break(transform.position);
+            return false;
+        }
+
+        private Vector3 BodyCenter => transform.position + controller.center;
+
+        // 수레 쪽으로 계속 걸으면 민다. 부딪힌 면의 각도 대신 서 있는 자리와 걷는 방향만 본다
+        private void PushCart(Vector3 direction)
+        {
+            int count = Physics.OverlapSphereNonAlloc(BodyCenter + direction * PushReach, controller.radius, nearby, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!nearby[i].TryGetComponent(out IPushable thing) || !thing.TryFindPush(transform.position, direction, out Vector3 way)) continue;
+                thing.Lean(way);
+                return;
+            }
+        }
+
+        // 굴러오는 수레는 거북이를 빈 옆자리로 밀어낸다
+        private void DodgeCart()
+        {
+            int count = Physics.OverlapSphereNonAlloc(BodyCenter, controller.radius - SquashDepth, nearby, ~0, QueryTriggerInteraction.Ignore);
+            Cart cart = null;
+            for (int i = 0; i < count && cart == null; i++) nearby[i].TryGetComponent(out cart);
+            if (cart == null) return;
+
+            foreach (Vector3 spot in cart.FindWaysOut(transform.position, controller.radius + DodgeGap))
+            {
+                if (!IsFree(spot, cart)) continue;
+                controller.enabled = false;
+                transform.position = Vector3.MoveTowards(transform.position, spot, DodgeSpeed * Time.deltaTime);
+                controller.enabled = true;
+                return;
+            }
+        }
+
+        private bool IsFree(Vector3 spot, Cart ignored)
+        {
+            int mask = ~(1 << gameObject.layer);
+            if (!Physics.Raycast(spot + Vector3.up * 0.5f, Vector3.down, DodgeGround, mask, QueryTriggerInteraction.Ignore)) return false;
+            int count = Physics.OverlapSphereNonAlloc(spot + Vector3.up * (controller.center.y + 0.05f), controller.radius - 0.02f, nearby, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (nearby[i].transform != ignored.transform && (held == null || !nearby[i].transform.IsChildOf(held.transform))) return false;
+            return true;
         }
 
         private static Vector2 ReadMove()
@@ -299,18 +431,18 @@ namespace PAP
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), t);
         }
 
-        private bool IsOnIce()
-        {
-            var ray = new Ray(transform.position + Vector3.up * 0.3f, Vector3.down);
-            return Physics.Raycast(ray, out RaycastHit hit, 0.6f, ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore)
-                   && hit.collider.TryGetComponent(out IceSurface _);
-        }
+        private bool IsOnIce() => FindGround(out RaycastHit hit) && hit.collider.TryGetComponent(out IceSurface _);
+
+        private bool FindGround(out RaycastHit hit) =>
+            Physics.Raycast(new Ray(transform.position + Vector3.up * 0.3f, Vector3.down), out hit, 0.6f, ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore);
 
         // 들고 있으면 던지고, 빈손이면 가까운 물건을 줍는다
         private void UseHands()
         {
             if (held != null)
             {
+                throwPosition = transform.position;
+                throwRotation = transform.rotation;
                 held.Throw(transform.forward * ThrowForwardImpulse + Vector3.up * ThrowUpImpulse, controller);
                 held = null;
                 body.Throw();
@@ -319,6 +451,9 @@ namespace PAP
 
             Carryable item = FindNearest<Carryable>(candidate => candidate.CanPickUp);
             if (item == null) return;
+            isPickedOnIce = FindGround(out RaycastHit ground) && ground.collider.TryGetComponent(out IceTile _);
+            pickPosition = transform.position;
+            pickedFrom = item.transform.position;
             item.PickUp(holdPoint, island);
             held = item;
             body.Grab();

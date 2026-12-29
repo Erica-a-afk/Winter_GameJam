@@ -5,7 +5,7 @@ using UnityEngine;
 namespace PAP
 {
     /// <summary>
-    /// 하늘을 보고 누운 바람개비. 항아리로 맞히면 정해진 시간 동안 돌며 바로 위로 바람 기둥을 뿜는다.
+    /// 나무 다리 위에 선 과녁. 항아리로 맞히면 정해진 시간 동안 돌며 옆의 돌우물에서 바람 기둥을 뿜는다.
     /// 끝나기 전에 느려지고, 받침 둘레의 불빛이 1초에 하나씩 꺼져 남은 시간을 알 수 있다.
     /// </summary>
     public class Pinwheel : MonoBehaviour, IHittable

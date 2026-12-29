@@ -14,44 +14,57 @@ namespace PAP.EditorTools
         private const float LampHeight = 0.16f;
         // 바람 꼭대기가 벼랑보다 이만큼 높아야, 벼랑으로 건너가며 가라앉아도 끝에 걸리지 않는다
         private const float WindClearance = 1.2f;
-        private static readonly Color SailRed = Hex("C2543A"), SailCream = Hex("EADBB4");
+        // 과녁에는 빨강, 검정, 하양만 쓴다. 사진 재질의 색이 섞이지 않게 무늬 없는 재질로 칠한다
+        public static readonly Color Red = Glow(Hex("C2161B"), 0.06f), Black = Glow(Hex("161616"), 0.06f), White = Glow(Hex("F0F0F0"), 0.06f);
+        // 과녁의 띠. 바깥에서부터 안쪽 순서
+        private static readonly Color[] TargetRings = { Red, White, Red, White, Red };
 
         /// <summary>
-        /// 기둥 위에 서 있는 커다란 바람개비. 살짝 위를 보고 있어 내려다보는 화면에서도 날개가 다 보인다.
-        /// 어디를 맞혀도 되게 감지 상자는 기둥 밑까지 내려온다.
+        /// 나무 다리 위에 선 커다란 과녁. 살짝 위를 보고 있어 내려다보는 화면에서도 둥근 면이 다 보인다. 맞으면 빙글빙글 돈다.
+        /// 어디를 맞혀도 되게 감지 상자는 다리 밑까지 내려온다.
         /// </summary>
-        public static Transform StandingWheel(IslandSite site, Vector2 at, Color stone, out Transform blades)
+        public static Transform StandingWheel(IslandSite site, Vector2 at, out Transform blades)
         {
             const float tilt = 22f;
             var head = new Vector3(0f, 2.25f, 0f);
             GameObject stand = site.Place("StandingWheel", at.x, at.y, 0f, m =>
             {
-                m.Slab(Vector3.up * 0.1f, new Vector3(1.1f, 0.34f, 1.1f), 0f, Shade(stone, 0.8f), 1, 0.07f, 0.04f);
-                m.Slab(Vector3.up * 0.34f, new Vector3(0.74f, 0.2f, 0.74f), 45f, Shade(stone, 0.95f), 2, 0.05f, 0.03f);
-                m.Tube(Vector3.up * 0.3f, head + Vector3.forward * 0.12f, 0.12f, 0.09f, 8, Structures.Wood, Structures.WoodLight);
-                m.Tube(head + Vector3.forward * 0.3f, head + Vector3.back * 0.06f, 0.12f, 0.12f, 8, Structures.Iron, Structures.Gold);
+                m.Slab(Vector3.up * 0.1f, new Vector3(1.1f, 0.34f, 1.1f), 0f, Black, 1, 0.07f, 0.04f);
+                m.Slab(Vector3.up * 0.34f, new Vector3(0.74f, 0.2f, 0.74f), 45f, White, 2, 0.05f, 0.03f);
+                // 뒤로 버틴 세 다리와 굴대
+                for (int s = -1; s <= 1; s += 2) m.Timber(new Vector3(s * 0.62f, 0f, -0.1f), head + new Vector3(s * 0.1f, 0f, 0.26f), 0.16f, 0.14f, Black, 3 + s);
+                m.Timber(new Vector3(0f, 0f, 0.95f), head + Vector3.forward * 0.34f, 0.16f, 0.14f, Black, 6);
+                m.Timber(new Vector3(-0.46f, 0.72f, 0.02f), new Vector3(0.46f, 0.72f, 0.02f), 0.12f, 0.1f, Black, 7);
+                m.Tube(head + Vector3.forward * 0.4f, head + Vector3.back * 0.06f, 0.1f, 0.1f, 8, Black, Black);
             });
-            GameObject sails = BuildKit.Model(stand.transform, "Blades", site.MeshName("PinwheelBlades"), head + Vector3.back * 0.14f, 0f, m =>
+            GameObject board = BuildKit.Model(stand.transform, "Target", site.MeshName("TargetBoard"), head + Vector3.back * 0.14f, 0f, m =>
             {
-                m.Tube(new Vector3(0f, 0f, 0.08f), new Vector3(0f, 0f, -0.16f), 0.18f, 0.11f, 10, Structures.Gold, Shade(Structures.Gold, 1.2f));
-                for (int i = 0; i < 8; i++)
+                const float radius = 1.42f;
+                m.Tube(Vector3.forward * 0.1f, Vector3.back * 0.06f, radius + 0.05f, radius + 0.05f, 28, Black, Black);
+                for (int i = 0; i < TargetRings.Length; i++)
+                    m.Tube(Vector3.zero, Vector3.back * (0.08f + i * 0.012f), radius * (1f - i * 0.2f), radius * (1f - i * 0.2f), 28, TargetRings[i], TargetRings[i]);
+
+                // 널빤지를 잇댄 틈. 돌 때 도는 것이 보인다
+                for (int i = -2; i <= 2; i++)
                 {
-                    // 종이를 접은 듯 한쪽 모서리만 앞으로 휜 날개
-                    Quaternion turn = Quaternion.Euler(0f, 0f, i * 45f);
-                    Color sail = i % 2 == 0 ? SailRed : SailCream;
-                    Vector3 hub = turn * new Vector3(0f, 0.1f, 0f), tip = turn * new Vector3(0.05f, 1.45f, 0.05f), fold = turn * new Vector3(0.6f, 1.08f, -0.18f), root = turn * new Vector3(0.3f, 0.3f, -0.1f);
-                    m.Quad(hub, tip, fold, root, sail);
-                    m.Quad(hub, root, fold, tip, Shade(sail, 0.8f));
-                    m.Tube(hub, tip, 0.035f, 0.025f, 5, Structures.WoodLight, Structures.Wood);
+                    float x = i * 0.5f + 0.06f, reach = Mathf.Sqrt(radius * radius - x * x) * 0.97f;
+                    m.Slab(new Vector3(x, 0f, -0.128f), new Vector3(0.022f, reach * 2f, 0.03f), 0f, Black, i + 5, 0.004f, 0f);
+                }
+
+                // 둘레를 조인 쇠테의 못
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * Mathf.PI / 6f;
+                    m.Blob(new Vector3(Mathf.Cos(a) * (radius - 0.1f), Mathf.Sin(a) * (radius - 0.1f), -0.09f), Vector3.one * 0.045f, Black, Black, i, 0f, 1);
                 }
             });
-            sails.transform.localRotation = Quaternion.Euler(tilt, 0f, 0f);
-            blades = sails.transform;
+            board.transform.localRotation = Quaternion.Euler(tilt, 0f, 0f);
+            blades = board.transform;
             site.Block(stand, Vector3.up * 1.8f, new Vector3(2.3f, 3.6f, 1.4f));
             return stand.transform;
         }
 
-        /// <summary>stand에 선 바람개비를 항아리로 맞히면 at의 돌우물에서 바람이 솟아 landing이 있는 zone까지 띄운다.</summary>
+        /// <summary>stand에 선 과녁을 항아리로 맞히면 at의 돌우물에서 바람이 솟아 landing이 있는 zone까지 띄운다.</summary>
         public static Pinwheel Pinwheel(IslandSite site, Vector2 at, Vector2 stand, Vector2 landing, string zone, Color stone)
         {
             Transform holder = BuildKit.Child(site.Root, "WindWell", site.Plan.OnGround(at));
@@ -67,8 +80,8 @@ namespace PAP.EditorTools
                 }
 
                 m.Slab(new Vector3(0f, 0.11f, 0f), new Vector3(3f, 0.06f, 0.12f), 0f, Shade(Structures.Iron, 1.2f), 9, 0.02f, 0.01f);
-                // 바람개비에서 우물까지 이어진 쇠관
-                m.Tube(pipe * 1.8f + Vector3.up * 0.08f, foot - pipe * 0.4f + Vector3.up * 0.08f, 0.13f, 0.13f, 8, Structures.Gold, Structures.Gold);
+                // 과녁에서 우물까지 이어진 쇠관
+                m.Tube(pipe * 1.8f + Vector3.up * 0.08f, foot - pipe * 0.4f + Vector3.up * 0.08f, 0.13f, 0.13f, 8, Black, Black);
                 for (int i = 0; i < 16; i++)
                 {
                     float a = i * Mathf.PI / 8f;
@@ -101,8 +114,8 @@ namespace PAP.EditorTools
             BuildKit.SetFields(updraft, ("top", top), ("landing", ledge));
             wind.gameObject.SetActive(false);
 
-            // 우물이 아니라 서 있는 바람개비를 맞혀야 돈다
-            var pinwheel = StandingWheel(site, stand, stone, out Transform blades).gameObject.AddComponent<Pinwheel>();
+            // 우물이 아니라 서 있는 과녁을 맞혀야 돈다
+            var pinwheel = StandingWheel(site, stand, out Transform blades).gameObject.AddComponent<Pinwheel>();
             BuildKit.SetFields(pinwheel, ("blades", blades), ("wind", updraft), ("zone", site.Zone(zone)), ("gustLeaves", BuildKit.CreateGust(holder, height)));
             BuildKit.SetArray(pinwheel, "lamps", lamps);
             return pinwheel;
@@ -197,15 +210,13 @@ namespace PAP.EditorTools
         public static Beacon Beacon(IslandSite site, Vector2 at, Color stone) =>
             Beacon(site, at, stone, Vector3.up * 1.5f, new Vector3(3f, 3.4f, 3f), 19f, 40f);
 
-        /// <summary>거북이나 항아리가 올라가 있는 동안만 문을 여는 버튼.</summary>
-        public static void Button(IslandSite site, Vector3 position, LiftGate gate, Vector3 doorwaySize, Vector3 roomCenter, Vector3 roomSize)
+        /// <summary>한 번 밟으면 문이 열린 채로 남는 버튼.</summary>
+        public static void Button(IslandSite site, Vector3 position, LiftGate gate)
         {
             Transform holder = BuildKit.Child(site.Root, "Button", position);
             Transform plate = Plate(site, holder);
             BoxCollider sensor = site.Trigger(holder, "Sensor", new Vector3(0f, 0.6f, 0f), new Vector3(2.8f, 1.3f, 2.8f));
-            BoxCollider doorway = site.Trigger(gate.transform, "Doorway", Vector3.up * 1.4f, doorwaySize);
-            BoxCollider room = site.Trigger(gate.transform, "Room", roomCenter, roomSize);
-            BuildKit.SetFields(holder.gameObject.AddComponent<PressurePlate>(), ("sensor", sensor), ("doorway", doorway), ("room", room), ("plate", plate), ("gate", gate));
+            BuildKit.SetFields(holder.gameObject.AddComponent<PressurePlate>(), ("sensor", sensor), ("plate", plate), ("gate", gate));
         }
 
         /// <summary>밟으면 눌리는 여덟모 돌판.</summary>
@@ -220,7 +231,7 @@ namespace PAP.EditorTools
             return plate.transform;
         }
 
-        /// <summary>바람 구멍 위로 부풀어 오른 채 구멍을 막은 용암. 얼음으로 굳히고 항아리로 깨야 뚫린다.</summary>
+        /// <summary>바람 구멍 위로 부풀어 오른 채 구멍을 막은 용암. 얼음 수레가 용암 줄기를 끊으면 식고, 항아리로 깨면 뚫린다.</summary>
         public static VentPlug SealVent(IslandSite site, Vector2 at)
         {
             const float radius = 1.72f, height = 0.95f;
@@ -266,13 +277,12 @@ namespace PAP.EditorTools
             crust.gameObject.SetActive(false);
 
             BoxCollider gap = site.TurtleBlock(holder, Vector3.up, new Vector3(radius * 2f, 2.4f, radius * 2f));
-            site.Trigger(holder, "PourSensor", Vector3.up * 0.9f, new Vector3(3.6f, 1.8f, 3.6f));
-            ParticleSystem embers = BuildKit.CreateBurst(holder, "Embers", Glow(Hex("FF8A3C"), 0.8f), 26, 1.2f);
-            embers.transform.localPosition = Vector3.up * height;
+            ParticleSystem leak = BuildKit.CreateBurst(holder, "Leak", new Color(0.8f, 0.78f, 0.76f, 0.3f), 26, 1.2f);
+            leak.transform.localPosition = Vector3.up * height;
             Cutscene scene = site.Scene(site.Root, holder.localPosition, 13f, 46f);
             scene.name = "VentScene";
             var plug = holder.gameObject.AddComponent<VentPlug>();
-            BuildKit.SetFields(plug, ("lava", lava.GetComponent<Renderer>()), ("lavaBody", body), ("crust", rubble), ("gapBlocker", gap), ("steam", site.Dust(holder, Vector3.up * 0.8f, 2.6f)), ("embers", embers), ("cutscene", scene));
+            BuildKit.SetFields(plug, ("lava", lava.GetComponent<Renderer>()), ("lavaBody", body), ("crust", rubble), ("gapBlocker", gap), ("steam", site.Dust(holder, Vector3.up * 0.8f, 2.6f)), ("leak", leak), ("cutscene", scene));
             return plug;
         }
     }

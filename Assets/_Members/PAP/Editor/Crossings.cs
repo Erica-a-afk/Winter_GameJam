@@ -196,10 +196,10 @@ namespace PAP.EditorTools
                 ends.Add(end);
             }
 
-            Transform stand = JarDevices.StandingWheel(site, wheel, stone, out Transform blades);
-            // 바람개비와 문틀을 잇는 쇠관
+            Transform stand = JarDevices.StandingWheel(site, wheel, out Transform blades);
+            // 과녁과 문틀을 잇는 쇠관
             Vector3 post = holder.localPosition + holder.localRotation * new Vector3(hinge + 0.25f, 0.1f, width * 0.5f + 0.7f), foot = stand.localPosition + Vector3.up * 0.1f;
-            BuildKit.Model(site.Root, "BridgeShaft", site.MeshName("BridgeShaft"), Vector3.zero, 0f, m => m.Tube(foot + (post - foot).normalized * 0.4f, post, 0.12f, 0.12f, 8, Structures.Gold, Structures.Gold));
+            BuildKit.Model(site.Root, "BridgeShaft", site.MeshName("BridgeShaft"), Vector3.zero, 0f, m => m.Tube(foot + (post - foot).normalized * 0.4f, post, 0.12f, 0.12f, 8, JarDevices.Black, JarDevices.Black));
 
             Transform hold = BuildKit.Child(site.Root, "BridgeLatch", site.Plan.OnGround(latch, 0.02f));
             Transform plate = JarDevices.Plate(site, hold);

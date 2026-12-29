@@ -140,7 +140,7 @@ namespace PAP.EditorTools
         }
 
         /// <summary>물이 마르며 강바닥에 주저앉은 배.</summary>
-        public static void RowBoat(LowPolyMesh m, Color wood)
+        public static void RowBoat(LowPolyMesh m, Color wood, bool isWhole = false)
         {
             const int ribs = 9;
             const float length = 3.6f;
@@ -148,7 +148,7 @@ namespace PAP.EditorTools
             {
                 for (int i = 0; i < ribs; i++)
                 {
-                    if (s > 0 && i == 5) continue; // 구멍 난 자리
+                    if (s > 0 && i == 5 && !isWhole) continue; // 구멍 난 자리
                     Vector3 a = Hull(i / (float)ribs, s, length), b = Hull((i + 1f) / ribs, s, length);
                     Vector3 keelA = new Vector3(a.x * 0.35f, 0.02f, a.z), keelB = new Vector3(b.x * 0.35f, 0.02f, b.z);
                     Color color = Shade(wood, 0.82f + (i * 3 + s) % 4 * 0.09f);
@@ -163,6 +163,7 @@ namespace PAP.EditorTools
                 m.Slab(new Vector3(0f, 0.36f, z), new Vector3(half * 1.8f, 0.07f, 0.26f), i * 2f, Shade(wood, 1.05f), i, 0.02f, 0.02f);
             }
 
+            if (isWhole) return;
             m.Tube(new Vector3(0.5f, 0.45f, -1.1f), new Vector3(1.3f, 0.06f, 0.9f), 0.035f, 0.035f, 5, Structures.WoodLight, Structures.WoodLight);
             m.Slab(new Vector3(1.38f, 0.05f, 1.1f), new Vector3(0.2f, 0.05f, 0.5f), 22f, Structures.WoodLight, 3, 0.02f);
         }

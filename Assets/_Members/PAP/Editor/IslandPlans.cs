@@ -47,9 +47,6 @@ namespace PAP.EditorTools
             if (slip.magnitude > 0.05f) Debug.LogError($"{name} 사이 해협이 {slip}만큼 어긋났습니다.");
         }
 
-        /// <summary>얼음과 화산 사이 해협 한가운데 (얼음 섬 기준)</summary>
-        public static Vector2 IceStrait => IceVolcano - V(Strait * 0.5f, 0f);
-
         // 거북이 한 마리가 던질 자리. 평평하게 비우고 해안선을 고정한다
         private static void ThrowSpot(IslandPlan plan, Vector2 coast, Vector2 inward)
         {
@@ -147,6 +144,8 @@ namespace PAP.EditorTools
             plan.Box(V(28.4f, -23.4f), V(1.1f, 2.4f), Ledge);
             plan.Flats.Add(new Vector3(CoveGate.x, CoveGate.y, 3f));
 
+            plan.Flats.Add(new Vector3(PlainsBurrow.x, PlainsBurrow.y - 2f, 2.6f));
+
             // 봉화 언덕과 과수원 연못
             plan.Disc(V(26.6f, 10f), 6.3f, Ledge);
             plan.AddRamp(V(26f, -0.4f), Ground, V(26f, 5f), Ledge, 1.7f);
@@ -208,11 +207,13 @@ namespace PAP.EditorTools
         public static readonly Vector2 LogWest = V(-46.3f, 14.8f), LogEast = V(-41.1f, 14.8f);
 
         public static readonly Vector2 PyramidSpot = V(27f, -13f);
-        /// <summary>얼음을 부으면 녹은 물이 피라미드 문까지 수로로 흐르는 뜨거운 돌그릇</summary>
+        /// <summary>피라미드 앞방에서 지하로 내려가는 계단의 위와 아래</summary>
+        public static readonly Vector2 CellarTop = PyramidSpot + V(4.7f, -4.5f), CellarEnd = PyramidSpot + V(8.7f, -4.5f);
+        /// <summary>물을 부으면 피라미드 문까지 수로로 흐르는 돌그릇</summary>
         public static readonly Vector2 WaterBowl = V(19.6f, -24.4f);
         public static readonly Vector2 Mire = V(27f, 21f);
 
-        // 메마른 강이 남쪽(해변, 피라미드, 얼음 쪽 곶)과 북쪽(샘과 평지 쪽 물가)을 갈라 놓고, 돌다리 하나가 둘을 잇는다.
+        // 메마른 강이 남쪽(해변, 피라미드, 얼음 쪽 곶)과 북쪽(샘과 평지 쪽 물가)을 갈라 놓는다. 둑을 부숴 물이 들어와야 판자길로 건넌다.
         // 강 쪽 곶은 도랑 너머에 따로 떨어져 있다
         private static IslandPlan Desert()
         {
@@ -262,12 +263,7 @@ namespace PAP.EditorTools
             plan.Disc(V(49f, 4.6f), 4.8f, 6.4f);
             plan.Waterways.Add((new[] { V(-45.5f, 9f), V(-54f, 9f) }, 2.7f));
 
-            // 메마른 강을 잇는 돌다리
-            plan.AddPassage(V(-16f, 2.4f), V(-16f, 9.6f), 1f);
-            plan.Flats.Add(new Vector3(-16f, 1.6f, 2.2f));
-            plan.Flats.Add(new Vector3(-16f, 10.4f, 2.2f));
-
-            // 물이 차면 떠올라 오아시스를 가로지르는 판자길
+            // 물이 차면 떠올라 오아시스를 가로지르는 판자길. 남쪽과 북쪽을 잇는 길은 이것뿐이다
             plan.AddPassage(V(5f, -8.8f), V(5f, 12.8f), 1f);
             plan.Flats.Add(new Vector3(5f, -9.8f, 2f));
             plan.Flats.Add(new Vector3(5f, 13.8f, 2f));
@@ -282,22 +278,25 @@ namespace PAP.EditorTools
             plan.Flats.Add(new Vector3(-37.5f, 2f, 2.2f));
             plan.Flats.Add(new Vector3(-37.5f, 14.4f, 2.2f));
 
-            // 피라미드 터와 돌그릇
+            // 피라미드 터와 돌그릇, 앞방 동쪽에서 지하로 내려가는 계단
             plan.Box(PyramidSpot, V(10.2f, 8f), Ground, 1.4f);
+            plan.AddRamp(CellarTop, Ground, CellarEnd, Ground - 1.6f, 1.1f);
             for (int x = 21; x <= 33; x += 6)
                 for (int z = -27; z <= -7; z += 5) plan.Flats.Add(new Vector3(x, z, 4.2f));
             plan.Flats.Add(new Vector3(WaterBowl.x, WaterBowl.y, 3f));
+
+            plan.Flats.Add(new Vector3(DesertBurrow.x, DesertBurrow.y - 2f, 2.8f));
 
             // 모래 늪
             plan.Disc(Mire, 3f, Ground - 0.9f, 1f);
             plan.Closed.Add(new Vector3(Mire.x, Mire.y, 3.5f));
 
-            plan.AddTrail(1f, V(6f, -20f), V(4f, -14f), V(-6f, -10f), V(-15f, -5f), V(-16f, 2f));
+            plan.AddTrail(1f, V(6f, -20f), V(4f, -14f), V(-6f, -10f), V(-15f, -6f));
             plan.AddTrail(1f, V(6f, -19f), V(14f, -25.6f), V(27f, -26.4f), V(27f, -21f));
             plan.AddTrail(0.8f, V(-6f, -10f), V(-18f, -12f), V(-30f, -14f), V(-37f, -17f), V(-38f, -24.4f));
             plan.AddTrail(0.7f, V(4f, -14f), V(5f, -9f));
             plan.AddTrail(0.6f, V(27f, -26.4f), V(39f, -24f), V(43f, -14f), V(42f, -4f));
-            plan.AddTrail(0.9f, V(-16f, 10f), V(-14f, 16f), V(-4f, 21f), V(3f, 28f));
+            plan.AddTrail(0.9f, V(-14f, 16f), V(-4f, 21f), V(3f, 28f));
             plan.AddTrail(0.7f, V(5f, 13.6f), V(2f, 24f));
             plan.AddTrail(0.8f, V(-14f, 16f), V(-26f, 17f), V(-37f, 15.4f), V(-40.4f, 14.8f));
             plan.AddTrail(0.8f, V(-26f, 17f), V(-26.4f, 24f), V(-25f, 31f), V(DesertPlains.x, 38f));
@@ -306,8 +305,11 @@ namespace PAP.EditorTools
             // 피라미드 앞방과, 버튼을 눌러야 들어가는 벽화의 방
             plan.Lock("Hall", PyramidSpot.x, PyramidSpot.y, 9.4f, 6.9f);
             plan.Lock("Mural", PyramidSpot.x, PyramidSpot.y + 2.65f, 9.4f, 4.25f, "Hall");
-            // 나무가 쓰러져야 이어지는 강 쪽 곶
-            plan.Lock("Cape", V(-47.4f, 14f), p => p.x < -43.7f && p.y > 9f);
+            // 물이 들어와 판자길이 떠야 건너가는 북쪽과, 나무가 쓰러져야 이어지는 강 쪽 곶
+            Vector2[] northSide = DryRiver.Concat(new[] { V(60f, 4.5f), V(60f, 60f), V(-60f, 60f), V(-60f, 9f) }).ToArray();
+            plan.Lock("North", V(-4f, 21f), p => IsInside(p, northSide));
+            plan.Lock("Cape", V(-47.4f, 14f), p => p.x < -43.7f && p.y > 9f, "North");
+            plan.Starts.Add(V(-4f, 21f));
 
             plan.Green = p => Smooth(1f - (BankDistance(p) - 0.5f) / 8f);
             plan.Bed = p => Smooth(0.6f - BankDistance(p));
@@ -475,17 +477,41 @@ namespace PAP.EditorTools
 
         // ---------------------------------------------------------------- 얼음
 
-        /// <summary>거대 거북이 얼어 있는 자리</summary>
+        /// <summary>얼음에 갇힌 석판</summary>
         public static readonly Vector2 TabletSpot = V(-8.6f, 20.2f);
-        public static readonly Vector2 IceBeacon = V(-25f, -8f);
-        // 항아리가 떨어지는 북동쪽 곶 바로 앞에서 섬을 가르고, 호수를 감싸며 남서쪽 바다까지 이어진 틈
+        /// <summary>동굴에서만 올라올 수 있는 동쪽 언덕의 봉화</summary>
+        public static readonly Vector2 IceBeacon = V(31.6f, 18.6f);
+        /// <summary>항아리를 들고 밟으면 통째로 꺼지는 바닥과, 그 옆의 얼음판 줄이 지나는 x</summary>
+        public static readonly Vector2 ThinFloorSpot = V(21.3f, 25f), ThinFloorSize = V(7.4f, 8f);
+        public const float SideRow = 16.5f;
+        /// <summary>얼음판을 깐 자리의 양 끝: 해변에서 안쪽, 안쪽에서 석판 언덕</summary>
+        public static readonly Vector2 InnerRowA = V(-6.5f, -18.9f), InnerRowB = V(-6.5f, -11f), TabletRowA = V(-6.4f, 6.5f), TabletRowB = V(-6.4f, 11.1f);
+        /// <summary>안쪽 설원에서 서쪽으로 건너는, 물통이 끌어 올리는 다리의 양 끝</summary>
+        public static readonly Vector2 HoistA = V(-14.1f, 1.1f), HoistB = V(-19.9f, 1.1f);
+        /// <summary>지하의 용암 수레 방으로 뛰어내리는 얼음 구멍과, 얼음과 화산을 잇는 좁은 굴의 양쪽 입구</summary>
+        public static readonly Vector2 Moulin = V(-30f, -6.4f), IceBurrow = V(-34.4f, 5.4f), VolcanoBurrow = V(34.4f, -4.2f);
+        /// <summary>평지와 사막이 마주 보는 물가를 잇는 좁은 굴의 양쪽 입구</summary>
+        public static readonly Vector2 PlainsBurrow = V(15.6f, -13.4f), DesertBurrow = V(-33.4f, 35.6f);
+        /// <summary>동굴로 드나드는 두 계단의 위와 아래, 동굴 첫 방에서 기어 나오는 자리</summary>
+        public static readonly Vector2 MouthATop = V(6f, -1f), MouthAEnd = V(6f, 3f), MouthBTop = V(35.6f, 19f), MouthBEnd = V(35.6f, 23f), CrawlSpot = V(15.5f, -17.4f);
+        // 항아리가 떨어지는 북동쪽 곶 바로 앞에서 섬을 가르고, 안쪽 설원을 감싸며 남서쪽 바다까지 이어진 틈
         private static readonly Vector2[] Crevasse =
         {
-            V(6f, 38f), V(10.4f, 27f), V(14f, 19.6f), V(17f, 12f), V(17.6f, 4f), V(16f, -5f), V(10f, -12.5f), V(0f, -14.5f), V(-12f, -15f), V(-24f, -17.4f), V(-40f, -24f)
+            V(6f, 38f), V(10.4f, 27f), V(13f, 19.6f), V(16.4f, 12f), V(17.6f, 4f), V(16f, -5f), V(10f, -12.5f), V(0f, -14.5f), V(-12f, -15f), V(-24f, -17.4f), V(-40f, -24f)
         };
 
         private static readonly Vector2[] IcicleGap = { V(-20.6f, 26f), V(-18.4f, 18f), V(-17f, 9f), V(-17f, 1f), V(-16.8f, -6f), V(-17.6f, -12f), V(-18f, -17.4f) };
-        private static readonly Vector2 IcicleEast = V(-14.6f, 1.1f), IcicleWest = V(-19.4f, 1.1f);
+        private static readonly Vector2[] TabletGap = { V(19f, 9.4f), V(6f, 8.6f), V(-6.4f, 8.8f), V(-19f, 9.6f) };
+
+        // 얼음판 한 줄이 걸리는 틈과 양쪽 발치
+        private static void AddRow(IslandPlan plan, Vector2 a, Vector2 b, float halfWidth = 0.95f)
+        {
+            Vector2 way = (b - a).normalized;
+            // 벼랑 끝의 비탈까지 덮어야 문턱에 투명 벽이 남지 않는다
+            plan.AddPassage(a - way * 0.8f, b + way * 0.8f, halfWidth);
+            plan.Flats.Add(new Vector3((a - way).x, (a - way).y, 2.4f));
+            plan.Flats.Add(new Vector3((b + way).x, (b + way).y, 2.4f));
+        }
 
         /// <summary>꼭짓점을 이은 땅 안쪽인지. 줄기나 틈으로 둘러싸인 구역에 쓴다.</summary>
         private static bool IsInside(Vector2 p, Vector2[] corners)
@@ -496,8 +522,8 @@ namespace PAP.EditorTools
             return isInside;
         }
 
-        // 삐죽삐죽 갈라진 빙하. 사막에서 온 항아리와 해변으로 온 거북이는 틈의 바깥쪽에서 만나고,
-        // 틈을 건너야 언 호수와 빙하, 화산을 내려다보는 서쪽 절벽에 닿는다
+        // 틈으로 조각난 빙하. 틈마다 한 칸짜리 얇은 얼음판이 걸려 있어 맨몸으로는 어디든 가지만 항아리는 들고 건너지 못한다.
+        // 사막에서 온 항아리를 들고 북동쪽 곶의 넓은 바닥을 밟으면 지하동굴로 떨어지고, 동굴을 풀어야 항아리가 안쪽 설원으로 올라온다
         private static IslandPlan Ice()
         {
             var plan = new IslandPlan
@@ -518,61 +544,78 @@ namespace PAP.EditorTools
             ThrowSpot(plan, IceDesert, Vector2.down);
             ThrowSpot(plan, IceVolcano, Vector2.right);
 
-            plan.Disc(V(4f, 0f), 9.5f, Ground - 0.12f, 0.8f);
-            plan.Flats.Add(new Vector3(4f, 0f, 11f));
-            plan.Disc(V(-9f, 21f), 6.4f, 4.6f);
-            plan.Disc(V(-12.4f, 25.6f), 2.4f, 6.4f);
+            plan.Disc(V(-9f, 22f), 6.4f, 4.6f);
+            plan.Disc(V(-12.4f, 26.4f), 2.4f, 6.4f);
             plan.Flats.Add(new Vector3(TabletSpot.x, TabletSpot.y, 3.6f));
-            plan.Flats.Add(new Vector3(-6.4f, 9f, 4f));
-            plan.AddRamp(V(-6.4f, 10f), Ground, V(-7.6f, 15.6f), 4.6f, 1.7f);
-            plan.Disc(V(34f, 19.6f), 6.6f, 4.4f);
-            plan.AddRamp(V(23.4f, 14f), Ground, V(28.8f, 16.8f), 4.4f, 1.7f);
-            plan.Disc(V(40f, 24f), 3.4f, 7f);
+            // 봉화가 있는 동쪽 언덕. 오르는 길이 없어 동굴로만 올라온다
+            plan.Disc(V(34f, 19.6f), 6.8f, 5.2f);
+            plan.Flats.Add(new Vector3(33.6f, 19f, 5f));
+            // 사막에서 온 항아리가 떨어지는 곶과 섬 사이의 목. 양옆은 얼음 벽이고 바닥은 통째로 꺼진다
+            plan.Box(V(11.8f, 25f), V(3.2f, 4.6f), 5.4f);
+            plan.Box(V(27.8f, 25.4f), V(2.8f, 5.4f), 6f);
             plan.Peak(V(33f, -24f), 7.5f, 10.5f, 0.9f);
             plan.Peak(V(-14f, -27f), 6.4f, 8.6f, 0.9f);
             plan.Peak(V(-27f, 10.5f), 5f, 7f, 0.9f);
 
-            // 화산보다 훨씬 높은 절벽. 던져 내릴 수는 있어도 되던져 올릴 수는 없다
-            plan.Disc(V(-37.4f, 0f), 5.2f, 5.4f);
-            plan.AddRamp(V(-26.4f, 0f), Ground, V(-32.8f, 0f), 5.4f, 1.8f);
-            plan.Flats.Add(new Vector3(IceBeacon.x, IceBeacon.y, 3f));
+            // 화산과 높이가 같은 서쪽 물가. 서로 마주 던지고, 얼음 구멍은 지하로, 좁은 굴은 화산으로 이어진다
+            plan.Disc(Moulin, 1.45f, 0.2f, 0.5f);
+            plan.AddPassage(Moulin + V(2.8f, 0f), Moulin - V(2.8f, 0f), 1.2f);
+            plan.AddPassage(Moulin + V(0f, 2.8f), Moulin - V(0f, 2.8f), 1.2f);
+            plan.Flats.Add(new Vector3(Moulin.x, Moulin.y - 3.8f, 2.2f));
+            plan.Flats.Add(new Vector3(IceBurrow.x, IceBurrow.y - 2f, 3f));
 
-            // 물을 부으면 흘러내리다 얼어 다리가 된다. 항아리가 떨어지는 자리 바로 앞이다
+            // 섬을 조각내는 틈들. 얼음판이 걸리는 자리는 한 번에 던져 넘기지 못하게 더 넓다
             plan.Cut(Crevasse, 1.6f, -1.6f);
-            plan.AddPassage(V(15.8f, 24.4f), V(9.8f, 21.4f), 1f);
-            plan.Flats.Add(new Vector3(16.6f, 24.8f, 2.4f));
-            plan.Flats.Add(new Vector3(9f, 21f, 2.4f));
-            // 호숫가와 서쪽 절벽을 가르는 틈. 위에 매달린 큰 고드름을 떨어뜨려 메운다
+            plan.Box((InnerRowA + InnerRowB) * 0.5f, V(3.2f, 3.35f), -1.6f, 0.6f);
+            plan.Cut(TabletGap, 1.75f, -1.6f, 0.6f);
             plan.Cut(IcicleGap, 1.15f, -1.6f, 0.6f);
-            plan.AddPassage(IcicleEast, IcicleWest, 1f);
-            plan.Flats.Add(new Vector3(IcicleEast.x + 1f, IcicleEast.y, 2.6f));
-            plan.Flats.Add(new Vector3(IcicleWest.x - 1f, IcicleWest.y, 2.6f));
-            // 호숫가에서 해변 쪽으로 넘어지는 돌기둥 자리
-            plan.AddPassage(V(-6.5f, -12f), V(-6.5f, -17.9f), 1f);
-            plan.Flats.Add(new Vector3(-6.5f, -11.2f, 2.2f));
-            plan.Flats.Add(new Vector3(-6.5f, -18.7f, 2.2f));
-            Vector2[] lakeSide = Crevasse.Concat(new[] { V(-60f, -24f), V(-60f, 50f), V(6f, 50f) }).ToArray();
-            plan.Lock("Lake", V(-10f, 4f), p => IsInside(p, lakeSide));
+            plan.Box((HoistA + HoistB) * 0.5f, V(2.3f, 3f), -1.6f, 0.6f);
+            AddRow(plan, InnerRowA, InnerRowB);
+            AddRow(plan, TabletRowA, TabletRowB);
+            AddRow(plan, HoistA, HoistB);
+            // 얼음판을 건넌 다음에야 석판 언덕을 오르기 시작한다
+            plan.AddRamp(V(-6.6f, 12.4f), Ground, V(-7.8f, 17f), 4.6f, 1.6f);
+
+            // 꺼지는 바닥과, 그 서쪽 벽을 따라 놓인 얼음판 줄. 바닥이 꺼진 뒤에도 맨몸으로는 드나든다
+            plan.Box(V(20.3f, 25f), V(5.1f, 3.3f), 0.2f, 0.6f);
+            Vector2 half = ThinFloorSize * 0.5f;
+            AddRow(plan, V(SideRow, 20.9f), V(SideRow, 29.1f), 0.85f);
+            plan.AddPassage(ThinFloorSpot - V(0f, half.y + 1.4f), ThinFloorSpot + V(0f, half.y + 1.4f), half.x - 0.15f);
+            foreach (float z in new[] { 19.4f, 30.6f }) plan.Flats.Add(new Vector3(20.6f, z, 4.6f));
+
+            // 동굴로 내려가는 계단들
+            plan.AddRamp(MouthATop, Ground, MouthAEnd, Ground - 1.6f, 1.2f);
+            plan.Flats.Add(new Vector3(MouthATop.x, MouthATop.y - 2f, 3f));
+            plan.AddRamp(MouthBTop, 5.2f, MouthBEnd, 3.6f, 1.2f);
+            plan.Flats.Add(new Vector3(CrawlSpot.x, CrawlSpot.y, 2.4f));
+
+            Vector2[] innerSide = Crevasse.Concat(new[] { V(-60f, -24f), V(-60f, 50f), V(6f, 50f) }).ToArray();
             Vector2[] westSide = IcicleGap.Concat(new[] { V(-60f, -24f), V(-60f, 50f) }).ToArray();
-            plan.Lock("West", V(-25f, 0f), p => IsInside(p, lakeSide) && IsInside(p, westSide), "Lake");
+            plan.Lock("West", V(-25f, 0f), p => IsInside(p, innerSide) && IsInside(p, westSide));
+            plan.Lock("EastHill", IceBeacon, p => plan.Height(p) > 3.4f && Vector2.Distance(p, V(34f, 19.6f)) < 7.6f || (Mathf.Abs(p.x - MouthBTop.x) < 1.4f && p.y > MouthBTop.y && p.y < MouthBEnd.y + 0.6f));
+            plan.Starts.Add(V(33.6f, 17f));
+            plan.Starts.Add(V(-26f, 0f));
 
             // 바깥쪽: 해변에서 동쪽을 돌아 사막이 보이는 곶까지
-            plan.AddTrail(0.9f, V(6f, -19f), V(16f, -14f), V(24f, -7f), V(25f, 3f), V(21.6f, 12f), V(19f, 21f), V(20f, 32f));
-            plan.AddTrail(0.9f, V(20f, 30f), V(16.6f, 24.8f), V(9f, 21f), V(3f, 13f), V(-6.4f, 6.6f));
-            plan.AddTrail(0.6f, V(21.6f, 12f), V(24f, 14.4f), V(31f, 18f));
-            // 안쪽: 언 호수를 끼고 빙하와 서쪽 절벽으로
-            plan.AddTrail(0.8f, V(-6.4f, 6.6f), V(-6.4f, 11f), V(-8f, 18f));
-            plan.AddTrail(0.8f, V(-6.4f, 6.6f), V(-12f, 2f), V(-25f, 0f), V(-37f, 0f));
-            plan.AddTrail(0.6f, V(-22f, -0.4f), V(-25f, -6f));
+            plan.AddTrail(0.9f, V(6f, -19f), V(16f, -14f), V(24f, -7f), V(25f, 3f), V(22.6f, 12f), V(20f, 19.6f));
+            plan.AddTrail(0.8f, V(6f, -19.4f), V(-2f, -20f), V(-6.5f, -19f));
+            // 안쪽: 동굴 입구에서 석판 언덕과 서쪽 절벽으로
+            plan.AddTrail(0.8f, V(-6.5f, -10.8f), V(-3f, -5f), V(6f, -2.4f));
+            plan.AddTrail(0.8f, V(6f, -2.4f), V(-2f, 1.4f), V(-6.4f, 6.3f));
+            plan.AddTrail(0.8f, V(-2f, 1.4f), V(-12f, 1.1f));
+            plan.AddTrail(0.8f, V(-20.4f, 1.1f), V(-26f, 0f), V(-37f, 0f));
+            plan.AddTrail(0.6f, V(-27.6f, 0f), V(-28.4f, -3.4f));
+            plan.AddTrail(0.6f, V(-33f, 0f), V(-34.4f, 3f));
 
             plan.AddRoom("FrozenShore", 5f, -24.4f, 16.5f, 12f, Ground, 52f);
-            plan.AddRoom("FrozenLake", 4f, 0f, 14.5f, 9.5f, Ground, 54f);
-            plan.AddRoom("LakeWest", -15.6f, 0.6f, 13.5f, 9.5f, Ground, 54f);
-            plan.AddRoom("TabletHill", -7.4f, 18.2f, 12.5f, 9f, 3.5f, 48f);
-            plan.AddRoom("DesertCape", 18f, 28f, 13.5f, 10f, Ground, 52f);
-            plan.AddRoom("Shipwreck", 34f, 17f, 12f, 9.5f, 4.6f, 42f);
+            plan.AddRoom("Snowfield", 4f, -2f, 14.5f, 9.5f, Ground, 54f);
+            // 물통, 물에 처박힌 다리, 건너편이 한 화면에 들어온다
+            plan.AddRoom("WestGap", -16f, 0.8f, 12.5f, 8.6f, Ground, 52f);
+            plan.AddRoom("TabletHill", -7.4f, 16.6f, 13f, 9.6f, 3.5f, 50f);
+            plan.AddRoom("DesertCape", 19.6f, 26.6f, 13.5f, 10f, Ground, 56f);
+            plan.AddRoom("EastHill", 34f, 19f, 11f, 8f, 5.2f, 48f);
             plan.AddRoom("IceTeeth", 27f, -8f, 13.5f, 10f, Ground, 48f);
-            plan.AddRoom("VolcanoCliff", -32f, -1f, 14f, 10.5f, 3.6f, 52f);
+            plan.AddRoom("VolcanoCape", -33f, -0.6f, 14f, 10.5f, Ground, 54f);
             return plan;
         }
 
@@ -583,7 +626,14 @@ namespace PAP.EditorTools
         /// <summary>절벽 위 분화구 웅덩이</summary>
         public static readonly Vector2 CraterPool = V(3.4f, 16f);
         /// <summary>화구에서 동쪽 땅을 감아 호수로 드는 용암 줄기. 세 번째 점부터는 땅을 파고 흐른다</summary>
-        public static readonly Vector2[] LavaStream = { V(20.6f, 18.4f), V(24.5f, 14.7f), V(27.6f, 11f), V(30f, 4f), V(29f, -2.5f), V(24.6f, -7.6f), V(17.5f, -8.6f), V(10.6f, -6.4f) };
+        public static readonly Vector2[] LavaStream = { V(20.6f, 18.4f), V(24.5f, 14.7f), V(27.6f, 11f), V(30f, 4f), V(29.2f, -2.5f), V(26.4f, -7.4f), V(22f, -8.6f), V(17.5f, -8.6f), V(10.6f, -6.4f) };
+        /// <summary>
+        /// 얼음 쪽 곶에서 온 항아리로 푸는 수레 터. 원점은 용암이 끊어 놓은 마지막 칸이고 레일은 거기서 남쪽으로 뻗는다.
+        /// 구덩이를 수레로 메우고, 바위 수레로 막힌 데를 뚫고, 얼음을 실은 수레를 용암에 빠뜨리는 순서다
+        /// </summary>
+        public static readonly RailTrack ForgeRails = new RailTrack(V(22f, -8.6f), 0, 0, 0, -5, 0, -5, 2, -5, 0, -4, 3, -4, 0, -3, 3, -3);
+        /// <summary>남쪽 기슭의 작은 용암 웅덩이</summary>
+        public static readonly Vector2 VeinPool = V(7f, -20f);
 
         /// <summary>안쪽 섬으로 가는 둑길 앞의 문과, 그 문을 여는 버튼, 밧줄이 묶인 화로, 용암이 고인 돌못</summary>
         public static readonly Vector2 LessonGate = V(13.4f, -1f), LessonButton = V(18f, 2.2f), LessonBrazier = V(14.6f, 2.4f), LessonSource = V(14.4f, 7.4f);
@@ -630,15 +680,24 @@ namespace PAP.EditorTools
             plan.Cut(LavaStream.Skip(2).ToArray(), 1.7f, 1.2f);
             foreach (Vector2 p in new[] { V(22.6f, 16.6f), V(24.4f, 14.8f), V(26.2f, 12.8f), V(27.6f, 11f) }) plan.Closed.Add(new Vector3(p.x, p.y, 2f));
 
-            // 남동쪽의 작은 용암 웅덩이
-            plan.Disc(V(20f, -17.6f), 2.6f, 0.8f, 1f);
+            // 수레가 나란히 선 마당과, 용암까지 난 좁은 바위 틈. 틈 앞에는 구덩이가 있다
+            ForgeRails.Flatten(plan);
+            plan.Flats.Add(new Vector3(25f, -15.6f, 5.4f));
+            plan.Box(V(18.9f, -11.7f), V(1.9f, 1.7f), 5f, 0.7f);
+            plan.Box(V(25.1f, -11.7f), V(1.9f, 1.7f), 5f, 0.7f);
+            plan.Box(V(22f, -12.6f), V(1.3f, 0.95f), Ground - 2f, 0.4f);
+
+            plan.Flats.Add(new Vector3(VolcanoBurrow.x, VolcanoBurrow.y - 2f, 3f));
+
+            // 남쪽의 작은 용암 웅덩이
+            plan.Disc(VeinPool, 2.6f, 0.8f, 1f);
             // 화구에서 흘러내린 용암 줄기는 걸어서 넘지 못한다
             foreach (Vector2 p in new[] { V(10.6f, 9.4f), V(12f, 11f), V(13.6f, 12.8f), V(15.2f, 14.6f) }) plan.Closed.Add(new Vector3(p.x, p.y, 1.8f));
             plan.AddPassage(V(13.6f, -1f), V(4f, -1f), 1f);
             plan.Flats.Add(new Vector3(14.4f, -1f, 1.8f));
-            plan.AddPassage(V(29.2f, -7.2f), V(24.4f, -2.9f), 1f);
-            plan.Flats.Add(new Vector3(30f, -7.9f, 2.4f));
-            plan.Flats.Add(new Vector3(23.6f, -2.2f, 2.2f));
+            plan.AddPassage(V(22f, -11f), V(22f, -5.9f), 1f);
+            plan.AddPassage(V(22f, -14f), V(22f, -11.2f), 1f);
+            plan.Flats.Add(new Vector3(22f, -4.9f, 2.4f));
             // 안쪽 섬에서 서쪽 기슭으로 넘어지는 돌기둥 자리
             plan.AddPassage(V(-4.4f, -1f), V(-14.2f, -1f), 1f);
             plan.Flats.Add(new Vector3(-14.8f, -1f, 2.2f));
@@ -651,8 +710,8 @@ namespace PAP.EditorTools
             foreach (Vector2 p in new[] { V(12.2f, -3.2f), V(12.2f, 1.2f) }) plan.Closed.Add(new Vector3(p.x, p.y, 1.1f));
             foreach (Vector2 p in new[] { LessonButton, LessonBrazier, LessonSource }) plan.Flats.Add(new Vector3(p.x, p.y, 3f));
 
-            plan.AddTrail(0.9f, V(-35f, 9f), V(-25f, 4f), V(-18f, -4f), V(-15f, -13f), V(-2f, -17f), V(13f, -13.4f), V(20f, -12.6f), V(30f, -10.4f), V(37f, -10f));
-            plan.AddTrail(0.8f, V(34f, -10f), V(29.6f, -7.6f), V(24f, -2.5f), V(17f, -1.2f), V(13f, -1f), V(3f, -1f));
+            plan.AddTrail(0.9f, V(-35f, 9f), V(-25f, 4f), V(-18f, -4f), V(-15f, -13f), V(-2f, -16f), V(13f, -14.4f), V(20f, -15.6f), V(26f, -15.6f), V(31f, -11.4f), V(37f, -10f));
+            plan.AddTrail(0.8f, V(22f, -5.6f), V(21f, -2.5f), V(17f, -1.2f), V(13f, -1f), V(3f, -1f));
             plan.AddTrail(0.7f, V(-25f, 4f), V(-16f, 14f), V(-8f, 18f));
             plan.AddTrail(0.6f, V(-15f, -13f), V(-26f, -9f));
             plan.AddTrail(0.8f, V(1.6f, 7f), V(-0.6f, 14f), V(0f, 22f), V(2f, 30f));
@@ -664,7 +723,9 @@ namespace PAP.EditorTools
             plan.AddRoom("SouthRim", 0f, -21f, 15f, 8.5f, Ground, 48f);
             // 용암 물길, 매단 돌, 버튼, 문이 한 화면에 들어온다
             plan.AddRoom("Forge", 17f, 1.6f, 9f, 7f, Ground, 52f);
-            plan.AddRoom("EastRim", 22f, -6f, 13f, 10f, Ground, 50f);
+            plan.AddRoom("EastRim", 22f, -5f, 13f, 10f, Ground, 50f);
+            // 수레 터, 구덩이, 막힌 틈, 그 너머 용암이 한 화면에 들어온다
+            plan.AddRoom("CartYard", 24f, -13.4f, 13f, 9.4f, Ground, 58f);
             plan.AddRoom("IceShore", 35f, -10f, 13.5f, 10f, Ground, 52f);
             return plan;
         }

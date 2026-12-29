@@ -34,7 +34,7 @@ namespace PAP.EditorTools
             skin.updateWhenOffscreen = true;
 
             var animator = rig.AddComponent<Animator>();
-            animator.runtimeAnimatorController = CreateController();
+            animator.runtimeAnimatorController = CreateController(rig.transform);
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
@@ -77,7 +77,7 @@ namespace PAP.EditorTools
             return mesh;
         }
 
-        private static AnimatorController CreateController()
+        private static AnimatorController CreateController(Transform rig)
         {
             string path = BuildKit.Root + "/Animations/Turtle.controller";
             AssetDatabase.DeleteAsset(path);
@@ -101,7 +101,9 @@ namespace PAP.EditorTools
             foreach (AnimatorState state in new[] { idle, walk }) Link(state, swim, "Swim", AnimatorConditionMode.If, 0f, 0.2f);
             Link(swim, idle, "Swim", AnimatorConditionMode.IfNot, 0f, 0.2f);
 
-            // 한 번 하고 끝나는 동작. 스크립트가 이름으로 튼다
+            // 한 번 하고 끝나는 동작. 스크립트가 이름으로 튼다. 걷기는 밑에서 계속 돌고, 동작은 몸통과 다리로 나눠 그 위에 얹는다.
+            // 걷는 동안에는 다리 층의 힘을 빼서 발은 걷고 몸만 동작을 한다
+            AnimatorStateMachine[] layers = { AddLayer("Action", false), AddLayer("ActionLegs", true) };
             Action("Grab", Clip("Grab_Chop_Stow", "Grab", false), 1.9f, 0.85f);
             Action("Throw", Clip("Throw_ShellPop", "Throw", false), 1.4f, 0.85f);
             Action("Dive", Clip("Dive", "Dive", false), 1.7f, 1f);
@@ -110,16 +112,42 @@ namespace PAP.EditorTools
 
             void Action(string name, AnimationClip clip, float speed, float exit)
             {
-                AnimatorState state = machine.AddState(name);
-                state.motion = clip;
-                state.speed = speed;
-                AnimatorStateTransition done = state.AddTransition(idle);
-                done.hasExitTime = true;
-                done.exitTime = exit;
-                done.hasFixedDuration = true;
-                done.duration = 0.12f;
+                foreach (AnimatorStateMachine layer in layers)
+                {
+                    AnimatorState state = layer.AddState(name);
+                    state.motion = clip;
+                    state.speed = speed;
+                    AnimatorStateTransition done = state.AddTransition(layer.defaultState);
+                    done.hasExitTime = true;
+                    done.exitTime = exit;
+                    done.hasFixedDuration = true;
+                    done.duration = 0.12f;
+                }
+            }
+
+            AnimatorStateMachine AddLayer(string name, bool isLegs)
+            {
+                var mask = new AvatarMask { name = name + "Mask" };
+                // 뼈 경로는 Animator가 붙은 자리에서부터 적어야 한다
+                string[] paths = rig.GetComponentsInChildren<Transform>().Select(bone => AnimationUtility.CalculateTransformPath(bone, rig)).ToArray();
+                mask.transformCount = paths.Length;
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    mask.SetTransformPath(i, paths[i]);
+                    mask.SetTransformActive(i, IsLeg(paths[i]) == isLegs);
+                }
+
+                var states = new AnimatorStateMachine { name = name, hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(mask, controller);
+                AssetDatabase.AddObjectToAsset(states, controller);
+                // 아무 동작도 없는 상태에서는 밑의 걷기가 그대로 보인다
+                states.defaultState = states.AddState("None");
+                controller.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = states, avatarMask = mask, defaultWeight = 1f, blendingMode = AnimatorLayerBlendingMode.Override });
+                return states;
             }
         }
+
+        private static bool IsLeg(string path) => path.Contains("Front.") || path.Contains("Back.");
 
         private static void Link(AnimatorState from, AnimatorState to, string parameter, AnimatorConditionMode mode, float threshold, float duration)
         {
@@ -142,7 +170,7 @@ namespace PAP.EditorTools
             copy.frameRate = original.frameRate;
             foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(original))
             {
-                bool isPosition = binding.propertyName.StartsWith("m_LocalPosition"), isLeg = binding.path.Contains("Front.") || binding.path.Contains("Back.");
+                bool isPosition = binding.propertyName.StartsWith("m_LocalPosition"), isLeg = IsLeg(binding.path);
                 AnimationCurve curve = AnimationUtility.GetEditorCurve(original, binding);
                 // 실제로 나아가는 것은 스크립트의 몫이라 뼈대는 제자리에 둔다
                 if (isPosition && binding.path == "Armature/Root") curve = AnimationCurve.Constant(0f, original.length, 0f);

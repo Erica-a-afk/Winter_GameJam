@@ -22,10 +22,9 @@ namespace PAP.EditorTools
                 case "Island_River": River(site); break;
                 case "Island_Ice": Ice(site); break;
                 case "Island_Volcano": Volcano(site); break;
+                case UnderPlan.Name: Under(site); break;
             }
         }
-
-        // ---------------------------------------------------------------- 평지
 
         // ---------------------------------------------------------------- 여러 섬이 함께 쓰는 배치 도구
 
@@ -171,15 +170,10 @@ namespace PAP.EditorTools
 
         // ---------------------------------------------------------------- 얼음과 화산
 
-        private static readonly Vector2 FrozenLake = V(4f, 0f);
-
         private static GameObject IceSheet(IslandSite site, Vector2 center, float radius)
         {
             float size = Mathf.Ceil(radius) + 0.5f;
             GameObject sheet = site.Pool(site.Root, "Ice", new Rect(center.x - size, center.y - size, size * 2f, size * 2f), IslandPlans.Ground - 0.03f, BuildKit.IceMaterial, p => Vector2.Distance(p, center) < radius);
-            // 물가 쪽에 눈이 쌓이도록 호수의 자리를 셰이더에 알린다
-            Vector2 middle = site.Plan.Center + center;
-            BuildKit.IceMaterial.SetVector("_Center", new Vector4(middle.x, middle.y, radius, 0f));
             sheet.AddComponent<MeshCollider>().sharedMaterial = BuildKit.IceSlide;
             sheet.AddComponent<IceSurface>();
             return sheet;

@@ -313,10 +313,10 @@ namespace PAP.EditorTools
         }
 
         /// <summary>나뭇잎 뭉치. 부드러운 법선에 아래는 어둡고 위는 밝다.</summary>
-        public void Blob(Vector3 center, Vector3 radius, Color dark, Color light, int seed, float bump = 0.13f, int detail = 2)
+        public void Blob(Vector3 center, Vector3 radius, Color dark, Color light, int seed, float bump = 0.13f, int detail = 2, Surface unknown = Surface.Plain)
         {
             // 여러 색이 섞이는 덩어리는 어두운 쪽 색으로 재질을 정한다
-            usual = Surfaces.Of(dark, Surface.Plain);
+            usual = Surfaces.Of(dark, unknown);
             foreach (Vector3[] face in Icosphere(detail))
             {
                 var p = new Vector3[3];

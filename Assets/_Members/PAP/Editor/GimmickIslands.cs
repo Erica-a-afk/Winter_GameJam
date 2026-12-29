@@ -72,6 +72,9 @@ namespace PAP.EditorTools
             Put(site, "FallenPillar", 19.6f, 19f, -18f, 1f, 4.6f, 1f, m => Structures.FallenPillar(m, stone, 18));
             Lanterns(site, stone, V(-33.2f, -11f), V(-26.8f, -11f), V(-38f, -24f), V(-28.4f, 5.4f));
 
+            // 사막 물가까지 뚫린 굴. 여기서 깨야 양쪽이 열리고, 그 뒤로는 던진 항아리를 바로 따라간다
+            ThinIce.Burrow(site, "Cove", IslandPlans.PlainsBurrow, Hex("54555A"), Hex("7A786F"));
+
             // 금 간 벽
             Transform wall = BuildKit.Child(site.Root, "CrackedWall", new Vector3(-30f, IslandPlans.Ground, -7.4f));
             Rubble rubble = site.CrackedStone(wall, "Stones", 4.8f, 3.6f, 0.9f, V(0.25f, 1.75f), Hex("A8977C"), 4);
@@ -103,9 +106,9 @@ namespace PAP.EditorTools
         private static void Desert(IslandSite site)
         {
             Color sand = Structures.Sandstone;
-            StoneBridge(site, site.Plan.Passages[0], sand);
-
             // 해변의 거대 석상과 서쪽 신전 터
+            // 평지 물가에서 뚫고 나오는 굴. 이쪽에서는 깨지지 않는다
+            ThinIce.Burrow(site, "Cove", IslandPlans.DesertBurrow, Hex("9A6243"), Hex("7E4D3A"), true);
             Put(site, "Colossus", -9f, -20.6f, 14f, 6f, 7.2f, 3.2f, Structures.Colossus, -0.4f);
             for (int i = 0; i < 6; i++)
                 Put(site, "TemplePillar", -25.6f - i % 3 * 4.6f, -9f + i / 3 * 6f, i * 9f, 4f, 1.5f, 1.5f, m => Structures.Pillar(m, 4.4f - i * 7 % 5 * 0.7f, 0.5f, sand, i % 2 == 1, 40 + i));
@@ -136,10 +139,10 @@ namespace PAP.EditorTools
             // 강물이 들어오면 평지를 마주 보는 물가 바로 옆 샘이 차오른다
             SpringCurb(site, sand);
             // 강에서 던져 맞히면 도랑 위로 쓰러져, 곶에 떨어진 항아리를 가지러 갈 다리가 되는 죽은 나무
-            Crossings.DeadTree(site, site.Plan.Passages[2], site.Zone("Cape"));
+            Crossings.DeadTree(site, site.Plan.Passages[1], site.Zone("Cape"));
 
             // 얼음 쪽 곶에서 평지 쪽 물가로 곧장 건너가는 지름길. 남쪽 강기슭의 높은 돌기둥을 넘어뜨린다
-            Crossings.FallingStone(site, site.Plan.Passages[3], 0.9f, 8.6f, null, sand, 29);
+            Crossings.FallingStone(site, site.Plan.Passages[2], 0.9f, 8.6f, site.Zone("North"), sand, 29);
 
             // 모래 늪
             Vector2 center = IslandPlans.Mire;
@@ -189,7 +192,7 @@ namespace PAP.EditorTools
         private static void DryRiverbed(IslandSite site, Color sand)
         {
             var random = new System.Random(58);
-            Passage raft = site.Plan.Passages[1];
+            Passage raft = site.Plan.Passages[0];
             var mud = new LowPolyMesh();
             for (float x = -43f; x < 46f; x += 0.92f)
             {
@@ -221,7 +224,7 @@ namespace PAP.EditorTools
             for (int i = 0; i < things.Length; i++) Grow(site, holder, things[i].Prop, V(things[i].X, things[i].Z), things[i].Scale, i * 67f);
         }
 
-        // 얼음을 부어야 열리는 정문, 앞방의 버튼, 벽화와 봉화가 있는 안쪽 방
+        // 물을 부어야 열리는 정문, 앞방의 버튼과 지하로 내려가는 계단, 벽화와 봉화가 있는 안쪽 방
         private static void Pyramid(IslandSite site, Color sand)
         {
             const float wallHeight = 2.7f, thick = 0.7f, doorWidth = 2.8f, middleWall = -1.6f, innerWidth = 3f;
@@ -251,20 +254,35 @@ namespace PAP.EditorTools
 
             Wall(0f, half.y, half.x * 2f, true);
 
+            // 지하로 내려가는 계단 자리만 비운 바닥
+            var well = Rect.MinMaxRect(4.9f, -5.76f, half.x, -3.2f);
             GameObject tiles = BuildKit.Model(root, "Floor", site.MeshName("PyramidFloor"), Vector3.zero, 0f, m =>
             {
                 for (int x = 0; x < 13; x++)
                     for (int z = 0; z < 10; z++)
-                        m.Slab(new Vector3(-half.x + (x + 0.5f) * half.x * 2f / 13f, 0f, -half.y + (z + 0.5f) * half.y * 2f / 10f), new Vector3(1.44f, 0.12f, 1.4f), 0f, Shade(Hex("A07D58"), 0.75f + (x * 5 + z * 3) % 7 * 0.045f), x + z * 20, 0.035f, 0.02f);
+                    {
+                        var at = new Vector3(-half.x + (x + 0.5f) * half.x * 2f / 13f, 0f, -half.y + (z + 0.5f) * half.y * 2f / 10f);
+                        if (well.Contains(V(at.x, at.z))) continue;
+                        m.Slab(at, new Vector3(1.44f, 0.12f, 1.4f), 0f, Shade(Hex("A07D58"), 0.75f + (x * 5 + z * 3) % 7 * 0.045f), x + z * 20, 0.035f, 0.02f);
+                    }
+
+                // 계단 둘레의 낮은 턱
+                for (int s = 0; s < 2; s++) m.Slab(new Vector3((well.xMin + well.xMax) * 0.5f, 0.1f, s == 0 ? well.yMin : well.yMax), new Vector3(well.width, 0.4f, 0.28f), 0f, Shade(sand, 0.95f), 700 + s, 0.05f, 0.02f);
             });
-            tiles.AddComponent<BoxCollider>().size = new Vector3(half.x * 2f, 0.12f, half.y * 2f);
+            foreach (Rect part in new[] { Rect.MinMaxRect(-half.x, -half.y, well.xMin, half.y), Rect.MinMaxRect(well.xMin, -half.y, half.x, well.yMin), Rect.MinMaxRect(well.xMin, well.yMax, half.x, half.y) })
+            {
+                var box = tiles.AddComponent<BoxCollider>();
+                box.center = new Vector3(part.center.x, 0f, part.center.y);
+                box.size = new Vector3(part.width, 0.12f, part.height);
+            }
+
+            ThinIce.Stairs(site, "Pyramid", IslandPlans.CellarTop, IslandPlans.CellarEnd, 0.9f, false, sand);
 
             // 지붕은 안에 들어가면 사라진다
             GameObject roof = BuildKit.Model(root, "Roof", site.MeshName("PyramidRoof"), Vector3.zero, 0f, m =>
             {
                 Structures.PyramidRoof(m, half + Vector2.one * 0.5f, wallHeight - 0.2f);
                 m.Slab(new Vector3(0f, wallHeight - 0.1f, -half.y - 0.35f), new Vector3(6.6f, 1.5f, 1.5f), 0f, Shade(sand, 1.06f), 5, 0.12f, 0.03f);
-                Structures.Symbol(m, 1, new Vector3(0f, wallHeight - 0.05f, -half.y - 1.16f), 0.56f, Quaternion.identity);
             });
             BoxCollider inside = site.Trigger(root, "Inside", new Vector3(0f, 1.2f, 0.2f), new Vector3(half.x * 2f - 0.8f, 2.6f, half.y * 2f - 0.6f));
             BuildKit.SetFields(inside.gameObject.AddComponent<RoofReveal>(), ("roof", roof.GetComponent<Renderer>()));
@@ -272,37 +290,22 @@ namespace PAP.EditorTools
             LiftGate door = site.Gate("PyramidDoor", root.localPosition + Vector3.back * half.y, 0f, doorWidth, site.Zone("Hall"), sand, 2.6f);
             WaterChannel(site, door, sand);
 
-            // 버튼은 문 바로 앞에 있다. 거북이가 밟은 채로 던지면 무거운 항아리도 봉화까지 닿는다
+            // 버튼은 문 바로 앞에 있다. 한 번 밟으면 계속 열려 있다
             LiftGate inner = site.Gate("MuralDoor", root.localPosition + Vector3.forward * middleWall, 0f, innerWidth, site.Zone("Mural"), sand, 2.2f);
-            JarDevices.Button(site, root.localPosition + new Vector3(0f, 0.08f, middleWall - 2.5f), inner, new Vector3(innerWidth, 3f, 1.6f),
-                new Vector3(0f, 1.4f, (half.y - middleWall) * 0.5f), new Vector3(half.x * 2f, 2.8f, half.y - middleWall));
+            JarDevices.Button(site, root.localPosition + new Vector3(0f, 0.08f, middleWall - 2.3f), inner);
+            // 지하로 먼저 들어온 거북이도 안쪽에서 정문을 열고 나갈 수 있다
+            JarDevices.Button(site, root.localPosition + new Vector3(-4.4f, 0.08f, -half.y + 2.4f), door);
             JarDevices.Beacon(site, V(x0, z0 + 1.9f), sand, new Vector3(0f, 1.5f, -0.4f), new Vector3(3.2f, 3.4f, 3.4f), 17f, 52f);
             BuildKit.Model(root, "Mural", site.MeshName("Mural"), new Vector3(0f, 0.05f, half.y - 0.5f), 0f, m => Structures.Mural(m, 7.4f, 3f, sand));
             for (int s = -1; s <= 1; s += 2) Put(site, "MuralPillar", x0 + s * 6.4f, z0 + 3.4f, 0f, 2.4f, 1.2f, 1.2f, m => Structures.Pillar(m, 2.4f, 0.42f, sand, s < 0, 33 + s));
-            for (int s = -1; s <= 1; s += 2) Put(site, "HallPots", x0 + s * 7.6f, z0 - 5.4f, s * 20f, 1f, 1.4f, 1.2f, m => Landmarks.Pots(m, 12 + s));
+            Put(site, "HallPots", x0 - 7.8f, z0 - 3f, -20f, 1f, 1.4f, 1.2f, m => Landmarks.Pots(m, 11));
         }
 
         // 돌그릇에서 정문까지 이어진 마른 수로
         private static void WaterChannel(IslandSite site, LiftGate door, Color sand)
         {
             Vector2 bowlAt = IslandPlans.WaterBowl;
-            // 검게 그을린 뜨거운 그릇. 물은 닿자마자 마르고, 얼음만 천천히 녹아 흐른다
-            Transform bowl = JarDevices.Bowl(site, "WaterBowl", bowlAt, Shade(sand, 0.5f), out Transform still);
-            Object.DestroyImmediate(still.gameObject);
-            bowl.gameObject.AddComponent<HotGround>();
-            BuildKit.Model(bowl, "Coals", site.MeshName("BowlCoals"), Vector3.up * 0.2f, 0f, m =>
-            {
-                for (int i = 0; i < 16; i++)
-                {
-                    float angle = i * 2.4f, reach = 0.17f * Mathf.Sqrt(i);
-                    m.Blob(new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach), new Vector3(0.15f, 0.1f, 0.13f), i % 3 == 0 ? Hex("2A2220") : Glow(Hex("B8401C"), 0.6f), i % 3 == 0 ? Hex("3E3431") : Glow(Hex("F07A2E"), 0.7f), i, 0.12f, 1);
-                }
-            });
-            GameObject ice = BuildKit.Model(bowl, "MeltingIce", site.MeshName("MeltingIce"), Vector3.up * 0.24f, 0f, m =>
-            {
-                for (int i = 0; i < 3; i++) m.Slab(new Vector3((i - 1) * 0.3f, 0.2f + i % 2 * 0.1f, i % 2 * 0.2f - 0.08f), new Vector3(0.46f, 0.44f, 0.42f), i * 37f, Glow(Hex("9CCFE6"), 0.12f), i + 5, 0.06f, 0.05f);
-            });
-            ice.SetActive(false);
+            Transform bowl = JarDevices.Bowl(site, "WaterBowl", bowlAt, sand, out Transform still);
             List<Vector2> way = IslandSite.Smoothed(new[] { bowlAt + V(0.5f, 0.7f), bowlAt + V(1.4f, 2.6f), V(IslandPlans.PyramidSpot.x - 3.4f, -21.4f), V(IslandPlans.PyramidSpot.x - 2.2f, -20.7f) });
             float level = IslandPlans.Ground + 0.09f;
             BuildKit.NoShadow(BuildKit.Model(site.Root, "Channel", site.MeshName("Channel"), Vector3.zero, 0f, m =>
@@ -319,7 +322,7 @@ namespace PAP.EditorTools
             List<Vector3> surface = way.Select(p => new Vector3(p.x, level + 0.03f, p.y)).ToList();
             FlowFront flow = CreateFlood(water, surface.Select(p => new Vector4(p.x, p.y, p.z, 0.35f)).ToList(), 0.25f, site.Stream(water, "ChannelStream", surface, 0.38f, BuildKit.Spill));
             Cutscene scene = site.Scene(site.Root, new Vector3(IslandPlans.PyramidSpot.x - 2.6f, IslandPlans.Ground + 0.8f, -21.8f), 18f, 38f);
-            BuildKit.SetFields(bowl.gameObject.AddComponent<WaterLock>(), ("ice", ice.transform), ("channel", flow), ("gate", door), ("cutscene", scene));
+            BuildKit.SetFields(bowl.gameObject.AddComponent<WaterLock>(), ("water", still), ("channel", flow), ("gate", door), ("cutscene", scene));
         }
 
         // 둑이 무너지면 밀려드는 물과, 마른 오아시스 바닥에서 떠오르는 판자길
@@ -342,7 +345,7 @@ namespace PAP.EditorTools
             MakeFresh(spring);
             FlowFront flood = CreateFlood(water, bed.Select(p => new Vector4(p.x, waterLevel - 0.3f, p.y, Bank(p))).ToList(), 1f, chute, sheet, spring);
 
-            RisingPath raft = PuzzlePaths.Raft(site, site.Plan.Passages[1], waterLevel);
+            RisingPath raft = PuzzlePaths.Raft(site, site.Plan.Passages[0], waterLevel, site.Zone("North"));
             BuildKit.SetFields(holder.gameObject.AddComponent<DesertBloom>(), ("flood", flood), ("raft", raft), ("terrain", site.Root.Find("Terrain").GetComponent<Renderer>()));
             site.Scene(holder, new Vector3(-3f, 1.5f, 2.4f), 43f, 44f).name = "DesertScene";
         }
@@ -541,47 +544,52 @@ namespace PAP.EditorTools
         private static void Ice(IslandSite site)
         {
             Color frost = Hex("8FA6B8");
-            // 파인 자리보다 넓게 깔아서 물가 모양은 땅이 잘라내게 한다
-            GameObject lake = IceSheet(site, FrozenLake, 10.8f);
-
-            Put(site, "Shipwreck", 35.4f, 19.4f, 24f, 4f, 11.6f, 3.8f, Structures.Shipwreck, -0.3f);
-            GameObject arch = site.Place("IceArch", -6.4f, 6.6f, 6f, m => Structures.IceArch(m, 5.4f, 3.6f, 8));
+            Put(site, "Shipwreck", 32f, -1f, 84f, 4f, 11.6f, 3.8f, Structures.Shipwreck, -0.3f);
+            GameObject arch = site.Place("IceArch", -6.4f, 3.4f, 6f, m => Structures.IceArch(m, 5.4f, 3.6f, 8));
             for (int s = -1; s <= 1; s += 2) site.Block(arch, new Vector3(s * 2.7f, 1.2f, 0f), new Vector3(2f, 3f, 1.8f));
+
+            // 항아리를 들고는 건널 수 없는 얼음판 줄: 해변과 안쪽 설원 사이, 꺼지는 바닥 옆, 석판 언덕 앞
+            ThinIce.Walk(site, IslandPlans.InnerRowA, IslandPlans.InnerRowB, 4);
+            ThinIce.Walk(site, V(IslandPlans.SideRow, 20.9f), V(IslandPlans.SideRow, 29.1f), 4);
+            ThinIce.Walk(site, IslandPlans.TabletRowA, IslandPlans.TabletRowB, 2);
+            ThinIce.Floor(site, IslandPlans.ThinFloorSpot, IslandPlans.ThinFloorSize, "Hole");
+            // 강에서 배운 물통. 채우면 무거워져 물에 처박힌 다리를 끌어 올리고, 추위에 얼어 그대로 남는다
+            BucketGates.Bridge(site, IslandPlans.HoistA, IslandPlans.HoistB, site.Zone("West"), frost);
+            // 다리를 건넌 뒤의 지름길. 구멍은 지하의 용암 수레 방으로, 좁은 굴은 화산으로 이어진다
+            ThinIce.Shaft(site, "Moulin", IslandPlans.Moulin, 1.45f);
+            ThinIce.Burrow(site, "Strait", IslandPlans.IceBurrow, frost, Hex("A9D3E6"));
+            // 동굴을 드나드는 계단. 첫 방에서는 기어 나올 수만 있고 도로 들어가지는 못한다
+            ThinIce.Stairs(site, "MouthA", IslandPlans.MouthATop, IslandPlans.MouthAEnd, 1f, false, frost);
+            ThinIce.Stairs(site, "MouthB", IslandPlans.MouthBTop, IslandPlans.MouthBEnd, 1f, false, frost);
+            ThinIce.Arrival(site, "Crawl", IslandPlans.CrawlSpot, Vector2.down);
+            ThinIce.Hollow(site, IslandPlans.CrawlSpot + V(0f, 2f), frost);
             Vector3[] pillars =
             {
-                new Vector3(-13.6f, 19f, 4.4f), new Vector3(-4.4f, 23.6f, 3.8f), new Vector3(20.4f, -6.4f, 5f), new Vector3(-3.6f, -18.8f, 4.6f), new Vector3(17.4f, -17f, 6.2f), new Vector3(-13.4f, -9.4f, 4f),
-                new Vector3(23f, 7f, 5f), new Vector3(-33.6f, 7.4f, 4f), new Vector3(-32f, -9.4f, 4.6f), new Vector3(12.4f, 13.4f, 3.6f), new Vector3(26.6f, 25f, 4.2f), new Vector3(13.6f, 29.4f, 4.8f)
+                new Vector3(-13.6f, 19.6f, 4.4f), new Vector3(-3.4f, 23.6f, 3.8f), new Vector3(20.4f, -6.4f, 5f), new Vector3(-1.4f, -17.6f, 4.6f), new Vector3(19.4f, -17f, 6.2f), new Vector3(-13f, -9.4f, 4f),
+                new Vector3(27f, 9f, 5f), new Vector3(-30.4f, 9f, 4f), new Vector3(-35.4f, -9.6f, 4.6f), new Vector3(11.4f, 13.4f, 3.6f), new Vector3(12f, 3.4f, 4.2f), new Vector3(1.4f, 5.4f, 3.4f)
             };
             for (int i = 0; i < pillars.Length; i++)
                 Put(site, "IcePillar", pillars[i].x, pillars[i].y, i * 50f, 4f, 1.8f, 1.8f, m => Structures.IcePillar(m, pillars[i].z, 30 + i));
 
             // 누군가 살던 자리: 이글루, 모닥불, 눈 거북이, 얼음낚시
-            Put(site, "Igloo", -22.6f, 7.6f, 18f, 3f, 4f, 4.8f, Landmarks.Igloo);
-            Put(site, "Campfire", -22.6f, 2.8f, 0f, 0.5f, 1.2f, 1.2f, Landmarks.Campfire);
+            Put(site, "Igloo", 10.4f, -4.6f, 18f, 3f, 4f, 4.8f, Landmarks.Igloo);
+            Put(site, "Campfire", 9f, -8.8f, 0f, 0.5f, 1.2f, 1.2f, Landmarks.Campfire);
             Put(site, "SnowTurtle", 5.6f, 19.4f, -20f, 1.4f, 1.8f, 2.4f, Landmarks.SnowTurtle);
-            Put(site, "FishingSpot", 9f, 4.6f, 0f, 0.6f, 1f, 0.8f, Landmarks.FishingSpot, 0.1f);
-            Put(site, "Crates", -25.4f, 4.4f, -14f, 1.5f, 2.4f, 1.2f, Structures.Crates);
+            Put(site, "Crates", -24f, -10.4f, -14f, 1.5f, 2.4f, 1.2f, Structures.Crates);
             Put(site, "Signpost", -8.8f, -7.6f, 6f, 1.6f, 0.4f, 0.4f, m => Landmarks.Signpost(m, 15));
             Fences(site, new Vector3(-0.6f, -18f, -6f));
-            Lanterns(site, frost, V(16.4f, 30.8f), V(23.6f, 30.8f), V(-11.4f, 3.6f), V(11f, -17f));
+            Lanterns(site, frost, V(-10.6f, 4.4f), V(11f, -18.4f));
 
-            // 물로 잇는 틈, 봉화, 용암으로 녹이는 얼음 속의 석판
-            PuzzlePaths.FrostBridge(site, site.Plan.Passages[0]);
-            PuzzlePaths.Hint(site, 17f, 21f, -10f, 3, frost);
-            PuzzlePaths.IcicleBridge(site, site.Plan.Passages[1], site.Zone("West"));
-            // 호숫가 안쪽에서만 해변 쪽으로 넘어뜨릴 수 있다. 다음부터는 섬을 빙 돌지 않고 곧장 드나든다
-            Crossings.FallingStone(site, site.Plan.Passages[2], 0.9f, 5.4f, site.Zone("Lake"), Hex("9DBDD0"), 41);
+            // 동굴로만 닿는 언덕의 봉화, 용암으로 녹이는 얼음 속의 석판
             JarDevices.Beacon(site, IslandPlans.IceBeacon, frost);
             PuzzlePaths.FrozenTablet(site, IslandPlans.TabletSpot, 0f);
-            // 화산 쪽 바다에 빠진 항아리가 떠밀려 닿는 물가
-            BuildKit.Child(site.Root, "CurrentShore", new Vector3(-40f, 0f, -6f));
         }
 
         private static void Volcano(IslandSite site)
         {
-            Vector2 crater = IslandPlans.CraterPool;
+            Vector2 crater = IslandPlans.CraterPool, spring = IslandPlans.VeinPool;
             GameObject lake = site.Pool(site.Root, "LavaLake", new Rect(-13f, -13f, 26f, 26f), 1.25f, BuildKit.LavaLake, p => p.magnitude < 12.8f);
-            GameObject vein = site.Pool(site.Root, "LavaPool", new Rect(16f, -21.6f, 8f, 8f), 1.6f, BuildKit.LavaLake, p => Vector2.Distance(p, V(20f, -17.6f)) < 3.4f);
+            GameObject vein = site.Pool(site.Root, "LavaPool", new Rect(spring.x - 4f, spring.y - 4f, 8f, 8f), 1.6f, BuildKit.LavaLake, p => Vector2.Distance(p, spring) < 3.4f);
             GameObject pit = site.Pool(site.Root, "CraterPool", new Rect(crater.x - 3f, crater.y - 3f, 6f, 6f), IslandPlans.CraterHeight - 0.4f, BuildKit.LavaLake, p => Vector2.Distance(p, crater) < 2.8f);
             // 화구에서 동쪽을 감아 도는 줄기. 비탈에서는 좁고 땅을 파고 흐르는 데서는 넓다
             List<Vector2> bend = IslandSite.Smoothed(IslandPlans.LavaStream);
@@ -599,7 +607,7 @@ namespace PAP.EditorTools
             flow.AddComponent<MeshCollider>();
             flow.AddComponent<LavaSurface>();
             site.Pool(site.Root, "PeakLava", new Rect(17f, 16f, 6f, 6f), 10.9f, BuildKit.LavaLake, p => Vector2.Distance(p, V(20f, 19f)) < 2f);
-            foreach (Vector3 at in new[] { new Vector3(-7f, 2.6f, -5f), new Vector3(7f, 2.6f, -6f), new Vector3(-7f, 2.6f, 6f), new Vector3(20f, 12.6f, 18f), new Vector3(20f, 2.8f, -18f), new Vector3(28.8f, 2.8f, -1f), new Vector3(-4f, 2.4f, -24f), new Vector3(crater.x, 7.4f, crater.y) })
+            foreach (Vector3 at in new[] { new Vector3(-7f, 2.6f, -5f), new Vector3(7f, 2.6f, -6f), new Vector3(-7f, 2.6f, 6f), new Vector3(20f, 12.6f, 18f), new Vector3(spring.x, 2.8f, spring.y), new Vector3(28.8f, 2.8f, -1f), new Vector3(-4f, 2.4f, -24f), new Vector3(crater.x, 7.4f, crater.y) })
             {
                 var light = BuildKit.Child(site.Root, "LavaGlow", at).gameObject.AddComponent<Light>();
                 light.type = LightType.Point;
@@ -610,21 +618,23 @@ namespace PAP.EditorTools
 
             // 물은 땅에 닿자마자 마르고, 얼음을 부으면 용암이 굳어 길이 된다
             site.Root.gameObject.AddComponent<HotGround>();
-            PuzzlePaths.BasaltPath(site, "StreamCrossing", site.Plan.Passages[2], site.Zone("Shore"), stream, 4.4f);
             Color ash = Hex("6B626C");
-            PuzzlePaths.Hint(site, 32.6f, -5.2f, 10f, 1, ash);
+            RailGap cooling = CartForge(site, stream);
+            ThinIce.Burrow(site, "Strait", IslandPlans.VolcanoBurrow, Hex("47414A"), Hex("322E34"));
             // 안쪽 섬의 바람개비. 분화구 절벽 바로 밑에 있다
             // 안쪽 섬으로 가는 문. 고인 용암의 마개를 깨면 용암이 흘러 밧줄을 태우고, 매달린 돌이 버튼을 누른다
             LiftGate gate = site.Gate("CoreGate", site.Plan.OnGround(IslandPlans.LessonGate), 90f, 2.4f, site.Zone("Core"), ash, 2.4f);
             HangingWeights.LavaLesson(site, IslandPlans.LessonButton, IslandPlans.LessonBrazier, IslandPlans.LessonSource, gate, ash);
             Pinwheel pinwheel = JarDevices.Pinwheel(site, V(1.6f, 1.4f), V(-2.2f, 2f), V(1.6f, 7.4f), "Crater", ash);
-            // 바람 구멍은 용암에 막혀 있다. 얼음으로 굳힌 다음 깨야 바람이 나온다
-            BuildKit.SetFields(pinwheel, ("plug", JarDevices.SealVent(site, V(1.6f, 1.4f))));
+            // 바람 구멍은 용암에 막혀 있다. 얼음 수레 하나가 용암 줄기와 이 구멍을 함께 식힌다. 굳은 껍질은 항아리로 깬다
+            VentPlug vent = JarDevices.SealVent(site, V(1.6f, 1.4f));
+            BuildKit.SetFields(pinwheel, ("plug", vent));
+            BuildKit.SetFields(cooling, ("vent", vent));
             // 안쪽 섬에서 서쪽 기슭으로 넘어뜨리는 돌기둥. 해변에서 안쪽 섬까지 곧장 이어진다
             Crossings.FallingStone(site, site.Plan.Passages.Last(), 0.35f, 8.8f, site.Zone("Core"), Hex("6A626C"), 43);
             Vector3[] spires =
             {
-                new Vector3(-22f, -5f, 4.6f), new Vector3(-20.6f, -17f, 5.4f), new Vector3(4f, -24f, 4.4f), new Vector3(12f, -20.4f, 5f), new Vector3(-9f, 25f, 4.4f), new Vector3(33f, -17f, 5f), new Vector3(-13.4f, 11f, 3.6f), new Vector3(25f, 1f, 4f), new Vector3(-2f, 25.6f, 3.2f), new Vector3(6f, 24f, 4f)
+                new Vector3(-22f, -5f, 4.6f), new Vector3(-20.6f, -17f, 5.4f), new Vector3(4f, -24f, 4.4f), new Vector3(13.6f, -20.4f, 5f), new Vector3(-9f, 25f, 4.4f), new Vector3(33.4f, -17.4f, 5f), new Vector3(-13.4f, 11f, 3.6f), new Vector3(25f, 1f, 4f), new Vector3(-2f, 25.6f, 3.2f), new Vector3(6f, 24f, 4f)
             };
             for (int i = 0; i < spires.Length; i++)
                 Put(site, "BasaltSpire", spires[i].x, spires[i].y, i * 33f, 4f, i < 8 ? 3f : 2.4f, i < 8 ? 3f : 2.4f, m => Structures.BasaltSpire(m, spires[i].z, 50 + i));
@@ -636,7 +646,31 @@ namespace PAP.EditorTools
             GameObject ribs = site.Place("GiantRibs", -34f, -4f, 14f, m => Landmarks.GiantRibs(m, Hex("B9AE9A"), 5));
             for (int s = -1; s <= 1; s += 2) site.Block(ribs, new Vector3(0f, 1f, s * 1.45f), new Vector3(5.6f, 2.4f, 0.6f));
             Put(site, "Signpost", -23f, 8.6f, 12f, 1.6f, 0.4f, 0.4f, m => Landmarks.Signpost(m, 17));
-            Lanterns(site, Hex("4C4650"), V(15.6f, 1.8f), V(15.6f, -3.8f), V(37f, -6f), V(37f, -14f), V(-1f, -15.4f), V(5.4f, 29f), V(-1.4f, 29f));
+            Lanterns(site, Hex("4C4650"), V(15.6f, 1.8f), V(15.6f, -3.8f), V(37f, -6f), V(37f, -14f), V(-1f, -13.6f), V(5.4f, 29f), V(-1.4f, 29f));
+        }
+
+        // 지하에서 배운 수레를 모두 쓰는 섬 입구: 빈 수레로 구덩이를 메우고, 바위 수레로 막힌 틈을 뚫고, 얼음을 실은 수레로 용암을 굳힌다
+        private static RailGap CartForge(IslandSite site, GameObject stream)
+        {
+            var rails = new RailSet(site, "CartForge", IslandPlans.ForgeRails);
+            rails.AddCart(2, -5, true);
+            rails.AddCart(3, -4);
+            rails.AddCart(3, -3);
+
+            var pit = rails.AddStop<RailGap>("Pit", 0, -2);
+            BuildKit.SetFields(pit, ("path", PuzzlePaths.WreckPath(site, "CartBridge", site.Plan.Passages[3].A, site.Plan.Passages[3].B, null)));
+            BuildKit.SetNumber(pit, "depth", 1.75f);
+
+            var plug = rails.AddStop<RailPlug>("BasaltRubble", 0, -1);
+            BuildKit.SetFields(plug, ("rubble", site.CrackedStone(plug.transform, "Stones", 2.9f, 2.7f, 0.8f, V(-0.1f, 1.1f), Hex("6A626C"), 53, 0.3f)));
+
+            var gap = rails.AddStop<RailGap>("LavaGap", 0, 0);
+            RisingPath path = PuzzlePaths.BasaltPath(site, "StreamCrossing", site.Plan.Passages[2], site.Zone("Shore"), stream, 4.4f);
+            BuildKit.SetFields(gap, ("path", path), ("cutscene", site.Scene(site.Root, path.transform.localPosition, 27f, 54f)));
+            BuildKit.SetChoice(gap, "needed", (int)JarContent.Ice);
+            BuildKit.SetNumber(gap, "depth", 2.4f);
+            rails.Finish(V(31f, -14.6f), new Vector2Int(0, 0), new Vector2Int(0, -2));
+            return gap;
         }
     }
 }
