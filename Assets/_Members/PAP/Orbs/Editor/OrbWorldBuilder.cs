@@ -21,8 +21,8 @@ namespace PAP.Orbs.EditorTools
     {
         private const string ScenePath = BuildKit.Root + "/Scenes/PAP_OrbWorld.unity";
         private const float FarPlane = 1600f;
-        // 섬 전체가 한 화면에 들어오는 거리
-        private const float WholeIsle = 128f;
+        // 조각까지 붙은 섬 전체가 한 화면에 들어오는 거리. 폭에 견준 값이다
+        private const float WholePerWidth = 0.8f;
         private const float OverviewFov = 50f, OverviewPitch = 70f;
         // 섬 한가운데에서 가장자리까지, 그리고 전체 지도에서 보이는 폭에 견준 카메라 거리
         private const float IsleHalfWidth = 80f, IsleHalfDepth = 58f, DistancePerWidth = 0.755f, ScreenShape = 1.6f, SeaPerDistance = 0.0054f;
@@ -121,11 +121,19 @@ namespace PAP.Orbs.EditorTools
             plan.IsCut = false;
 
             recipe.Build(site);
+            Clear(site);
             IsleParts parts = recipe.Connect(site);
+            foreach (OrbTheme theme in Enum.GetValues(typeof(OrbTheme)))
+            {
+                OrbWorlds orb = parts.Worlds[(int)theme];
+                if (orb == null) continue;
+                recipe.Dress(orb, theme);
+                orb.Decorate();
+            }
+
+            plan.IsCut = true;
             Rim(site);
             OrbBloom.Plant(site, parts);
-            plan.IsCut = true;
-            plan.Paved.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 1.4f));
             new IslandDresser(plan, root, Props()).Dress();
             plan.IsCut = false;
 
@@ -166,37 +174,61 @@ namespace PAP.Orbs.EditorTools
         private static Dictionary<string, GameObject> Props() =>
             AssetDatabase.FindAssets("t:Prefab", new[] { BuildKit.Root + "/Prefabs/Props" }).Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<GameObject>).ToDictionary(prop => prop.name);
 
-        // 잘려 나간 둘레의 바위벽. 위쪽은 땅보다 조금 낮아서 합쳐지면 새 땅에 덮인다
+        // 빠진 자리에 걸친 섬의 구조물과 바위를 치운다. 구슬 속 땅이 그 자리에 솟는다
+        private static void Clear(IslandSite site)
+        {
+            IslandPlan plan = site.Plan;
+            var gone = new List<string>();
+            foreach (MeshRenderer renderer in site.Root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (renderer == null || renderer.name is "Terrain" or "HoverRing" || renderer.bounds.size.magnitude > 60f) continue;
+                Vector3 middle = site.Root.InverseTransformPoint(renderer.bounds.center);
+                if (plan.SocketInside(V(middle.x, middle.z)) < (renderer.name.StartsWith("Sea") ? -3f : -0.4f)) continue;
+                Transform thing = renderer.transform;
+                while (thing.parent != site.Root && thing.parent.localPosition != Vector3.zero) thing = thing.parent;
+                gone.Add(thing.name);
+                Object.DestroyImmediate(thing.gameObject);
+            }
+
+            plan.Obstacles.RemoveAll(obstacle => plan.SocketInside(obstacle.Center) > -0.4f);
+            if (gone.Count > 0) Debug.Log(plan.Name + " 빠진 자리에서 치움: " + string.Join(", ", gone));
+        }
+
+        // 뜯겨 나간 둘레의 바위벽. 위쪽은 땅보다 조금 낮아서 합쳐지면 새 땅에 덮인다
         private static void Rim(IslandSite site)
         {
             IslandPlan plan = site.Plan;
             var random = new System.Random(plan.Seed + 5);
-            BuildKit.Model(site.Root, "HoleRim", site.MeshName("HoleRim"), new Vector3(plan.Hole.x, 0f, plan.Hole.y), 0f, m =>
+            BuildKit.Model(site.Root, "HoleRim", site.MeshName("HoleRim"), Vector3.zero, 0f, m =>
             {
-                const int count = 58;
-                for (int i = 0; i < count; i++)
+                int i = 0;
+                plan.SocketEdge(0f, 1.3f, (a, b) =>
+                {
+                    if (Vector2.Distance(a, b) < 0.5f) return;
+                    Vector2 middle = (a + b) * 0.5f, outward = plan.SocketOutward(middle);
+                    float land = plan.Height(middle + outward * 1.6f), angle = Mathf.Atan2(outward.x, outward.y) * Mathf.Rad2Deg;
+                    if (land < 1f) return;
                     for (int layer = 0; layer < 3; layer++)
                     {
-                        float angle = (i + layer * 0.4f) * 360f / count + Range(random, -1.6f, 1.6f), top = PlainIsle.Ground - 0.14f - layer * Range(random, 0.8f, 1.5f);
-                        float tall = top + 3.4f;
-                        Vector3 at = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, top - tall * 0.5f, plan.Hole.z + 0.5f - layer * 0.62f);
-                        m.Slab(at, new Vector3(Range(random, 1.2f, 1.7f) * (1f - layer * 0.14f), tall, Range(random, 1f, 1.4f)), angle + Range(random, -9f, 9f), Shade(Color.Lerp(plan.Colors.Rock, plan.Colors.RockLight, Range(random, 0.15f, 0.8f)), 1f - layer * 0.08f), i * 3 + layer, 0.16f, 0.08f);
+                        float top = land - 0.14f - layer * Range(random, 0.8f, 1.5f), tall = top + 3.4f;
+                        Vector2 at = middle + outward * (0.5f - layer * 0.62f);
+                        m.Slab(new Vector3(at.x, top - tall * 0.5f, at.y), new Vector3(Range(random, 1.3f, 1.8f) * (1f - layer * 0.14f), tall, Range(random, 1f, 1.4f)), angle + Range(random, -9f, 9f), Shade(Color.Lerp(plan.Colors.Rock, plan.Colors.RockLight, Range(random, 0f, 0.8f)), 1f - layer * 0.1f), i++, 0.16f, 0.1f);
                     }
+                });
             });
         }
 
         private static void Merge(IslandSite site, Island island, IsleParts parts)
         {
-            Vector3 hole = site.Plan.Hole;
+            IslandPlan plan = site.Plan;
+            Vector3 hole = plan.Hole;
             var ring = new LowPolyMesh();
-            const int sides = 48;
-            for (int i = 0; i < sides; i++)
+            plan.SocketEdge(-1.2f, 0.9f, (from, to) =>
             {
-                Vector3 At(int k) => Quaternion.Euler(0f, k * 360f / sides, 0f) * new Vector3(0f, -3f, hole.z + 1.2f);
-                Vector3 up = Vector3.up * 16f, a = At(i), b = At(i + 1);
+                Vector3 up = Vector3.up * 16f, a = new Vector3(from.x - hole.x, -3f, from.y - hole.y), b = new Vector3(to.x - hole.x, -3f, to.y - hole.y);
                 ring.Quad(a, b, b + up, a + up, Color.white);
                 ring.Quad(a, a + up, b + up, b, Color.white);
-            }
+            });
 
             Transform holder = BuildKit.Child(site.Root, "MergeSite", new Vector3(hole.x, PlainIsle.Ground, hole.y));
             var wall = new GameObject("HoleWall") { layer = BuildKit.WallLayer };
@@ -208,10 +240,19 @@ namespace PAP.Orbs.EditorTools
             splash.transform.localPosition = Vector3.down * PlainIsle.Ground;
             ParticleSystem.ShapeModule shape = splash.shape;
             shape.radius = hole.z * 0.9f;
+            // 나머지 조각에서도 함께 물이 튄다
+            foreach (Socket socket in plan.Sockets.Skip(1))
+            {
+                ParticleSystem other = BuildKit.CreateBurst(splash.transform, "Splash", new Color(0.86f, 0.95f, 1f, 0.3f), 260, 3.4f);
+                other.transform.localPosition = new Vector3(socket.Box.center.x - hole.x, 0f, socket.Box.center.y - hole.y);
+                ParticleSystem.ShapeModule otherShape = other.shape;
+                otherShape.radius = Mathf.Min(socket.Box.width, socket.Box.height) * 0.42f;
+            }
 
+            Rect whole = plan.Bounds;
             var merge = holder.gameObject.AddComponent<MergeSite>();
-            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(hole.x * 0.5f, PlainIsle.Ground, hole.y * 0.5f - 4f), WholeIsle, 54f)), ("splash", splash), ("refuge", parts.Refuge));
-            BuildKit.SetNumber(merge, "holeRadius", hole.z + 1.6f);
+            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(whole.center.x, PlainIsle.Ground, whole.center.y - 4f), Mathf.Max(whole.width, whole.height * ScreenShape) * WholePerWidth, 60f)), ("splash", splash), ("refuge", parts.Refuge));
+            BuildKit.SetFields(merge, ("terrain", site.Root.Find("Terrain").GetComponent<Collider>()));
             BuildKit.SetArray(merge, "worlds", parts.Worlds.Select(orb => orb == null ? null : (Object)orb.Root).ToList());
             BuildKit.SetArray(merge, "puzzles", parts.Puzzles.Select(puzzle => (Object)puzzle).ToList());
             if (parts.Heart != null) BuildKit.SetFields(parts.Heart, ("site", merge));

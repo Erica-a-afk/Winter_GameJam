@@ -10,36 +10,49 @@ using static PAP.EditorTools.LowPolyMesh;
 namespace PAP.Orbs.EditorTools
 {
     /// <summary>
-    /// 섬의 잘린 자리에 솟는 구슬 속 세계. 섬마다 구슬마다 퍼즐이 다르다.
+    /// 섬의 빠진 자리마다 한꺼번에 솟는 구슬 속 세계. 섬마다 구슬마다 퍼즐이 다르고, 바깥 조각은 섬 밖까지 넓어진다.
     /// 땅은 가장자리로 갈수록 섬의 땅과 색과 높이가 같아져 이음매가 보이지 않는다.
     /// </summary>
     public class OrbWorlds
     {
-        private const float Step = 0.42f;
+        private const float Step = 0.52f;
         // 잘린 자리보다 이만큼 넓게 덮어 끊긴 벼랑을 감춘다
         private const float Overlap = 3.2f;
+        // 바깥 조각이 바다로 내려가는 비탈까지 덮는 너비
+        private const float Underwater = 4.4f;
+        // 물결에 잠긴 바깥 가장자리까지 살필 거리
+        private const float Reach = 9f;
 
         public readonly Transform Root;
         public float Radius => radius;
         /// <summary>펼쳐진 땅의 한가운데. 구슬에 담을 때 기준이 된다</summary>
-        public Vector3 Center => Root.TransformPoint(new Vector3(center.x, PlainIsle.Ground, center.y));
+        public Vector3 Center => Root.TransformPoint(new Vector3(area.center.x, PlainIsle.Ground, area.center.y));
         private readonly IslandSite site;
+        private readonly IslandPlan plan;
         private readonly Vector2 center;
         private readonly float radius;
+        private readonly Rect area; // 조각들을 모두 담는 넓이. 섬 기준
+        private readonly Vector2[] landmarks;
+        private Vector2 landmark; // 지금 큰 풍경을 세우는 자리
         private readonly Func<Vector2, float> relief; // 잘린 자리 가운데 기준
         private readonly System.Random random;
         private readonly List<Vector2> stands = new List<Vector2>();
+        private readonly List<Vector2[]> paths = new List<Vector2[]>();
+        private readonly OrbTheme theme;
+        private readonly int seed;
+        private readonly Func<Vector2, float> clear; // 퍼즐 판에서 떨어진 거리
 
-        private OrbWorlds(IslandSite site, string name, int seed, Func<Vector2, float> relief)
+        private OrbWorlds(IslandSite site, OrbTheme theme, int seed, Vector2[] landmarks, Func<Vector2, float> clear, Func<Vector2, float> relief)
         {
-            Vector3 hole = site.Plan.Hole;
-            (this.site, center, radius, this.relief) = (site, new Vector2(hole.x, hole.y), hole.z + Overlap, relief);
+            (this.site, plan, this.theme, this.seed, this.landmarks, this.clear, this.relief) = (site, site.Plan, theme, seed, landmarks, clear, relief);
+            center = new Vector2(plan.Hole.x, plan.Hole.y);
+            Rect box = plan.Sockets[0].Box;
+            foreach (Socket socket in plan.Sockets) box = Rect.MinMaxRect(Mathf.Min(box.xMin, socket.Box.xMin), Mathf.Min(box.yMin, socket.Box.yMin), Mathf.Max(box.xMax, socket.Box.xMax), Mathf.Max(box.yMax, socket.Box.yMax));
+            area = Rect.MinMaxRect(box.xMin - Reach, box.yMin - Reach, box.xMax + Reach, box.yMax + Reach);
+            radius = box.size.magnitude * 0.5f;
             random = new System.Random(seed);
-            Root = BuildKit.Child(site.Root, name, Vector3.zero);
+            Root = BuildKit.Child(site.Root, "OrbWorld_" + theme, Vector3.zero);
         }
-
-        // 어느 판도 걸치지 않는 북쪽 빈자리. 구슬마다 다른 풍경이 선다
-        private static readonly Vector2 Landmark = V(-3.6f, 10.6f);
 
         /// <summary>
         /// 구슬 속 땅 하나. isBoard는 그 땅의 퍼즐이 차지한 자리에서 떨어진 거리(잘린 자리 가운데 기준)이고,
@@ -47,8 +60,12 @@ namespace PAP.Orbs.EditorTools
         /// </summary>
         public static OrbWorlds Create(IslandSite site, OrbTheme theme, int seed, Func<Vector2, float> board)
         {
-            float Clear(Vector2 p) => Mathf.Min(board(p), p.magnitude > site.Plan.Hole.z - 1.4f ? OrbBoards.SlotDistance(p) : 9f);
-            var world = new OrbWorlds(site, "OrbWorld_" + theme, seed, p => Mathf.Clamp01((Clear(p) - 0.8f) / 1.6f) * (Bump(p, Landmark.x, Landmark.y, 4.6f, theme == OrbTheme.Plain ? 1.5f : 0.7f) + 0.1f * Mathf.Sin(p.x * 1.1f + p.y * 0.6f + seed)) - 0.16f);
+            IslandPlan plan = site.Plan;
+            var middle = new Vector2(plan.Hole.x, plan.Hole.y);
+            Vector2[] landmarks = Sockets.Landmarks(plan);
+            float Clear(Vector2 p) => Mathf.Min(board(p), plan.SocketInside(middle + p) < 1.4f ? Sockets.SlotDistance(plan, p) : 9f);
+            float Hills(Vector2 p) => landmarks.Sum(at => Bump(p, at.x, at.y, 6f, theme == OrbTheme.Plain ? 1.6f : 0.8f)) + 0.1f * Mathf.Sin(p.x * 1.1f + p.y * 0.6f + seed) + 0.5f * Mathf.PerlinNoise(p.x * 0.09f + seed, p.y * 0.09f);
+            var world = new OrbWorlds(site, theme, seed, landmarks, Clear, p => Mathf.Clamp01((Clear(p) - 0.8f) / 1.6f) * Hills(p) - 0.16f);
             float Grain(Vector2 p) => Mathf.PerlinNoise(p.x * 0.32f + 4f + seed, p.y * 0.32f);
             switch (theme)
             {
@@ -59,16 +76,18 @@ namespace PAP.Orbs.EditorTools
                 default: world.BuildGround(p => Color.Lerp(Hex("2E292C"), Hex("544A4B"), Grain(p)), 1f); break;
             }
 
-            world.Decorate(theme, seed, Clear);
             return world;
         }
 
-        // 가장자리에서 0, 안쪽에서 1. 둘레는 구불구불하다
+        // 가장자리에서 0, 안쪽에서 1. 둘레는 구불구불하고, 바다 쪽으로는 물 밑 비탈까지 이어진다
         private float Weight(Vector2 p)
         {
-            float angle = Mathf.Atan2(p.y, p.x);
-            float edge = radius + Mathf.Sin(angle * 3f + 1f) * 0.7f + Mathf.Sin(angle * 7f) * 0.35f + (Mathf.PerlinNoise(p.x * 0.6f + 30f, p.y * 0.6f) - 0.5f) * 2.2f;
-            return Mathf.Clamp01((edge - p.magnitude) / 2.4f);
+            Vector2 at = center + p;
+            float inside = plan.SocketInside(at);
+            if (inside < -Reach) return 0f;
+            float edge = Overlap + (Mathf.PerlinNoise(p.x * 0.6f + 30f, p.y * 0.6f) - 0.5f) * 2.2f;
+            if (inside < 1f) edge += Underwater * Mathf.Clamp01((0.8f - plan.Inland(at)) / 1.5f);
+            return Mathf.Clamp01((inside + edge) / 2.4f);
         }
 
         private float Height(Vector2 p)
@@ -81,13 +100,21 @@ namespace PAP.Orbs.EditorTools
 
         private void BuildGround(Func<Vector2, Color> tone, float sand)
         {
-            int count = Mathf.CeilToInt((radius + 3f) * 2f / Step);
-            var points = new Vector3[count + 1, count + 1];
-            for (int x = 0; x <= count; x++)
-                for (int z = 0; z <= count; z++) points[x, z] = On(V(x - count * 0.5f, z - count * 0.5f) * Step);
+            int countX = Mathf.CeilToInt(area.width / Step), countZ = Mathf.CeilToInt(area.height / Step);
+            var points = new Vector3[countX + 1, countZ + 1];
+            var weights = new float[countX + 1, countZ + 1];
+            for (int x = 0; x <= countX; x++)
+                for (int z = 0; z <= countZ; z++)
+                {
+                    Vector2 p = Local(x, z);
+                    weights[x, z] = Weight(p);
+                    // 조각에서 먼 자리는 재지 않는다
+                    points[x, z] = plan.SocketInside(center + p) < -Reach ? new Vector3(center.x + p.x, -9f, center.y + p.y) : On(p);
+                }
+
             var mesh = new LowPolyMesh();
-            for (int x = 0; x < count; x++)
-                for (int z = 0; z < count; z++)
+            for (int x = 0; x < countX; x++)
+                for (int z = 0; z < countZ; z++)
                 {
                     Face(x, z, x, z + 1, x + 1, z + 1);
                     Face(x, z, x + 1, z + 1, x + 1, z);
@@ -99,23 +126,26 @@ namespace PAP.Orbs.EditorTools
 
             Vector3 NormalAt(int x, int z)
             {
-                Vector3 across = points[Mathf.Min(x + 1, count), z] - points[Mathf.Max(x - 1, 0), z], along = points[x, Mathf.Min(z + 1, count)] - points[x, Mathf.Max(z - 1, 0)];
+                Vector3 across = points[Mathf.Min(x + 1, countX), z] - points[Mathf.Max(x - 1, 0), z], along = points[x, Mathf.Min(z + 1, countZ)] - points[x, Mathf.Max(z - 1, 0)];
                 return Vector3.Cross(along, across).normalized;
             }
 
             void Face(int ax, int az, int bx, int bz, int cx, int cz)
             {
                 (int X, int Z)[] corners = { (ax, az), (bx, bz), (cx, cz) };
-                if (corners.All(c => Weight(Local(c.X, c.Z)) <= 0f)) return;
+                if (corners.All(c => weights[c.X, c.Z] <= 0f)) return;
                 var colors = new Color[3];
                 var covers = new Vector2[3];
                 var greens = new float[3];
                 for (int i = 0; i < 3; i++)
                 {
                     Vector2 p = Local(corners[i].X, corners[i].Z);
-                    float blend = Mathf.Clamp01(Weight(p) * 2.2f + (Mathf.PerlinNoise(p.x * 1.4f, p.y * 1.4f) - 0.5f) * 0.7f) * Mathf.Clamp01(Weight(p) * 8f);
-                    Vector3 at = points[corners[i].X, corners[i].Z];
-                    Color host = site.Plan.GroundColor(at, Vector3.up, out Vector2 cover);
+                    float weight = weights[corners[i].X, corners[i].Z];
+                    float blend = Mathf.Clamp01(weight * 2.2f + (Mathf.PerlinNoise(p.x * 1.4f, p.y * 1.4f) - 0.5f) * 0.7f) * Mathf.Clamp01(weight * 8f);
+                    Vector3 at = points[corners[i].X, corners[i].Z], normal = NormalAt(corners[i].X, corners[i].Z);
+                    Color host = plan.GroundColor(at, normal, out Vector2 cover);
+                    // 벼랑과 물가는 섬과 같은 바위와 모래로 이어진다
+                    blend *= Mathf.InverseLerp(0.7f, 0.86f, normal.y) * Mathf.InverseLerp(0.9f, 1.7f, at.y);
                     float fine = Mathf.PerlinNoise(p.x * 1.1f + 9f, p.y * 1.1f);
                     colors[i] = Color.Lerp(host, Shade(tone(p), 0.88f + fine * 0.24f), blend);
                     covers[i] = new Vector2(Mathf.Lerp(cover.x, 0f, blend), Mathf.Lerp(cover.y, sand, blend));
@@ -126,7 +156,7 @@ namespace PAP.Orbs.EditorTools
                 mesh.GroundTri(points[ax, az], points[bx, bz], points[cx, cz], NormalAt(ax, az), NormalAt(bx, bz), NormalAt(cx, cz), colors[0], colors[1], colors[2], greens[0], greens[1], greens[2], covers[0], covers[1], covers[2]);
             }
 
-            Vector2 Local(int x, int z) => V(x - count * 0.5f, z - count * 0.5f) * Step;
+            Vector2 Local(int x, int z) => V(area.xMin + x * Step, area.yMin + z * Step) - center;
         }
 
         private GameObject Put(string name, Vector2 at, float yaw, Action<LowPolyMesh> build, float lift = 0f, float scale = 1f)
@@ -151,13 +181,21 @@ namespace PAP.Orbs.EditorTools
             plant.transform.localScale = Vector3.one * scale;
         }
 
-        private void Scatter(string[] props, int count, float from, Func<Vector2, bool> isFree, bool isSolid = false)
+        // 조각들 위에서 고른 자리 하나. 물가와 벼랑, 능선은 비킨다
+        private bool Pick(float margin, out Vector2 at)
         {
-            for (int i = 0, done = 0; i < count * 14 && done < count; i++)
+            at = V(Range(random, area.xMin, area.xMax), Range(random, area.yMin, area.yMax)) - center;
+            Vector2 spot = center + at;
+            if (plan.SocketInside(spot) < margin || plan.Inland(spot) < 1.6f) return false;
+            float ground = plan.Height(spot);
+            return ground > 1.8f && Mathf.Abs(plan.Height(spot + V(0.9f, 0f)) - ground) < 0.5f && Mathf.Abs(plan.Height(spot + V(0f, 0.9f)) - ground) < 0.5f && !plan.InWaterway(spot);
+        }
+
+        private void Scatter(string[] props, int count, Func<Vector2, bool> isFree, bool isSolid = false)
+        {
+            for (int i = 0, done = 0; i < count * 40 && done < count; i++)
             {
-                float angle = Range(random, 0f, Mathf.PI * 2f), reach = Mathf.Lerp(from, radius - 0.6f, Mathf.Sqrt(Range(random, 0f, 1f)));
-                Vector2 at = V(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
-                if (Weight(at) < 0.2f || !isFree(at) || stands.Any(other => Vector2.Distance(other, at) < (isSolid ? 2.4f : 1.1f))) continue;
+                if (!Pick(isSolid ? 2.4f : -0.6f, out Vector2 at) || !isFree(at) || stands.Any(other => Vector2.Distance(other, at) < (isSolid ? 2.4f : 1.1f))) continue;
                 Grow(props[random.Next(props.Length)], at, Range(random, 0.75f, 1.2f), Range(random, 0f, 360f));
                 if (isSolid) stands.Add(at);
                 done++;
@@ -182,43 +220,82 @@ namespace PAP.Orbs.EditorTools
 
         // ---------------------------------------------------------------- 구슬마다 다른 풍경
 
-        private void Decorate(OrbTheme theme, int seed, Func<Vector2, float> clear)
+        /// <summary>섬 파일에서 조각 위에 세우는 구조물 하나. 자리는 섬 기준이고 size는 거북이를 막는 상자다.</summary>
+        public GameObject Set(string name, float x, float z, float yaw, Vector3 size, Action<LowPolyMesh> build, float lift = 0f, float scale = 1f)
         {
-            bool IsFree(Vector2 p) => clear(p) > 0.7f && Vector2.Distance(p, Landmark) > 3.4f;
-            bool IsWide(Vector2 p) => clear(p) > 1.8f && Vector2.Distance(p, Landmark) > 4f;
+            Vector2 at = V(x, z) - center;
+            if (plan.SocketInside(V(x, z)) < 0.5f || clear(at) < 1f || landmarks.Any(mark => Vector2.Distance(mark, at) < 4f)) Debug.LogWarning($"{Root.parent.name}/{Root.name}: {name} ({x}, {z})가 조각 밖이거나 퍼즐이나 큰 풍경에 겹칩니다");
+            GameObject thing = Put(name, at, yaw, build, lift, scale);
+            if (size != Vector3.zero) Block(thing, Vector3.up * (size.y * 0.5f), size);
+            stands.Add(at);
+            return thing;
+        }
+
+        /// <summary>조각 위를 지나는 닳은 디딤돌 길. 밟는 데 걸리지 않게 땅에 묻혀 있고, 그 위에는 아무것도 나지 않는다.</summary>
+        public void Path(Color stone, params Vector2[] line)
+        {
+            line = line.Select(at => at - center).ToArray();
+            paths.Add(line);
+            GameObject path = BuildKit.Model(Root, "PiecePath", site.MeshName("PiecePath"), Vector3.zero, 0f, m =>
+            {
+                List<Vector2> points = IslandSite.Smoothed(line, 0.95f);
+                for (int i = 0; i < points.Count; i++)
+                {
+                    Vector2 at = points[i] + V(Range(random, -0.3f, 0.3f), Range(random, -0.3f, 0.3f));
+                    if (clear(at) < 0.4f) continue;
+                    m.Slab(On(at, -0.05f), new Vector3(Range(random, 0.7f, 1.1f), 0.2f, Range(random, 0.6f, 0.9f)), Range(random, 0f, 180f), Shade(stone, Range(random, 0.8f, 1.05f)), i, 0.1f, 0.03f);
+                }
+            });
+            BuildKit.NoShadow(path);
+        }
+
+        /// <summary>남은 자리를 구슬의 풍경으로 채운다. 섬 파일이 세운 것들을 비켜 간다.</summary>
+        public void Decorate()
+        {
+            bool IsFree(Vector2 p) => clear(p) > 0.7f && paths.All(line => IslandPlan.LineDistance(p, line) > 1.2f) && landmarks.All(at => Vector2.Distance(p, at) > 3.4f);
+            bool IsWide(Vector2 p) => clear(p) > 1.8f && paths.All(line => IslandPlan.LineDistance(p, line) > 2f) && landmarks.All(at => Vector2.Distance(p, at) > 4.4f);
+            void Raise(Action build)
+            {
+                foreach (Vector2 at in landmarks)
+                {
+                    landmark = at;
+                    build();
+                }
+            }
+
             switch (theme)
             {
                 case OrbTheme.Plain:
-                    BuildDolmen();
-                    Stand("Menhir", 5, seed, IsWide, (m, i) => Structures.Menhir(m, 1.5f + i % 3 * 0.4f, 70 + i), new Vector3(0.9f, 1.8f, 0.7f));
-                    Scatter(new[] { "Tree_A", "Tree_B", "Tree_Autumn" }, 2, 8f, IsWide, true);
-                    Scatter(new[] { "Flower_White", "Flower_Violet", "TallGrass", "Grass", "Fern" }, 95, 0f, IsFree);
+                    Raise(BuildDolmen);
+                    Stand("Menhir", 15, seed, IsWide, (m, i) => Structures.Menhir(m, 1.5f + i % 3 * 0.4f, 70 + i), new Vector3(0.9f, 1.8f, 0.7f));
+                    Scatter(new[] { "Tree_A", "Tree_B", "Tree_Autumn" }, 15, IsWide, true);
+                    Scatter(new[] { "Flower_White", "Flower_Violet", "TallGrass", "Grass", "Fern" }, 371, IsFree);
                     break;
                 case OrbTheme.Desert:
-                    BuildMine();
-                    Stand("Pillar", 3, seed, IsWide, (m, i) => Structures.Pillar(m, 1.6f + i * 0.8f, 0.42f, Structures.Sandstone, true, i + 30), new Vector3(1.1f, 2f, 1.1f));
-                    Scatter(new[] { "Palm" }, 3, 9f, IsWide, true);
-                    Scatter(new[] { "Cactus_A", "Cactus_B", "Agave" }, 9, 3f, IsWide);
-                    Scatter(new[] { "DryShrub", "DryGrass", "DryGrass", "Bones" }, 30, 2f, IsFree);
+                    Raise(BuildMine);
+                    Stand("Pillar", 9, seed, IsWide, (m, i) => Structures.Pillar(m, 1.6f + i * 0.8f, 0.42f, Structures.Sandstone, true, i + 30), new Vector3(1.1f, 2f, 1.1f));
+                    Scatter(new[] { "Palm" }, 22, IsWide, true);
+                    Scatter(new[] { "Cactus_A", "Cactus_B", "Agave" }, 68, IsWide);
+                    Scatter(new[] { "DryShrub", "DryGrass", "DryGrass", "Bones" }, 117, IsFree);
                     break;
                 case OrbTheme.River:
-                    BuildSpring();
-                    Stand("Trilithon", 1, seed, IsWide, (m, i) => Structures.Menhir(m, 1.9f, 80 + i), new Vector3(0.9f, 1.8f, 0.7f));
-                    Scatter(new[] { "Tree_B", "Sapling" }, 3, 7f, IsWide, true);
-                    Scatter(new[] { "Reed", "Fern", "TallGrass", "Fern", "Mushroom" }, 90, 0f, IsFree);
-                    Scatter(new[] { "Boulder_Slate" }, 4, 7f, IsWide, true);
+                    Raise(BuildSpring);
+                    Stand("Trilithon", 3, seed, IsWide, (m, i) => Structures.Menhir(m, 1.9f, 80 + i), new Vector3(0.9f, 1.8f, 0.7f));
+                    Scatter(new[] { "Tree_B", "Sapling" }, 22, IsWide, true);
+                    Scatter(new[] { "Reed", "Fern", "TallGrass", "Fern", "Mushroom" }, 351, IsFree);
+                    Scatter(new[] { "Boulder_Slate" }, 31, IsWide, true);
                     break;
                 case OrbTheme.Ice:
-                    BuildGlacier();
-                    Stand("IcePillar", 4, seed, IsWide, (m, i) => Structures.IcePillar(m, 1.8f + i % 3 * 0.7f, 90 + i), new Vector3(1.5f, 2f, 1.5f));
-                    Scatter(new[] { "Pine_Snow", "Pine_Small" }, 4, 7f, IsWide, true);
-                    Scatter(new[] { "IceShard", "SnowDrift", "FrostBush", "SnowDrift" }, 34, 0f, IsFree);
+                    Raise(BuildGlacier);
+                    Stand("IcePillar", 12, seed, IsWide, (m, i) => Structures.IcePillar(m, 1.8f + i % 3 * 0.7f, 90 + i), new Vector3(1.5f, 2f, 1.5f));
+                    Scatter(new[] { "Pine_Snow", "Pine_Small" }, 31, IsWide, true);
+                    Scatter(new[] { "IceShard", "SnowDrift", "FrostBush", "SnowDrift" }, 132, IsFree);
                     break;
                 default:
-                    BuildVent();
-                    Stand("BasaltSpire", 4, seed, IsWide, (m, i) => Structures.BasaltSpire(m, 1.6f + i % 3 * 0.8f, 95 + i), new Vector3(1.8f, 2f, 1.8f));
-                    Scatter(new[] { "DeadTree", "CharredLog" }, 4, 7f, IsWide, true);
-                    Scatter(new[] { "Obsidian", "AshMound", "Ember_Rock", "AshMound" }, 30, 0f, IsFree);
+                    Raise(BuildVent);
+                    Stand("BasaltSpire", 12, seed, IsWide, (m, i) => Structures.BasaltSpire(m, 1.6f + i % 3 * 0.8f, 95 + i), new Vector3(1.8f, 2f, 1.8f));
+                    Scatter(new[] { "DeadTree", "CharredLog" }, 31, IsWide, true);
+                    Scatter(new[] { "Obsidian", "AshMound", "Ember_Rock", "AshMound" }, 117, IsFree);
                     break;
             }
         }
@@ -226,11 +303,9 @@ namespace PAP.Orbs.EditorTools
         // 둘레에 띄엄띄엄 선 큰 것들. 거북이가 뚫고 지나가지 못한다
         private void Stand(string name, int count, int seed, Func<Vector2, bool> isFree, Action<LowPolyMesh, int> build, Vector3 size)
         {
-            for (int i = 0, done = 0; i < 40 && done < count; i++)
+            for (int i = 0, done = 0; i < count * 60 && done < count; i++)
             {
-                float angle = i * 2.399f + seed;
-                Vector2 at = V(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius - 3.4f - i % 3 * 1.4f);
-                if (!isFree(at)) continue;
+                if (!Pick(2.6f, out Vector2 at) || !isFree(at) || stands.Any(other => Vector2.Distance(other, at) < 4f)) continue;
                 int index = done++;
                 Block(Put(name, at, i * 47f, m => build(m, index), -0.1f), Vector3.up * (size.y * 0.5f), size);
                 stands.Add(at);
@@ -241,7 +316,7 @@ namespace PAP.Orbs.EditorTools
         private void BuildDolmen()
         {
             Color stone = Hex("8E8A80");
-            GameObject dolmen = Put("Dolmen", Landmark, 12f, m =>
+            GameObject dolmen = Put("Dolmen", landmark, 12f, m =>
             {
                 for (int i = 0; i < 3; i++) m.Slab(new Vector3((i - 1) * 1.25f, 0.8f, i % 2 * 0.7f), new Vector3(0.62f, 2.1f, 0.9f), i * 11f, Shade(stone, 0.86f + i * 0.06f), i, 0.16f, 0.1f);
                 m.Slab(new Vector3(0f, 2.05f, 0.3f), new Vector3(4f, 0.66f, 2.4f), 5f, Shade(stone, 1.05f), 9, 0.22f, 0.12f, Quaternion.Euler(3f, 0f, -4f));
@@ -254,7 +329,7 @@ namespace PAP.Orbs.EditorTools
         private void BuildMine()
         {
             Color rock = Hex("9A6243"), rockLight = Hex("BC8257");
-            GameObject hill = Put("MineHill", Landmark, 0f, m =>
+            GameObject hill = Put("MineHill", landmark, 0f, m =>
             {
                 for (int i = 0; i < 26; i++)
                 {
@@ -276,7 +351,7 @@ namespace PAP.Orbs.EditorTools
         private void BuildSpring()
         {
             Color rock = Hex("5A6066"), light = Hex("868B84");
-            GameObject spring = Put("SpringRocks", Landmark, 0f, m =>
+            GameObject spring = Put("SpringRocks", landmark, 0f, m =>
             {
                 for (int i = 0; i < 20; i++)
                 {
@@ -307,7 +382,7 @@ namespace PAP.Orbs.EditorTools
         // 푸른 빙하 아치와 그 아래의 얼음 기둥
         private void BuildGlacier()
         {
-            GameObject arch = Put("IceArch", Landmark, 14f, m =>
+            GameObject arch = Put("IceArch", landmark, 14f, m =>
             {
                 Structures.IceArch(m, 5.6f, 3.6f, 7);
                 for (int i = 0; i < 7; i++) m.Rock(new Vector3((i - 3) * 0.95f, 0f, 1.1f + i % 2 * 0.6f), new Vector3(0.9f, 0.8f + i % 3 * 0.5f, 0.8f), i % 2 == 0 ? Hex("CFE1EC") : Hex("9FC4DB"), 40 + i, 13, i * 57f, 2);
@@ -318,7 +393,7 @@ namespace PAP.Orbs.EditorTools
         // 작은 화구. 목까지 용암이 차 있다
         private void BuildVent()
         {
-            GameObject vent = Put("LavaVent", Landmark, 0f, m =>
+            GameObject vent = Put("LavaVent", landmark, 0f, m =>
             {
                 for (int i = 0; i < 44; i++)
                 {

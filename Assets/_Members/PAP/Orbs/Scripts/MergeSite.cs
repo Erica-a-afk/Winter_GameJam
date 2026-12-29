@@ -33,7 +33,8 @@ namespace PAP.Orbs
         [SerializeField] private OrbMood mood;
         [Tooltip("잘린 자리로 떨어지지 않게 두른 투명 벽")]
         [SerializeField] private Collider holeWall;
-        [SerializeField] private float holeRadius;
+        [Tooltip("구슬을 꽂기 전의 섬 땅. 그 위에 있는지 가린다")]
+        [SerializeField] private Collider terrain;
         [SerializeField] private IslandEffect[] effects;
         [Tooltip("섬 전체를 비추는 화면")]
         [SerializeField] private Cutscene scene;
@@ -148,8 +149,7 @@ namespace PAP.Orbs
             foreach (WorldOrb orb in WorldOrb.All)
             {
                 if (!orb.IsLoose || !island.Contains(orb.transform.position)) continue;
-                Vector3 offset = orb.transform.position - transform.position;
-                bool isOnWorld = new Vector2(offset.x, offset.z).magnitude < holeRadius, isLow = orb.transform.position.y < WetHeight;
+                bool isOnWorld = !MergePuzzle.IsOnIsle(terrain, orb.transform.position), isLow = orb.transform.position.y < WetHeight;
                 if (isOnWorld || isLow) orb.HopTo(refuge.position + refuge.right * (count++ * RefugeGap));
             }
         }

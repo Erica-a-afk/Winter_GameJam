@@ -49,7 +49,9 @@ namespace PAP.Orbs.EditorTools
                     new Vector3(-26f, -24f, 13f), new Vector3(-8f, -26f, 14f), new Vector3(10f, -26f, 14f), new Vector3(28f, -22f, 14f), new Vector3(46f, -22f, 13f), new Vector3(24f, 0f, 16f), new Vector3(40f, 0f, 15f), new Vector3(54f, 6f, 11f),
                     new Vector3(46f, 22f, 13f), new Vector3(56f, 26f, 10f), new Vector3(30f, 20f, 13f), new Vector3(12f, 28f, 16f), new Vector3(-4f, 38f, 18f), new Vector3(-20f, 36f, 12f), new Vector3(20f, 38f, 13f),
                     // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
-                    new Vector3(-14f, -15f, 9f), new Vector3(-9f, 20f, 9f), new Vector3(18f, -13f, 9f)
+                    new Vector3(-14f, -15f, 9f), new Vector3(-9f, 20f, 9f), new Vector3(18f, -13f, 9f),
+                    new Vector3(17f, 13f, 9f), new Vector3(0f, 20f, 8f), new Vector3(37f, -13f, 8f),
+                    new Vector3(61f, 17f, 9f), new Vector3(23f, -33f, 8f)
                 },
                 BeachIn = V(5f, -31f), BeachOut = V(4f, -50f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
                 Colors = new Palette
@@ -114,7 +116,7 @@ namespace PAP.Orbs.EditorTools
             Put(site, "MineCart", 38.6f, 24f, 30f, new Vector3(2.2f, 1.4f, 1.2f), Landmarks.MineCart);
             Put(site, "Crates", 50f, 17.6f, 12f, new Vector3(2.4f, 1.5f, 1.2f), Structures.Crates);
             // 현무암 첨탑들
-            Vector2[] spires = { V(-19f, 20.6f), V(18.4f, 19f), V(23f, 14.6f), V(33f, -28f), V(40f, -13f), V(52f, -2f), V(-32f, 20f), V(-48f, 16f), V(-36f, -31f), V(-14f, -29f), V(-34f, 3f), V(16f, -29f) };
+            Vector2[] spires = { V(-19f, 20.6f), V(18.4f, 19f), V(23f, 14.6f), V(33f, -28f), V(40f, -13f), V(-32f, 20f), V(-48f, 16f), V(-36f, -31f), V(-14f, -29f), V(-34f, 3f), V(16f, -29f) };
             for (int i = 0; i < spires.Length; i++)
             {
                 int index = i;

@@ -46,7 +46,7 @@ namespace PAP.Orbs.EditorTools
         public static Vector3 PlaceOf(string isle) => new Vector3(Places[isle].x, 0f, Places[isle].y);
 
         /// <summary>섬 고리 안쪽의 잔잔한 바다. 거북이가 떠서 기다린다.</summary>
-        public static readonly Vector3 Hub = new Vector3(164f, 0f, -2f);
+        public static readonly Vector3 Hub = new Vector3(112f, 0f, -2f);
 
         /// <summary>그 섬에서 해협으로 뻗는 곶을 땅에 더한다.</summary>
         public static void Shape(IslandPlan plan)
