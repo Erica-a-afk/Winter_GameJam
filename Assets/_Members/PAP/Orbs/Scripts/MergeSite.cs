@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,10 +28,14 @@ namespace PAP.Orbs
         [SerializeField] private Transform seat;
         [Tooltip("구슬 순서대로, 꽂으면 솟는 땅. 아직 없는 구슬은 비워 둔다")]
         [SerializeField] private Transform[] worlds;
+        [Tooltip("구슬 순서대로, 섬에 부서져 있다가 온전해지는 퍼즐")]
+        [SerializeField] private MergePuzzle[] puzzles;
+        [SerializeField] private OrbMood mood;
         [Tooltip("잘린 자리로 떨어지지 않게 두른 투명 벽")]
         [SerializeField] private Collider holeWall;
         [SerializeField] private float holeRadius;
         [SerializeField] private IslandEffect[] effects;
+        [Tooltip("섬 전체를 비추는 화면")]
         [SerializeField] private Cutscene scene;
         [SerializeField] private ParticleSystem splash;
         [Tooltip("땅이 가라앉을 때 그 위의 구슬을 옮겨 놓는 자리")]
@@ -39,7 +44,11 @@ namespace PAP.Orbs
         private Transform risen;
         private bool isReserved;
 
+        /// <summary>꽂힌 구슬이 바뀌었을 때</summary>
+        public event Action Changed;
         public bool IsBusy { get; private set; }
+        /// <summary>지금 합쳐져 있는 구슬. 비었으면 null</summary>
+        public OrbTheme? Current { get; private set; }
         public Vector3 SeatPoint => seat.position;
 
         private void Awake()
@@ -81,24 +90,38 @@ namespace PAP.Orbs
             IsBusy = false;
         }
 
+        // 구슬 속 땅이 솟는 동안 섬 전체도 함께 바뀐다
         private IEnumerator Merge(OrbTheme theme)
         {
-            yield return scene.Play(Rise(worlds[(int)theme]));
-            foreach (IslandEffect effect in effects.Where(effect => effect.WillChange(theme)))
-                yield return effect.Scene != null ? effect.Scene.Play(effect.Change(theme)) : effect.Change(theme);
+            MergePuzzle puzzle = puzzles[(int)theme];
+            yield return scene.Play(ChangeAll(theme, Rise((int)theme), puzzle));
+            if (puzzle != null) puzzle.Merge();
+            Current = theme;
+            Changed?.Invoke();
         }
 
-        // 뺄 때는 이미 본 변화를 되돌리는 것이라 따로 비추지 않고 한꺼번에 한다
         private IEnumerator Part()
         {
+            OrbTheme? old = Current;
+            Current = null;
+            Changed?.Invoke();
             RescueOrbs();
-            List<Coroutine> changes = effects.Where(effect => effect.WillChange(null)).Select(effect => StartCoroutine(effect.Change(null))).ToList();
-            yield return scene.Play(Sink());
+            if (old != null && puzzles[(int)old.Value] != null) puzzles[(int)old.Value].Part();
+            yield return scene.Play(ChangeAll(null, Sink(), null));
+        }
+
+        private IEnumerator ChangeAll(OrbTheme? next, IEnumerator world, MergePuzzle puzzle)
+        {
+            mood.Spread(island.transform, seat.position, next);
+            List<Coroutine> changes = effects.Where(effect => effect.WillChange(next)).Select(effect => StartCoroutine(effect.Change(next))).ToList();
+            if (puzzle != null) changes.Add(StartCoroutine(puzzle.Join()));
+            yield return world;
             foreach (Coroutine change in changes) yield return change;
         }
 
-        private IEnumerator Rise(Transform world)
+        private IEnumerator Rise(int index)
         {
+            Transform world = worlds[index];
             if (world == null) yield break;
             risen = world;
             world.localPosition = Vector3.down * SinkDepth;
@@ -113,6 +136,8 @@ namespace PAP.Orbs
             if (risen == null) yield break;
             holeWall.enabled = true;
             yield return risen.DOLocalMoveY(-SinkDepth, SinkTime).SetEase(Ease.InCubic).SetLink(gameObject).OnUpdate(() => { if (!splash.isPlaying && risen.localPosition.y < -SinkDepth * 0.3f) splash.Play(); }).WaitForCompletion();
+            // 꺼지며 처음 자리를 되찾는 부품들이 제 높이로 가게 한다
+            risen.localPosition = Vector3.zero;
             risen.gameObject.SetActive(false);
             risen = null;
         }

@@ -64,7 +64,8 @@ namespace PAP
         /// <summary>월드 방향 way에 가장 가까운 레일 방향으로 수레를 민다.</summary>
         public void Push(Cart cart, Vector3 way)
         {
-            if (isMoving) return;
+            // 구슬이 없어 레일이 끊긴 동안에는 꿈쩍도 하지 않는다
+            if (isMoving || !isActiveAndEnabled) return;
             Vector3 local = transform.InverseTransformDirection(way);
             Vector2Int step = Mathf.Abs(local.x) > Mathf.Abs(local.z) ? new Vector2Int((int)Mathf.Sign(local.x), 0) : new Vector2Int(0, (int)Mathf.Sign(local.z));
             StartCoroutine(Roll(cart, step));

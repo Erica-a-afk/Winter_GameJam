@@ -21,6 +21,8 @@ namespace PAP.Orbs.EditorTools
     {
         private const string ScenePath = BuildKit.Root + "/Scenes/PAP_OrbWorld.unity";
         private const float FarPlane = 1600f;
+        // 섬 전체가 한 화면에 들어오는 거리
+        private const float WholeIsle = 128f;
         private const float OverviewFov = 50f, OverviewPitch = 70f;
         // 섬 한가운데에서 가장자리까지, 그리고 전체 지도에서 보이는 폭에 견준 카메라 거리
         private const float IsleHalfWidth = 80f, IsleHalfDepth = 58f, DistancePerWidth = 0.755f, ScreenShape = 1.6f, SeaPerDistance = 0.0054f;
@@ -62,7 +64,7 @@ namespace PAP.Orbs.EditorTools
 
             foreach (Isle isle in isles) isle.Island.transform.position = isle.Recipe.Place;
             foreach (Isle isle in isles)
-                foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target));
+                foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target), isle.Recipe.Name);
             WorldOrb plainOrb = orbs[0];
             for (int i = 1; i < isles.Length; i++)
                 if (orbs[i] != null) orbs[i].transform.position = isles[i].Parts.Treasure.position + Vector3.up * 0.5f;
@@ -92,6 +94,10 @@ namespace PAP.Orbs.EditorTools
             var game = new GameObject("OrbGame").AddComponent<OrbGame>();
             BuildKit.SetFields(game, ("islandCamera", CreateCamera(center, distance)), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
             BuildKit.SetArray(game, "islands", isles.Select(isle => (Object)isle.Island).ToList());
+            var mood = game.gameObject.AddComponent<OrbMood>();
+            BuildKit.SetArray(mood, "isles", isles.Select(isle => (Object)isle.Island.transform).ToList());
+            foreach (Isle isle in isles) BuildKit.SetFields(isle.Site.Root.GetComponentInChildren<MergeSite>(), ("mood", mood));
+            OrbEnding.Build(isles.Select(isle => (isle.Island.transform, isle.Parts.Heart)).ToArray(), center, distance);
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
@@ -110,7 +116,7 @@ namespace PAP.Orbs.EditorTools
 
             // 눈에 보이는 땅은 잘린 채로, 퍼즐과 벽은 온전한 땅을 기준으로 만든다
             plan.IsCut = true;
-            GameObject terrain = BuildKit.Part(root, "Terrain", BuildKit.SaveMesh(plan.Name + "_Terrain", plan.BuildTerrain()), recipe.Ground);
+            GameObject terrain = BuildKit.Part(root, "Terrain", BuildKit.SaveMesh(plan.Name + "_Terrain", plan.BuildTerrain()), OrbWorlds.GroundOf(plan.Theme));
             var collider = terrain.AddComponent<MeshCollider>();
             GameObject hover = BuildKit.Part(root, "HoverRing", BuildKit.SaveMesh(plan.Name + "_Ring", plan.BuildHoverRing()), BuildKit.Ring);
             BuildKit.NoShadow(hover);
@@ -120,6 +126,7 @@ namespace PAP.Orbs.EditorTools
             recipe.Build(site);
             IsleParts parts = recipe.Connect(site);
             Rim(site);
+            OrbBloom.Plant(site, parts);
             plan.IsCut = true;
             plan.Paved.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 1.4f));
             new IslandDresser(plan, root, Props()).Dress();
@@ -206,17 +213,20 @@ namespace PAP.Orbs.EditorTools
             shape.radius = hole.z * 0.9f;
 
             var merge = holder.gameObject.AddComponent<MergeSite>();
-            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(hole.x, PlainIsle.Ground, hole.y - 2f), 50f, 50f)), ("splash", splash), ("refuge", parts.Refuge));
+            BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(hole.x * 0.5f, PlainIsle.Ground, hole.y * 0.5f - 4f), WholeIsle, 54f)), ("splash", splash), ("refuge", parts.Refuge));
             BuildKit.SetNumber(merge, "holeRadius", hole.z + 1.6f);
             BuildKit.SetArray(merge, "worlds", parts.Worlds.Select(orb => orb == null ? null : (Object)orb.Root).ToList());
+            BuildKit.SetArray(merge, "puzzles", parts.Puzzles.Select(puzzle => (Object)puzzle).ToList());
+            if (parts.Heart != null) BuildKit.SetFields(parts.Heart, ("site", merge));
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 
         // 던지는 곳에서 건너편 둥지까지가 한눈에 들어오는 화면을 놓는다
-        private static void Aim(LaunchSpot spot, Isle target)
+        private static void Aim(LaunchSpot spot, Isle target, string source)
         {
             if (target == null) return;
-            Vector3 from = spot.transform.position, to = target.Parts.Nest.position, middle = (from + to) * 0.5f;
+            Transform nest = target.Parts.Nests.TryGetValue(source, out Transform own) ? own : target.Parts.Nest;
+            Vector3 from = spot.transform.position, to = nest.position, middle = (from + to) * 0.5f;
             spot.transform.rotation = Quaternion.LookRotation(new Vector3(to.x - from.x, 0f, to.z - from.z));
             Transform holder = BuildKit.Child(spot.transform.parent, "ThrowScene", Vector3.zero);
             holder.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -224,7 +234,7 @@ namespace PAP.Orbs.EditorTools
             shot.Lens.FarClipPlane = FarPlane;
             var scene = holder.gameObject.AddComponent<Cutscene>();
             BuildKit.SetFields(scene, ("shot", shot));
-            BuildKit.SetFields(spot, ("landing", target.Parts.Nest), ("scene", scene));
+            BuildKit.SetFields(spot, ("landing", nest), ("scene", scene));
         }
 
         // ---------------------------------------------------------------- 카메라

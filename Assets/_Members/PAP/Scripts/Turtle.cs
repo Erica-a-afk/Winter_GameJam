@@ -83,6 +83,10 @@ namespace PAP
         private const float DodgeSpeed = 12f;
         private const float DodgeGround = 1f;
 
+        private const float SlideTurnTime = 0.15f;
+        private const float HopHeight = 2.4f;
+        private const float HopTime = 0.75f;
+
         [SerializeField] private CharacterController controller;
         [SerializeField] private TurtleBody body;
         [SerializeField] private Transform holdPoint;
@@ -113,6 +117,38 @@ namespace PAP
         public bool IsInSea => canControl && transform.position.y < SeaHeight;
 
         public void SetControl(bool enabled) => canControl = enabled;
+
+        /// <summary>누르고 있는 방향. 조작이 멈춘 동안에도 알 수 있다.</summary>
+        public Vector3 MoveWish
+        {
+            get
+            {
+                Vector2 move = ReadMove();
+                return new Vector3(move.x, 0f, move.y);
+            }
+        }
+
+        /// <summary>얼음 위를 곧게 미끄러진다. 끝나도 조작은 돌려주지 않는다.</summary>
+        public IEnumerator Slide(Vector3 end, float time)
+        {
+            canControl = false;
+            controller.enabled = false;
+            velocity = Vector3.zero;
+            transform.DORotateQuaternion(Quaternion.LookRotation(Flat(end - transform.position)), SlideTurnTime).SetLink(gameObject);
+            yield return transform.DOMove(end, time).SetEase(Ease.OutSine).SetLink(gameObject).WaitForCompletion();
+            controller.enabled = true;
+        }
+
+        /// <summary>폴짝 뛰어 다른 자리로 옮긴다. 끝나도 조작은 돌려주지 않는다.</summary>
+        public IEnumerator HopTo(Vector3 end)
+        {
+            canControl = false;
+            controller.enabled = false;
+            velocity = Vector3.zero;
+            yield return transform.DOJump(end, HopHeight, 1, HopTime).SetEase(Ease.Linear).SetLink(gameObject).WaitForCompletion();
+            controller.enabled = true;
+            waitForRelease = true;
+        }
 
         /// <summary>바다 한가운데에 머리만 내밀고 떠 있게 한다.</summary>
         public void FloatAt(Transform point)

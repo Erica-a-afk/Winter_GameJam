@@ -2,7 +2,7 @@
 #define PAP_MOOD_INCLUDED
 
 // 섬마다 내려앉은 추위(x), 더위(y), 비(z), 숲(w). 값은 Moods.cs가 넣는다. 아무도 넣지 않는 씬에서는 모두 0이다
-float4 _IsleSpot[5]; // xy = 섬 한가운데, z = 반폭
+float4 _IsleSpot[5]; // xy = 섬 한가운데, z = 반폭, w = 세로 반폭(0이면 z와 같다)
 float4 _IsleWave[5]; // xy = 물결이 퍼지는 자리, z = 반지름, w = 물결의 빛
 float4 _IsleFrom[5], _IsleTo[5];
 
@@ -12,7 +12,7 @@ float4 IsleMood(float3 world, out float rim)
     for (int k = 0; k < 5; k++)
     {
         float2 d = abs(world.xz - _IsleSpot[k].xy);
-        if (max(d.x, d.y) >= _IsleSpot[k].z) continue;
+        if (d.x >= _IsleSpot[k].z || d.y >= (_IsleSpot[k].w > 0 ? _IsleSpot[k].w : _IsleSpot[k].z)) continue;
         float reach = distance(world.xz, _IsleWave[k].xy) + (ValueNoise(world.xz * 1.3) - 0.5) * 1.3;
         float t = smoothstep(-0.45, 0.45, _IsleWave[k].z - reach);
         rim = saturate(1.0 - abs(t * 2.0 - 1.0)) * _IsleWave[k].w;
@@ -32,7 +32,15 @@ float ApplyMood(float4 mood, float3 world, float up, float grain, inout float3 a
     albedo = lerp(albedo, albedo * float3(0.74, 0.90, 1.08), mood.x * 0.7);
     float snow = mood.x * smoothstep(0.34, 0.66, up + speck * 0.45);
     albedo = lerp(albedo, float3(0.50, 0.58, 0.67) * lerp(1.0, grain, 0.35), snow * 0.92);
-    albedo *= lerp(1.0, 0.52, mood.z);
-    return mood.z;
+    // 구슬 세계의 사막: 하늘을 보는 면마다 모래가 덮인다. 옛 씬의 더위(1 이하)에서는 나타나지 않는다
+    float sand = saturate(mood.y - 1.0) * smoothstep(0.42, 0.72, up + speck * 0.35);
+    albedo = lerp(albedo, float3(0.52, 0.35, 0.185) * lerp(1.0, grain, 0.5), sand * 0.88);
+    // z가 음수면 비 대신 재가 내려앉는다
+    float ash = saturate(-mood.z);
+    albedo = lerp(albedo, gray * float3(0.52, 0.50, 0.52), ash * 0.6);
+    albedo = lerp(albedo, float3(0.062, 0.056, 0.060) * lerp(1.0, grain, 0.6), ash * smoothstep(0.40, 0.70, up + speck * 0.5) * 0.86);
+    float wet = saturate(mood.z);
+    albedo *= lerp(1.0, 0.52, wet);
+    return wet;
 }
 #endif

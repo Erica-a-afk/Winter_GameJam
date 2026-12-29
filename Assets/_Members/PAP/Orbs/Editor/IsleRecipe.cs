@@ -15,7 +15,6 @@ namespace PAP.Orbs.EditorTools
         /// <summary>섬 차례. 1 평야, 2 사막, 3 강, 4 얼음, 5 화산</summary>
         public abstract int Order { get; }
         public abstract Vector3 Place { get; }
-        public abstract Material Ground { get; }
         /// <summary>이 섬에서 처음 얻는 구슬과 유리 빛깔</summary>
         public abstract OrbTheme Orb { get; }
         public abstract Color Glass { get; }

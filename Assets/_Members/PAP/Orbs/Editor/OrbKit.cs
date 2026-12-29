@@ -133,6 +133,72 @@ namespace PAP.Orbs.EditorTools
             return BuildKit.Child(nest.transform, "Landing", Vector3.zero);
         }
 
+        // ---------------------------------------------------------------- 섬의 심장
+
+        /// <summary>
+        /// 섬마다 하나씩 부서져 있는 큰 돌고리. theme 구슬의 퍼즐을 풀면 조각이 맞춰진다.
+        /// 고리의 돌빛과 가운데 매달린 유리알이 어느 구슬의 짝인지 보여 준다.
+        /// </summary>
+        public static HeartResult Heart(IslandSite site, Vector2 at, OrbTheme theme, float yaw, float distance = 30f, float lift = 0f, float scale = 1f)
+        {
+            Color[] tones = { Hex("7E8A5C"), Hex("C39A68"), Hex("5E7F84"), Hex("A9CDE2"), Hex("4A3E46") }, beads = { Hex("5F8A34"), Hex("E0B05A"), Hex("2F7F98"), Hex("DDF1FA"), Hex("D2501E") };
+            Color tone = tones[(int)theme];
+            GameObject foot = site.Place("IslandHeart", at.x, at.y, yaw, m =>
+            {
+                m.Turned(Vector3.zero, Vector3.up, Stone, 36, new Vector2(0f, -0.4f), new Vector2(2.3f, -0.4f), new Vector2(2.3f, 0.22f), new Vector2(2.2f, 0.3f), new Vector2(1.5f, 0.32f), new Vector2(1.45f, 0.62f), new Vector2(1.35f, 0.68f), new Vector2(0f, 0.68f));
+                m.Turned(Vector3.zero, Vector3.up, Shade(tone, 1.05f), 36, new Vector2(1.9f, 0.31f), new Vector2(1.86f, 0.36f), new Vector2(1.7f, 0.36f), new Vector2(1.66f, 0.31f));
+            }, lift);
+            foot.transform.localScale = Vector3.one * scale;
+            site.Block(foot, Vector3.up * 1f, new Vector3(3.4f, 2f, 3.4f));
+            Transform ring = BuildKit.Child(foot.transform, "Ring", Vector3.up * 2.9f);
+            const int count = 6;
+            const float reach = 1.75f;
+            var pieces = new List<Object>();
+            var fallen = new List<Object>();
+            for (int i = 0; i < count; i++)
+            {
+                int index = i;
+                float middle = (i + 0.5f) * 360f / count;
+                Vector3 seat = Quaternion.Euler(0f, 0f, middle) * Vector3.up * reach;
+                Transform piece = BuildKit.Model(ring, "HeartPiece", site.MeshName("HeartPiece"), seat, 0f, m =>
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Quaternion turn = Quaternion.Euler(0f, 0f, middle + (k - 1) * 19.6f);
+                        m.Slab(turn * Vector3.up * reach - seat, new Vector3(0.66f, 0.62f + k % 2 * 0.1f, 0.6f), 0f, Shade(tone, 0.88f + (index + k) % 3 * 0.09f), index * 3 + k, 0.1f, 0.05f, turn);
+                        m.Slab(turn * Vector3.up * (reach - 0.33f) - seat, new Vector3(0.6f, 0.08f, 0.3f), 0f, Gold, index * 3 + k + 30, 0.02f, 0.01f, turn);
+                    }
+                }).transform;
+                pieces.Add(piece);
+                // 받침 둘레에 떨어져 반쯤 묻힌 자리
+                float angle = i * 360f / count + 20f, far = 2.9f + i % 3 * 0.5f;
+                Vector3 spot = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0f, far);
+                Vector3 ground = foot.transform.TransformPoint(spot);
+                ground.y = site.Plan.Height(new Vector2(ground.x, ground.z)) + 0.18f;
+                Transform rest = BuildKit.Child(foot.transform, "Fallen", foot.transform.InverseTransformPoint(ground));
+                rest.localRotation = Quaternion.Euler(74f + i * 9f % 30f, angle * 1.7f, i * 31f);
+                fallen.Add(rest);
+            }
+
+            GameObject bead = BuildKit.Model(ring, "Bead", site.MeshName("HeartBead"), Vector3.zero, 0f, m => m.Blob(Vector3.zero, Vector3.one * 0.62f, Shade(beads[(int)theme], 0.75f), beads[(int)theme], 5, 0.03f, 4));
+            bead.transform.localPosition = Vector3.zero;
+            var heart = foot.AddComponent<HeartResult>();
+            Vector3 look = foot.transform.localPosition + Vector3.up * 2f;
+            BuildKit.SetFields(heart, ("ring", ring), ("scene", site.Scene(site.Root, look, distance, 34f)));
+            BuildKit.SetArray(heart, "pieces", pieces);
+            BuildKit.SetArray(heart, "fallen", fallen);
+            BuildKit.SetChoice(heart, "theme", (int)theme);
+            return heart;
+        }
+
+        /// <summary>문이 열리는 결과. 그 문을 distance만큼 떨어져 비춘다.</summary>
+        public static GateResult Opens(IslandSite site, OrbGate gate, float distance = 32f, float pitch = 50f)
+        {
+            var result = gate.gameObject.AddComponent<GateResult>();
+            BuildKit.SetFields(result, ("gate", gate), ("scene", site.Scene(site.Root, gate.transform.localPosition, distance, pitch)));
+            return result;
+        }
+
         // ---------------------------------------------------------------- 유리구슬
 
         /// <summary>업고 다니는 구슬. 속에는 world를 그대로 줄인 작은 땅이 들어 있다.</summary>
