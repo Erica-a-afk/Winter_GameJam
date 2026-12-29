@@ -14,7 +14,11 @@ namespace PAP.Orbs.EditorTools
     public static class OrbEnding
     {
         private static readonly Vector3 Place = new Vector3(0f, 0f, 3000f);
-        private const float BearerScale = 6f, FieldSize = 70f, GlobeSize = 2.5f;
+        private const float BearerScale = 6f, FieldSize = 100f, GlobeSize = 3.7f, SkyRadius = 400f;
+        // 거북이와 구슬이 걷는 내내 화면에 들어오는 자리. Ending의 WalkLength만큼 가운데를 지나 걷는다
+        private const float LookHeight = 6.1f, LookDistance = 22f, LookPitch = 17f, LookYaw = 152f, WalkStart = -3.4f;
+        // 구슬 속 섬이 차지하는 폭과 물 높이(구슬 반지름에 견준 값). 땅의 높낮이는 멀리서도 보이게 부풀린다
+        private const float IslesInGlobe = 0.93f, SeaInGlobe = 0.22f, Relief = 1.6f;
 
         public static void Build((Transform Root, HeartResult Heart)[] isles, Vector3 center, float distance)
         {
@@ -30,17 +34,18 @@ namespace PAP.Orbs.EditorTools
                 return scene;
             }
 
-            Cutscene world = Scene("WorldScene", center, distance, 62f, 0f, 50f), last = Scene("LastScene", Place + new Vector3(0f, 4.4f, 0f), 27f, 13f, 152f, 40f);
+            Cutscene world = Scene("WorldScene", center, distance, 62f, 0f, 50f), last = Scene("LastScene", Place + new Vector3(0f, LookHeight, 0f), LookDistance, LookPitch, LookYaw, 40f);
 
             Transform diorama = BuildKit.Child(root, "Diorama", Place);
             BuildField(diorama);
+            BuildSky(diorama);
             GameObject turtle = BuildKit.Spawn(AssetDatabase.LoadAssetAtPath<GameObject>(BuildKit.Root + "/Prefabs/Turtle.prefab"), diorama);
             PrefabUtility.UnpackPrefabInstance(turtle, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             Transform hold = (Transform)new SerializedObject(turtle.GetComponent<Turtle>()).FindProperty("holdPoint").objectReferenceValue;
             Object.DestroyImmediate(turtle.GetComponent<Turtle>());
             Object.DestroyImmediate(turtle.GetComponent<CharacterController>());
             turtle.name = "WorldBearer";
-            turtle.transform.localPosition = new Vector3(-4f, 0f, 0f);
+            turtle.transform.localPosition = new Vector3(WalkStart, 0f, 0f);
             turtle.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             turtle.transform.localScale = Vector3.one * BearerScale;
             BuildGlobe(hold, isles.Select(isle => isle.Root).ToArray(), center);
@@ -57,20 +62,34 @@ namespace PAP.Orbs.EditorTools
             Transform globe = BuildKit.Child(hold, "WorldGlobe", Vector3.zero);
             globe.localScale = Vector3.one * (GlobeSize / BearerScale / hold.lossyScale.x * BearerScale);
             globe.position = hold.position + Vector3.up * GlobeSize * 0.9f;
-            Transform scenery = BuildKit.Child(globe, "Scenery", Vector3.down * 0.12f);
+            Transform scenery = BuildKit.Child(globe, "Scenery", Vector3.down * SeaInGlobe);
+            // 바로 앞 장면의 전체 지도와 같은 방향으로 보여서, 방금 떠나온 그 바다임을 알아보게 한다
+            scenery.rotation = Quaternion.Euler(0f, LookYaw, 0f);
             float widest = isles.Max(isle => Vector3.Distance(isle.position, center)) + 80f;
-            scenery.localScale = Vector3.one * (0.9f / widest);
+            float size = IslesInGlobe / widest;
+            scenery.localScale = new Vector3(size, size * Relief, size);
             foreach (Transform isle in isles)
-                foreach (string part in new[] { "Terrain", "Cliffs" })
+                foreach (string part in new[] { "Terrain", "Cliffs", "LavaRiver", "CraterLava" })
                 {
                     Transform source = isle.Find(part);
                     if (source == null || !source.TryGetComponent(out MeshFilter filter)) continue;
                     GameObject copy = BuildKit.Part(scenery, isle.name + part, filter.sharedMesh, source.GetComponent<MeshRenderer>().sharedMaterial);
-                    copy.transform.localPosition = isle.position - center;
+                    copy.transform.localPosition = isle.position - center + isle.InverseTransformPoint(source.position);
                     BuildKit.NoShadow(copy);
                 }
 
-            GameObject sea = BuildKit.Model(scenery, "GlobeSea", "Orb_GlobeSea", Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Hex("1F5468"), 48, new Vector2(0f, -widest * 0.8f), new Vector2(widest * 0.6f, -widest * 0.62f), new Vector2(widest * 0.92f, -widest * 0.24f), new Vector2(widest, 0f), new Vector2(0f, 0f)));
+            // 물은 유리에 꼭 맞게 차 있다
+            const int rings = 12;
+            const float inside = 0.985f;
+            float brim = Mathf.Asin(-SeaInGlobe / inside);
+            Vector2[] bowl = Enumerable.Range(0, rings + 1).Select(i => Mathf.Lerp(-Mathf.PI * 0.5f, brim, i / (float)rings)).Select(angle => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * inside).Append(new Vector2(0f, -SeaInGlobe)).ToArray();
+            GameObject sea = BuildKit.Model(globe, "GlobeSea", "Orb_GlobeSea", Vector3.zero, 0f, m => m.Turned(Vector3.zero, Vector3.up, Hex("1F5C7C"), 64, bowl));
+            // 바위 무늬가 물에 비치지 않게 매끈한 재질을 따로 쓴다
+            Material water = BuildKit.GetSurface("Orb_GlobeWater");
+            water.SetFloat("_Detail", 0f);
+            water.SetFloat("_Bump", 0f);
+            water.SetFloat("_Smooth", 0f);
+            sea.GetComponent<MeshRenderer>().sharedMaterial = water;
             BuildKit.NoShadow(sea);
             var ball = new LowPolyMesh();
             ball.Blob(Vector3.zero, Vector3.one, Color.white, Color.white, 1, 0f, 5);
@@ -81,40 +100,83 @@ namespace PAP.Orbs.EditorTools
             BuildKit.NoShadow(BuildKit.Part(globe, "Glass", BuildKit.SaveMesh("Orb_WorldGlobe", ball.ToMesh()), glass));
         }
 
+        // 거북이가 걷는 z = 0 둘레는 평평하고, 양옆으로 갈수록 언덕이 된다
+        private static float FieldHeight(Vector2 p)
+        {
+            float away = Mathf.Clamp01((Mathf.Abs(p.y) - 9f) / 46f), side = Mathf.Abs(p.y);
+            float roll = (Mathf.PerlinNoise(p.x * 0.08f + 9f, p.y * 0.08f + 40f) - 0.5f) * 2.4f * Mathf.Clamp01((side - 5f) / 6f);
+            float ridge = Mathf.PerlinNoise(p.x * 0.026f + 5f, p.y * 0.026f + 40f) * 15f * Mathf.Clamp01((side - 22f) / 30f);
+            return away * away * 8f + roll + ridge;
+        }
+
         private static void BuildField(Transform root)
         {
             var mesh = new LowPolyMesh();
-            const int count = 60;
+            const int count = 90;
             Vector3 At(int x, int z)
             {
                 Vector2 p = new Vector2(x - count * 0.5f, z - count * 0.5f) / count * FieldSize * 2f;
-                float away = Mathf.Clamp01((Mathf.Abs(p.y) - 9f) / 30f);
-                return new Vector3(p.x, away * away * 13f + (Mathf.PerlinNoise(p.x * 0.08f + 9f, p.y * 0.08f) - 0.5f) * 2.4f * Mathf.Clamp01((Mathf.Abs(p.y) - 5f) / 6f), p.y);
+                return new Vector3(p.x, FieldHeight(p), p.y);
             }
 
+            Color Tone(Vector3 at) => Color.Lerp(Hex("4F6D2E"), Hex("87964A"), Mathf.PerlinNoise(at.x * 0.07f + 53f, at.z * 0.07f + 50f) * 0.7f + Mathf.PerlinNoise(at.x * 0.31f + 50f, at.z * 0.31f + 57f) * 0.3f);
             for (int x = 0; x < count; x++)
                 for (int z = 0; z < count; z++)
                 {
                     Vector3 a = At(x, z), b = At(x, z + 1), c = At(x + 1, z + 1), d = At(x + 1, z);
-                    Color tone = Color.Lerp(Hex("5C7A33"), Hex("93A34C"), Mathf.PerlinNoise(a.x * 0.12f + 3f, a.z * 0.12f));
-                    mesh.GroundTri(a, b, c, Vector3.up, Vector3.up, Vector3.up, tone, tone, tone, 1f, 1f, 1f, Vector2.zero, Vector2.zero, Vector2.zero);
-                    mesh.GroundTri(a, c, d, Vector3.up, Vector3.up, Vector3.up, tone, tone, tone, 1f, 1f, 1f, Vector2.zero, Vector2.zero, Vector2.zero);
+                    Color ta = Tone(a), tb = Tone(b), tc = Tone(c), td = Tone(d);
+                    mesh.GroundTri(a, b, c, Vector3.up, Vector3.up, Vector3.up, ta, tb, tc, 1f, 1f, 1f, Vector2.zero, Vector2.zero, Vector2.zero);
+                    mesh.GroundTri(a, c, d, Vector3.up, Vector3.up, Vector3.up, ta, tc, td, 1f, 1f, 1f, Vector2.zero, Vector2.zero, Vector2.zero);
                 }
 
             BuildKit.Part(root, "Field", BuildKit.SaveMesh("Orb_EndingField", mesh.ToMesh(true)), OrbWorlds.GroundOf("Island_Plains"));
             var random = new System.Random(4);
-            string[] kinds = { "TallGrass", "Flower_White", "Grass", "Flower_Violet", "TallGrass", "Tree_A", "Tree_B", "Bush" };
-            for (int i = 0; i < 260; i++)
+            // 걷는 길 둘레는 낮은 풀과 꽃, 먼 언덕은 나무와 덤불. 나무는 구슬 뒤에 비쳐 섬을 가리지 않게 멀리 둔다. 카메라가 있는 +z 쪽에는 앞을 가릴 것을 두지 않는다
+            Scatter(root, random, new[] { "TallGrass", "Grass", "Flower_White", "Grass", "Flower_Violet", "Grass", "TallGrass" }, 420, 46f, -40f, 24f, 3.6f, 1.3f, 1.9f);
+            Scatter(root, random, new[] { "Bush", "Fern", "Boulder_Slate", "Bush", "Thicket" }, 40, 60f, -46f, -15f, 15f, 1.5f, 2.3f);
+            Scatter(root, random, new[] { "Tree_A", "Tree_B", "Tree_A", "Tree_Autumn", "Tree_B" }, 64, 90f, -80f, -30f, 30f, 2.1f, 3.2f);
+        }
+
+        // clear는 거북이가 걷는 길에서 비워 두는 폭
+        private static void Scatter(Transform root, System.Random random, string[] kinds, int count, float wide, float back, float front, float clear, float small, float large)
+        {
+            for (int i = 0; i < count; i++)
             {
-                string kind = kinds[random.Next(i % 9 == 0 ? 8 : 5)];
-                Vector2 p = new Vector2(Range(random, -44f, 44f), Range(random, -34f, 34f));
-                if (Mathf.Abs(p.y) < (kind.StartsWith("Tree") || kind == "Bush" ? 13f : 5f)) continue;
-                GameObject plant = BuildKit.Spawn(OrbKit.Prop(kind), root);
-                float away = Mathf.Clamp01((Mathf.Abs(p.y) - 9f) / 30f);
-                plant.transform.localPosition = new Vector3(p.x, away * away * 13f + (Mathf.PerlinNoise(p.x * 0.08f + 9f, p.y * 0.08f) - 0.5f) * 2.4f * Mathf.Clamp01((Mathf.Abs(p.y) - 5f) / 6f) - 0.1f, p.y);
-                plant.transform.localRotation = Quaternion.Euler(0f, Range(random, 0f, 360f), 0f);
-                plant.transform.localScale = Vector3.one * (kind.StartsWith("Tree") ? 2.6f : 1.6f);
+                Vector2 p = new Vector2(Range(random, -wide, wide), Range(random, back, front));
+                float turn = Range(random, 0f, 360f), size = Range(random, small, large);
+                if (Mathf.Abs(p.y) < clear) continue;
+                GameObject plant = BuildKit.Spawn(OrbKit.Prop(kinds[i % kinds.Length]), root);
+                plant.transform.localPosition = new Vector3(p.x, FieldHeight(p) - 0.1f, p.y);
+                plant.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+                plant.transform.localScale = Vector3.one * size;
             }
+        }
+
+        // 구슬 바깥 세상의 하늘. 게임 속 바다의 배경색과 달라야 다른 세상에 나온 것이 느껴진다
+        private static void BuildSky(Transform root)
+        {
+            const int sides = 32, rows = 10;
+            Color low = Hex("B9CBCB").linear, high = Hex("4F83AC").linear;
+            Vector3 At(int i, int row) => Quaternion.Euler(-Mathf.Lerp(-8f, 90f, row / (float)rows), i * 360f / sides, 0f) * Vector3.forward * SkyRadius;
+            Color Tone(int row) => Color.Lerp(low, high, Mathf.Sqrt(Mathf.Clamp01((row - 0.8f) / (rows - 0.8f))));
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var colors = new System.Collections.Generic.List<Color>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int row = 0; row <= rows; row++)
+                for (int i = 0; i <= sides; i++)
+                {
+                    vertices.Add(At(i, row));
+                    colors.Add(Tone(row));
+                    if (row == rows || i == sides) continue;
+                    int a = row * (sides + 1) + i, b = a + sides + 1;
+                    triangles.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+                }
+
+            var sky = new Mesh { vertices = vertices.ToArray(), colors = colors.ToArray(), triangles = triangles.ToArray() };
+            sky.RecalculateBounds();
+            Material paint = BuildKit.GetMaterial("Orb_EndingSky", "Universal Render Pipeline/Particles/Unlit");
+            paint.SetFloat("_Cull", 0f);
+            BuildKit.NoShadow(BuildKit.Part(root, "Sky", BuildKit.SaveMesh("Orb_EndingSky", sky), paint));
         }
     }
 }

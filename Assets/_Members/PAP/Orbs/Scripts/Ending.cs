@@ -12,9 +12,10 @@ namespace PAP.Orbs
         private const float WakePause = 1.5f;
         private const float OverviewTime = 5f;
         private const float CutPause = 1.2f;
-        private const float WalkTime = 16f;
-        private const float WalkLength = 9f;
+        private const float WalkTime = 14f;
+        private const float WalkLength = 6.8f;
         private const float WalkPace = 0.45f;
+        private const float SettleTime = 1.5f;
 
         [SerializeField] private HeartResult[] hearts;
         [Tooltip("다섯 섬이 모두 보이는 화면")]
@@ -45,7 +46,11 @@ namespace PAP.Orbs
             yield return fade.Cover();
             diorama.SetActive(true);
             bearer.SetSwimming(false, true);
-            bearer.transform.DOMove(bearer.transform.forward * WalkLength, WalkTime).SetRelative().SetEase(Ease.Linear).SetLink(gameObject).OnUpdate(() => bearer.Animate(WalkPace, true));
+            // 몸은 Animate가 매번 제자리로 되돌리므로 그 위의 뿌리를 옮긴다
+            Transform root = bearer.transform.parent;
+            root.DOMove(root.forward * WalkLength, WalkTime).SetRelative().SetEase(Ease.Linear).SetLink(gameObject).OnUpdate(() => bearer.Animate(WalkPace, true))
+                // 다 걸은 뒤에도 제자리에서 발을 구르지 않게 멈춰 세운다
+                .OnComplete(() => DOVirtual.Float(WalkPace, 0f, SettleTime, pace => bearer.Animate(pace, true)).SetLink(gameObject));
             yield return lastScene.Hold(null);
             yield return new WaitForSeconds(CutPause);
             yield return fade.Reveal();
