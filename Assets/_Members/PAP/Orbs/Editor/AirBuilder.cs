@@ -30,10 +30,10 @@ namespace PAP.Orbs.EditorTools
         private static readonly Grade[] Grades =
         {
             new Grade(0.42f, 15f, -3f, 7f, -2f, 0.55f, 0.27f, new Color(0.42f, 0.51f, 0.55f), new Color(0.57f, 0.52f, 0.43f)),
-            new Grade(0.30f, 17f, -6f, 13f, 1f, 0.5f, 0.29f, new Color(0.42f, 0.48f, 0.56f), new Color(0.60f, 0.51f, 0.39f)),
-            new Grade(0.45f, 14f, -7f, -4f, -5f, 0.6f, 0.29f, new Color(0.38f, 0.52f, 0.55f), new Color(0.54f, 0.53f, 0.45f)),
-            new Grade(0.36f, 13f, -16f, -14f, 0f, 0.65f, 0.28f, new Color(0.40f, 0.49f, 0.60f), new Color(0.51f, 0.52f, 0.52f)),
-            new Grade(0.52f, 20f, -7f, 9f, 4f, 0.8f, 0.34f, new Color(0.45f, 0.48f, 0.55f), new Color(0.62f, 0.49f, 0.39f))
+            new Grade(0.36f, 15f, -14f, 5f, 0f, 0.5f, 0.29f, new Color(0.42f, 0.48f, 0.56f), new Color(0.60f, 0.51f, 0.39f)),
+            new Grade(0.60f, 13f, -8f, -2f, -3f, 0.6f, 0.29f, new Color(0.38f, 0.52f, 0.55f), new Color(0.54f, 0.53f, 0.45f)),
+            new Grade(0.50f, 14f, -20f, -5f, 1f, 0.65f, 0.28f, new Color(0.40f, 0.49f, 0.60f), new Color(0.51f, 0.52f, 0.52f)),
+            new Grade(0.85f, 14f, -12f, 5f, 2f, 0.8f, 0.34f, new Color(0.45f, 0.48f, 0.55f), new Color(0.62f, 0.49f, 0.39f))
         };
 
         public static WorldAir Build(Transform turtle)

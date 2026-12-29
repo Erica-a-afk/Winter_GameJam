@@ -25,7 +25,7 @@ namespace PAP.Orbs.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            Sprite square = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCap.png", 1f), wide = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCapWide.png", SpaceWidth / SpaceHeight);
+            Sprite square = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyFrame.png", 1f), wide = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyFrameWide.png", SpaceWidth / SpaceHeight);
 
             CanvasGroup walk = Group("Walk", holder.transform);
             Transform bottom = walk.transform;
