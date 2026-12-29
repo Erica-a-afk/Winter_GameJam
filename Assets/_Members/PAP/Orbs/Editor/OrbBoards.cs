@@ -216,7 +216,7 @@ namespace PAP.Orbs.EditorTools
             float height = layout.HeightOf(board.Level);
             bool IsFree(Vector2 at, float gap) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 1.7f) - height) < 0.35f)
                 && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > gap) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
-                && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
+                && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
             // 판 뒤(북쪽)에 서면 화면에서 선로 위에 얹힌 듯 보인다. 양옆과 앞을 먼저 살피고, 판에서도 넉넉히 뗀다
             foreach ((float gap, bool isAside) in new[] { (2.9f, true), (2.3f, true), (2.9f, false), (1.9f, false) })
                 foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })

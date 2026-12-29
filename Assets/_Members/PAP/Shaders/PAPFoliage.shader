@@ -24,7 +24,7 @@ Shader "PAP/Foliage"
         // z에 그 자리의 잎이 얼마나 졌는지 담는다. 사막에서는 모두 지고, 재가 내리면 듬성듬성해진다. 풀잎은 그대로 둔다
         float3 LeafUV(float2 uv, float3 world)
         {
-            if (uv.x < 1.5 || _Wither < 0.5) return float3(uv, 0);
+            if (abs(uv.x) < 1.5 || _Wither < 0.5) return float3(uv, 0);
             float rim;
             float4 mood = IsleMood(world, rim);
             return float3(uv, max(saturate(mood.y - 1.0), saturate(-mood.z) * 0.55));
@@ -33,6 +33,8 @@ Shader "PAP/Foliage"
         float3 CutLeaf(float3 at)
         {
             float2 uv = at.xy;
+            // 잎 뭉텅이의 속은 잎이 반쯤 졌을 때 사라진다
+            if (uv.x < -1.5) clip(0.5 - at.z);
             if (uv.x < 1.5) return 1.0;
             // 가지마다 다른 때에 잎이 떨어져 나간다
             clip(ValueNoise(uv * 23.0) * 0.98 + 0.01 - at.z);
