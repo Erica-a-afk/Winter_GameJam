@@ -27,10 +27,14 @@ namespace PAP.Orbs.EditorTools
     public static class VolcanoIsle
     {
         private const float HoleRadius = 11.6f, LavaLevel = 1.9f;
+        // 화산의 반지름과 높이, 산비탈에 파인 용암 골의 깊이와 반폭, 그 안에 차오른 용암의 두께
+        private const float ConeRadius = 22f, ConeTop = 27f, BowlHeight = 18.4f, BedDepth = 0.7f, BedHalfWidth = 1.9f, LavaDepth = 0.3f;
 
         private static readonly Vector2 Seat = V(-1f, -18f), Nest = V(47f, -25f), LaunchAt = V(-57f, -27f), Treasure = V(53f, 25f), HeartSpot = V(-41f, 12f), Crater = V(-2f, 41f);
         private static readonly Vector2 ForgeGate = V(41f, 13f), WestGate = V(-26f, -5f), CapeGate = V(-43f, -14f), ShoreGate = V(-26f, -26f);
         private static readonly Vector2[] Flow = { V(4f, 37f), V(10f, 32f), V(17f, 28f), V(23f, 28f), V(29f, 32f), V(32f, 40f), V(34f, 58f) };
+        // 화구 안에서 시작해 바다까지 가는 용암 한 줄기
+        private static readonly Vector2[] Spill = new[] { Crater + V(1.6f, -1f) }.Concat(Flow).ToArray();
         private static readonly Color Stone = Hex("6E6468");
         private static readonly RailTrack Track = new RailTrack(Vector2.zero, -2, 0, 10, 0, 0, 0, 0, 3, 0, 3, 0, 1, 0, 1, 3, 1);
 
@@ -43,7 +47,9 @@ namespace PAP.Orbs.EditorTools
                 {
                     new Vector3(0f, 0f, 21f), new Vector3(-20f, 0f, 17f), new Vector3(-38f, 0f, 15f), new Vector3(-52f, 4f, 12f), new Vector3(-40f, 14f, 14f), new Vector3(-24f, 20f, 15f), new Vector3(-56f, -26f, 9.6f), new Vector3(-42f, -26f, 13f),
                     new Vector3(-26f, -24f, 13f), new Vector3(-8f, -26f, 14f), new Vector3(10f, -26f, 14f), new Vector3(28f, -22f, 14f), new Vector3(46f, -22f, 13f), new Vector3(24f, 0f, 16f), new Vector3(40f, 0f, 15f), new Vector3(54f, 6f, 11f),
-                    new Vector3(46f, 22f, 13f), new Vector3(56f, 26f, 10f), new Vector3(30f, 20f, 13f), new Vector3(12f, 28f, 16f), new Vector3(-4f, 38f, 18f), new Vector3(-20f, 36f, 12f), new Vector3(20f, 38f, 13f)
+                    new Vector3(46f, 22f, 13f), new Vector3(56f, 26f, 10f), new Vector3(30f, 20f, 13f), new Vector3(12f, 28f, 16f), new Vector3(-4f, 38f, 18f), new Vector3(-20f, 36f, 12f), new Vector3(20f, 38f, 13f),
+                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
+                    new Vector3(-14f, -15f, 9f), new Vector3(-9f, 20f, 9f), new Vector3(18f, -13f, 9f)
                 },
                 BeachIn = V(5f, -31f), BeachOut = V(4f, -50f), BeachHalfWidth = 8.4f, BeachFlare = 3f,
                 Colors = new Palette
@@ -54,18 +60,28 @@ namespace PAP.Orbs.EditorTools
             };
 
             // 화산과 기슭의 용암 언덕
-            plan.Peak(Crater, 22f, 27f, 1.02f);
-            plan.Disc(Crater, 3f, 18.4f, 1.6f);
+            plan.Peak(Crater, ConeRadius, ConeTop, 1.02f);
+            plan.Disc(Crater, 3f, BowlHeight, 1.6f);
+            // 서문 북쪽 능선은 용암 언덕을 지나 바다까지 이어져야 샛길이 없다. 언덕이 능선을 덮도록 먼저 새긴다
+            plan.Box(V(-26f, 34f), V(1.7f, 16f), 6.2f);
             plan.Peak(V(-24f, 31f), 9f, 10f, 0.95f);
-            // 용암이 흐르는 골
+            // 용암이 흐르는 골. 화구 테두리부터 파 내려가야 줄기가 산에 묻히지 않는다
+            foreach (Vector2 at in IslandSite.Smoothed(Spill))
+            {
+                float away = Vector2.Distance(at, Crater);
+                if (away < 2f || away > ConeRadius) continue;
+                float slope = PlainIsle.Ground + (ConeTop - PlainIsle.Ground) * (1f - away / ConeRadius);
+                plan.Disc(at, BedHalfWidth, Mathf.Clamp(slope - BedDepth, 1f, BowlHeight), 0.8f);
+            }
+
             plan.Cut(Flow.Skip(2).ToArray(), 2.3f, 1f, 1.1f);
-            plan.Waterways.Add((Flow, 3.2f));
+            plan.Waterways.Add((Spill, 3.2f));
             // 동북쪽 대장간 터를 가르는 능선
             plan.Box(V(30.6f, 13f), V(8f, 1.6f), 6f);
             plan.Box(V(56f, 13f), V(12.4f, 1.6f), 6f);
             plan.Box(V(27.6f, 20f), V(1.7f, 8f), 6f);
             // 서쪽을 가르는 능선들
-            plan.Box(V(-26f, 8f), V(1.7f, 10.4f), 6.2f);
+            plan.Box(V(-26f, 10.9f), V(1.7f, 13.3f), 6.2f);
             plan.Box(V(-26f, -15.6f), V(1.7f, 8f), 6.2f);
             plan.Box(V(-26f, -36f), V(1.7f, 7.4f), 6.2f);
             plan.Box(V(-33f, -14f), V(7.2f, 1.5f), 5.8f);
@@ -133,16 +149,17 @@ namespace PAP.Orbs.EditorTools
             BuildKit.NoShadow(crater);
             // 화구를 넘쳐 산비탈을 타고 골로 흘러드는 용암
             var points = new List<Vector3>();
-            foreach (Vector2 p in IslandSite.Smoothed(new[] { Crater + V(1.6f, -1f) }.Concat(Flow).ToArray(), 0.7f))
+            foreach (Vector2 p in IslandSite.Smoothed(Spill, 0.7f))
             {
                 float inland = site.Plan.Inland(p);
-                if (inland < -1.4f) break;
-                float ground = site.Plan.Height(p), level = p.x < 15.4f && p.y < 41f ? ground + 0.16f : Mathf.Max(LavaLevel, Mathf.Min(ground + 0.16f, 9f));
+                if (inland < -3f) break;
+                float level = Mathf.Max(LavaLevel, site.Plan.Height(p) + LavaDepth);
                 if (points.Count > 0) level = Mathf.Min(level, points[^1].y);
-                points.Add(new Vector3(p.x, Mathf.Lerp(-0.2f, level, Mathf.Clamp01((inland + 0.8f) / 0.8f)), p.y));
+                // 끝이 네모나게 잘려 보이지 않게 물속으로 천천히 잠긴다
+                points.Add(new Vector3(p.x, Mathf.Lerp(-1.4f, level, Mathf.Clamp01((inland + 2.6f) / 2.6f)), p.y));
             }
 
-            site.Stream(site.Root, "LavaRiver", points, p => Mathf.Lerp(2.7f, 1.3f, Mathf.Clamp01((p.y - 2f) / 4f)), BuildKit.Lava);
+            site.Stream(site.Root, "LavaRiver", points, p => Mathf.Lerp(2.7f, 1.3f, Mathf.Clamp01((p.y - 2f) / 4f)) * Mathf.Clamp01((p.y + 1.4f) / 1.3f), BuildKit.Lava);
         }
 
         public static IsleParts Connect(IslandSite site)
