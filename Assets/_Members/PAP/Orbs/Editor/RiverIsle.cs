@@ -19,7 +19,6 @@ namespace PAP.Orbs.EditorTools
         public override string Soft => "Fern";
         public override IslandPlan Plan() => RiverIsle.Plan();
         public override void Build(IslandSite site) => RiverIsle.Build(site);
-        public override void Dress(OrbWorlds world, OrbTheme theme) => RiverPieces.Dress(world, theme);
     }
 
     /// <summary>
@@ -58,7 +57,6 @@ namespace PAP.Orbs.EditorTools
 
             plan.Hole = new Vector3(0f, 0f, HoleRadius);
             IsleLayout.Of(plan).Shape(plan);
-            KeepBoardsOpen(plan);
             plan.Finish();
             return plan;
         }
@@ -69,20 +67,6 @@ namespace PAP.Orbs.EditorTools
             BuildShrines(site);
             BuildBanks(site);
             Sea(site, 14);
-        }
-
-        // 판 둘레 한 칸은 거북이가 서서 밀고 돌리는 자리다. 덤불과 바위가 저절로 나지 않게 비운다
-        private static void KeepBoardsOpen(IslandPlan plan)
-        {
-            const float outside = 1f, step = 2f, room = 0.8f;
-            foreach (Board board in IsleLayout.Of(plan).Boards)
-            {
-                Rect area = board.Area;
-                for (float x = area.xMin - outside; x <= area.xMax + outside; x += step)
-                    foreach (float z in new[] { area.yMin - outside, area.yMax + outside }) plan.Flats.Add(new Vector3(x, z, room));
-                for (float z = area.yMin - outside; z <= area.yMax + outside; z += step)
-                    foreach (float x in new[] { area.xMin - outside, area.xMax + outside }) plan.Flats.Add(new Vector3(x, z, room));
-            }
         }
 
         // 벼랑 위 물의 신전 터와 서쪽 숲의 옛 성소
@@ -103,7 +87,7 @@ namespace PAP.Orbs.EditorTools
         {
             GameObject mill = Put(site, "WheelHouse", -21f, 2f, 90f, new Vector3(4.4f, 3f, 3.8f), Structures.WheelHouse);
             BuildKit.Model(mill.transform, "WaterWheel", "Orb_WaterWheel", new Vector3(0f, 1.9f, -3f), 0f, Structures.WaterWheel).AddComponent<Spinner>();
-            Put(site, "Aqueduct", -26f, 14f, 0f, new Vector3(3.2f, 2f, 7.4f), m => Structures.Aqueduct(m, 7.4f, 2.4f), -0.2f);
+            for (int i = 0; i < 2; i++) Put(site, "Aqueduct", -26f, 14f - i * 8f, 0f, new Vector3(3.2f, 2f, 7.4f), m => Structures.Aqueduct(m, 7.4f, 2.4f), -0.2f);
             Put(site, "Totem", -38.6f, 13f, -20f, new Vector3(1f, 3f, 1f), m => Landmarks.Totem(m, 3.6f, 8));
             Put(site, "Watchtower", -40f, 22f, 0f, new Vector3(3.7f, 4f, 3.7f), m => Landmarks.Watchtower(m, 6f, Stone, 22));
             Put(site, "RowBoat", 0.6f, -32f, -34f, new Vector3(1.5f, 0.8f, 3.6f), m => Landmarks.RowBoat(m, Structures.WoodLight), 0.05f);
