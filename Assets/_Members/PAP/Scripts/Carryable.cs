@@ -39,8 +39,10 @@ namespace PAP
         private const float MaxHopDistance = 12f;
 
         private const float WindRiseSpeed = 5f;
-        private const float DriftTime = 3.6f;
-        private const float DriftHeight = -0.05f;
+
+        private const float PlungeDepth = 6f;
+        private const float PlungeTime = 0.8f;
+        private const float DropInHeight = 6f;
 
         private const float OutlineTime = 0.14f;
         private static readonly int GrowId = Shader.PropertyToID("_Grow");
@@ -72,7 +74,7 @@ namespace PAP
         public bool IsHeld => holder != null;
         /// <summary>거북이가 한 번이라도 던졌는지</summary>
         public bool WasThrown => wasThrown;
-        public bool CanPickUp => holder == null && !isBusy;
+        public virtual bool CanPickUp => holder == null && !isBusy;
         /// <summary>바람을 탈 만큼 가벼운지. 들고 있는 거북이도 함께 뜰 수 있다.</summary>
         public virtual bool IsLight => true;
 
@@ -94,8 +96,9 @@ namespace PAP
             outline.enabled = grow > 0f;
         }
 
-        public void PickUp(Transform holdPoint, Island currentIsland)
+        public virtual void PickUp(Transform holdPoint, Island currentIsland)
         {
+            isBusy = false;
             holder = holdPoint;
             Island = currentIsland;
             SetPhysics(false);
@@ -111,7 +114,16 @@ namespace PAP
             transform.DOScale(1f, PickUpDuration).SetLink(gameObject);
         }
 
-        public void Throw(Vector3 impulse, Collider thrower)
+        /// <summary>던지지 않고 등에서 떼어 낸다. 어디로 갈지는 부른 쪽이 정하고, 물리로는 움직이지 않는다.</summary>
+        protected void Release()
+        {
+            transform.DOKill();
+            transform.SetParent(null, true);
+            holder = null;
+            sphere.enabled = true;
+        }
+
+        public virtual void Throw(Vector3 impulse, Collider thrower)
         {
             transform.DOKill();
             transform.SetParent(null, true);
@@ -125,6 +137,37 @@ namespace PAP
             body.AddForce(impulse, ForceMode.Impulse);
             body.AddTorque(Vector3.Cross(Vector3.up, impulse) * 0.1f, ForceMode.Impulse);
             StartCoroutine(IgnoreThrower(thrower));
+        }
+
+        /// <summary>깨진 얼음이나 지하 틈으로 떨어진다. 다시 들려질 때까지 아무것에도 반응하지 않는다.</summary>
+        public void Plunge()
+        {
+            BeginBusy();
+            transform.DOMoveY(-PlungeDepth, PlungeTime).SetRelative().SetEase(Ease.InQuad).SetLink(gameObject);
+        }
+
+        /// <summary>들기 전 자리에 도로 놓는다.</summary>
+        public void PutBack(Vector3 place)
+        {
+            transform.DOKill();
+            transform.SetParent(null, true);
+            transform.SetPositionAndRotation(place, Quaternion.identity);
+            transform.localScale = Vector3.one;
+            holder = null;
+            SetPhysics(true);
+        }
+
+        /// <summary>들고 있던 거북이가 지하나 다른 섬으로 넘어갔다. 이제 그곳의 땅에서 던져진다.</summary>
+        public void MoveTo(Island destination) => Island = destination;
+
+        /// <summary>구멍으로 떨어져 다른 곳의 천장에서 나온다.</summary>
+        public void SendTo(Island destination, Vector3 place)
+        {
+            Island = thrownIsland = destination;
+            thrownFrom = place;
+            BeginBusy();
+            transform.position = place + Vector3.up * DropInHeight;
+            EndBusy();
         }
 
         /// <summary>땅이나 장치에 부딪혔을 때.</summary>
@@ -152,9 +195,8 @@ namespace PAP
             if (body.position.y < SeaHeight)
             {
                 OnWet(false);
-                SeaCurrent current = SeaCurrent.At(body.position);
-                if (current == null && wasThrown) Island = FindCatcher() ?? thrownIsland;
-                StartCoroutine(current == null ? PopOut(bubbles) : DriftAway(current));
+                if (wasThrown) Island = FindCatcher() ?? thrownIsland;
+                StartCoroutine(PopOut(bubbles));
                 return;
             }
 
@@ -173,6 +215,13 @@ namespace PAP
         private void OnCollisionEnter(Collision collision)
         {
             if (holder != null || isBusy) return;
+            if (collision.collider.TryGetComponent(out IceTile tile))
+            {
+                tile.Break(this, transform.position);
+                return;
+            }
+
+            if (collision.collider.TryGetComponent(out ThinFloor floor)) floor.Break(transform.position);
 
             Island touched = collision.collider.GetComponentInParent<Island>();
             if (touched != null) Island = touched;
@@ -265,20 +314,6 @@ namespace PAP
 
             Vector3 inward = wind.Top - body.position;
             body.linearVelocity = new Vector3(inward.x, WindRiseSpeed, inward.z);
-        }
-
-        private IEnumerator DriftAway(SeaCurrent current)
-        {
-            BeginBusy();
-            bubbles.Play();
-            transform.position = new Vector3(transform.position.x, DriftHeight, transform.position.z);
-            Tween bob = model.DOLocalMoveY(FlowBobHeight, FlowBobDuration).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
-            var shore = new Vector3(current.Shore.x, DriftHeight, current.Shore.z);
-            yield return transform.DOMove(shore, DriftTime).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
-            bob.Kill();
-            model.localPosition = Vector3.zero;
-            Island = current.Destination;
-            yield return Hop(Island.FindLanding(shore));
         }
 
         private IEnumerator FlowDown(River river)

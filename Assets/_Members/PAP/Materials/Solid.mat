@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _MOOD_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -39,6 +40,7 @@ Material:
     - _Detail: 1
     - _Dissolve: 0
     - _Layer: -1
+    - _Mood: 1
     - _PathLayer: 5
     - _ShoreLayer: 6
     - _Smooth: 0

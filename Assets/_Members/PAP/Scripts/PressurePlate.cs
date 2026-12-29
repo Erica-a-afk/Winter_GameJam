@@ -3,17 +3,13 @@ using UnityEngine;
 
 namespace PAP
 {
-    /// <summary>거북이나 물건이 올라가 있는 동안만 문을 여는 발판.</summary>
+    /// <summary>한 번 밟으면 눌린 채로 남아 문을 열어 두는 발판.</summary>
     public class PressurePlate : MonoBehaviour
     {
         private const float PressDepth = 0.11f;
         private const float PressDuration = 0.18f;
 
         [SerializeField] private BoxCollider sensor;
-        [Tooltip("문이 오르내리는 자리. 거북이가 서 있으면 닫지 않는다")]
-        [SerializeField] private BoxCollider doorway;
-        [Tooltip("문 안쪽 방. 거북이나 항아리가 안에 있으면 갇히지 않게 닫지 않는다")]
-        [SerializeField] private BoxCollider room;
         [SerializeField] private Transform plate;
         [SerializeField] private LiftGate gate;
 
@@ -23,12 +19,10 @@ namespace PAP
 
         private void FixedUpdate()
         {
-            bool pressed = HasWeight(sensor);
-            if (pressed == isPressed || (!pressed && (HasWeight(doorway) || HasWeight(room)))) return;
-            isPressed = pressed;
-            plate.DOKill();
-            plate.DOLocalMoveY(pressed ? -PressDepth : 0f, PressDuration).SetLink(gameObject);
-            gate.SetOpen(pressed);
+            if (isPressed || !HasWeight(sensor)) return;
+            isPressed = true;
+            plate.DOLocalMoveY(-PressDepth, PressDuration).SetLink(gameObject);
+            gate.SetOpen(true);
         }
 
         /// <summary>그 자리에 거북이나 물건이 있는지.</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using static PAP.EditorTools.LowPolyMesh;
 
@@ -21,6 +22,8 @@ namespace PAP.EditorTools
         private const float GridStep = 0.5f;
         private const float WallStep = 0.5f;
         private const float WalkStep = 0.55f;
+        // 지하의 방바닥이 이보다 높아지면 벽으로 본다
+        private const float CaveRise = 0.7f;
         private const float CoastMargin = 1f;
         private const float MaxSlope = 0.72f;
         private const float LowestGround = 1.75f;
@@ -30,6 +33,7 @@ namespace PAP.EditorTools
         private const float TurtleRadius = 0.36f;
         private const float SeaFloor = -6f;
         private const float SeaSlope = 0.62f;
+        private const float HoleFloor = -4f;
 
         private class Feature
         {
@@ -63,6 +67,8 @@ namespace PAP.EditorTools
             public Vector2 Center, Half;
             public float Height, Pitch;
             public bool IsIndoor;
+            /// <summary>화면에 두는 여유와, 구역 가운데에서 남쪽으로 내려 비추는 거리</summary>
+            public float Margin = 1.08f, Lower;
         }
 
         /// <summary>처음에는 닫혀 있는 구역.</summary>
@@ -93,6 +99,12 @@ namespace PAP.EditorTools
         public Vector3[] Land; // x, z, 반지름
         public Vector2 BeachIn, BeachOut;
         public float BeachHalfWidth = 5f;
+        /// <summary>바다 쪽으로 갈수록 벌어지는 정도. 0이면 곧은 해변</summary>
+        public float BeachFlare;
+        /// <summary>소품의 종류를 빌려 올 섬 이름. 비우면 자기 이름</summary>
+        public string Theme;
+        /// <summary>소품을 얼마나 더 빽빽하게 놓는지</summary>
+        public float Density = 1f;
 
         public readonly List<Ramp> Ramps = new List<Ramp>();
         public readonly List<Passage> Passages = new List<Passage>();
@@ -118,6 +130,24 @@ namespace PAP.EditorTools
         public Func<Vector2, float> Bed;
         /// <summary>이보다 높은 땅은 강바닥 색으로 칠하지 않는다</summary>
         public float BedTop = 1.6f;
+        /// <summary>바다 없이 바위 속을 파낸 지하면 그 전체 넓이. 땅 위의 섬이면 null</summary>
+        public Rect? Cave;
+        /// <summary>해변에서 걸어서는 닿지 않는, 따로 떨어진 땅의 시작 자리</summary>
+        public readonly List<Vector2> Starts = new List<Vector2>();
+        /// <summary>나중에 메워지는 자리처럼, 땅에서는 알 수 없지만 물건이 놓여도 되는 곳과 그 구역</summary>
+        public readonly List<(Vector3 Point, string Zone)> Rests = new List<(Vector3, string)>();
+        /// <summary>벼랑이라도 바위를 세우지 않는 자리(x, z, 반지름). 레일과 수레가 바위에 가리지 않게 한다.</summary>
+        public readonly List<Vector3> Bare = new List<Vector3>();
+        /// <summary>벽 선이 구불거리는 정도. 0이면 반듯한 방이 된다</summary>
+        public Func<Vector2, float> Rough;
+        /// <summary>자리마다 땅에 덧칠하는 색</summary>
+        public Func<Vector3, Color> Tint;
+
+        /// <summary>통째로 잘려 나가 바다가 비치는 둥근 자리. x, z, 반지름. IsCut일 때만 파인다</summary>
+        public Vector3 Hole;
+        public bool IsCut;
+        /// <summary>물이 마르면 바닥까지 내려갈 수 있는 자리. 평소에는 비워 둔다</summary>
+        public Func<Vector2, bool> Dry;
 
         private readonly List<Feature> features = new List<Feature>();
 
@@ -181,7 +211,7 @@ namespace PAP.EditorTools
         private void Add(Func<Vector2, float> weight, Func<Vector2, float> height) => features.Add(new Feature { Weight = weight, Height = height });
 
         private float Wobble(Vector2 p) =>
-            0.42f * Mathf.Sin(p.x * 0.55f + Seed) * Mathf.Sin(p.y * 0.62f + Seed * 1.7f) + 0.2f * Mathf.Sin(p.x * 1.5f + p.y * 1.1f + Seed * 2f);
+            (0.42f * Mathf.Sin(p.x * 0.55f + Seed) * Mathf.Sin(p.y * 0.62f + Seed * 1.7f) + 0.2f * Mathf.Sin(p.x * 1.5f + p.y * 1.1f + Seed * 2f)) * (Rough == null ? 1f : Rough(p));
 
         private static float Project(Vector2 p, Vector2 a, Vector2 b, out float side)
         {
@@ -211,6 +241,7 @@ namespace PAP.EditorTools
         /// <summary>해안선에서 안쪽으로 들어온 거리. 음수면 바다.</summary>
         public float Inland(Vector2 p)
         {
+            if (Cave != null) return 50f;
             float calm = 1f;
             foreach (Vector2 spot in Calm) calm = Mathf.Min(calm, Smooth((Vector2.Distance(p, spot) - 7f) / 6f));
 
@@ -232,9 +263,18 @@ namespace PAP.EditorTools
         {
             float t = Project(p, BeachIn, BeachOut, out float side);
             float inner = InnerBeachHeight;
+            if (Cave != null)
+            {
+                height = inner;
+                return 0f;
+            }
+
             height = t < 0.45f ? Mathf.Lerp(inner, 0.35f, Smooth(t / 0.45f)) : Mathf.LerpUnclamped(0.35f, -1.3f, (t - 0.45f) / 0.55f);
-            float ends = Smooth(t * Vector2.Distance(BeachIn, BeachOut) / 1f + 0.5f);
-            return ends * Smooth((1.3f - t) / 0.5f) * Smooth((BeachHalfWidth + 0.6f * Mathf.Sin(t * 9f + Seed) - Mathf.Abs(side)) / 1.6f);
+            // 만처럼 벌어진 해변은 안쪽 끝도 둥글게 휜다
+            float curve = BeachFlare * (0.0011f * side * side + (BeachFlare > 0f ? 0.012f * Mathf.Sin(side * 0.9f + Seed) : 0f));
+            float ends = Smooth((t - curve) * Vector2.Distance(BeachIn, BeachOut) / 1f + 0.5f);
+            float half = BeachHalfWidth + BeachFlare * Mathf.Clamp(t - 0.3f, -0.4f, 0.7f) + 0.6f * Mathf.Sin(t * 9f + Seed);
+            return ends * Smooth((1.3f - t) / 0.5f) * Smooth((half - Mathf.Abs(side)) / 1.6f);
         }
 
         private float InnerBeachHeight { get; set; }
@@ -261,14 +301,17 @@ namespace PAP.EditorTools
             else
             {
                 height = Relief(p);
-                float roll = (Mathf.PerlinNoise(p.x * 0.17f + Seed, p.y * 0.17f + 9f) - 0.5f) * 0.22f;
+                float roll = Cave != null ? 0f : (Mathf.PerlinNoise(p.x * 0.17f + Seed, p.y * 0.17f + 9f) - 0.5f) * 0.22f;
                 if (Dunes > 0f) roll += Dunes * Mathf.Pow(Mathf.Sin(p.x * 0.26f + p.y * 0.48f + Mathf.Sin(p.x * 0.3f) * 0.8f) * 0.5f + 0.5f, 2f);
                 foreach (Vector3 flat in Flats) roll *= Smooth(Vector2.Distance(p, new Vector2(flat.x, flat.y)) - flat.z);
                 height = (height + roll) * (height > 0f ? Smooth(d / 0.9f) : 1f);
             }
 
             float weight = BeachWeight(p, out float beach);
-            return weight > 0f && d > -12f ? Mathf.Lerp(height, beach, weight) : height;
+            if (weight > 0f && d > -12f) height = Mathf.Lerp(height, beach, weight);
+            if (!IsCut || Hole.z <= 0f) return height;
+            float inside = Hole.z - Vector2.Distance(p, new Vector2(Hole.x, Hole.y)) - Wobble(p);
+            return Mathf.Lerp(height, HoleFloor, Smooth(0.5f + inside / 1.1f));
         }
 
         public bool IsPaved(Vector2 p) => Paved.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z);
@@ -309,7 +352,9 @@ namespace PAP.EditorTools
             bool onBeach = beachSide > 0f && beachSide < 1.2f && Mathf.Abs(lateral) < BeachHalfWidth;
             open = Mathf.Min(open, onBeach ? Mathf.Min(BeachHalfWidth - 0.9f - Mathf.Abs(lateral), (1.2f - beachSide) * 5f) : Inland(p) - CoastMargin);
             // 강바닥, 협곡 바닥처럼 평평해도 내려가면 안 되는 낮은 곳
-            if (!onBeach) open = Mathf.Min(open, Height(p) - LowestGround);
+            if (!onBeach && (Dry == null || !Dry(p))) open = Mathf.Min(open, Height(p) - LowestGround);
+            // 지하에서는 방 바깥의 평평한 바위 천장 위도 걸을 수 없다
+            if (Cave != null) open = Mathf.Min(open, IslandPlans.Ground + CaveRise - Height(p));
             foreach (Vector3 closed in Closed) open = Mathf.Min(open, Vector2.Distance(p, new Vector2(closed.x, closed.y)) - closed.z);
             return open;
         }
@@ -318,6 +363,7 @@ namespace PAP.EditorTools
         {
             get
             {
+                if (Cave != null) return Cave.Value;
                 Vector2 min = Vector2.one * float.MaxValue, max = Vector2.one * float.MinValue;
                 foreach (Vector3 blob in Land)
                 {
@@ -384,13 +430,18 @@ namespace PAP.EditorTools
         {
             var seen = new HashSet<Vector2Int>();
             var queue = new Queue<Vector2Int>();
-            var start = Vector2Int.RoundToInt(BeachIn / WalkStep);
-            seen.Add(start);
-            queue.Enqueue(start);
+            foreach (Vector2 spot in Starts.Prepend(BeachIn))
+            {
+                var start = Vector2Int.RoundToInt(spot / WalkStep);
+                if (seen.Add(start)) queue.Enqueue(start);
+            }
+
+            Rect area = Bounds;
             while (queue.Count > 0)
             {
                 Vector2Int cell = queue.Dequeue();
                 Vector2 p = (Vector2)cell * WalkStep;
+                if (!area.Contains(p)) continue;
                 if (cell.x % 2 == 0 && cell.y % 2 == 0 && Walkable(p) > 0.12f && Height(p) > 0.25f && !InPassage(p) && !IsBlocked(p, 0.55f))
                 {
                     points.Add(OnGround(p));
@@ -563,7 +614,7 @@ namespace PAP.EditorTools
         }
 
         // cover는 (흙길이나 강바닥, 모래)의 양. 셰이더가 이 값으로 재질을 섞는다
-        private Color GroundColor(Vector3 at, Vector3 normal, out Vector2 cover)
+        public Color GroundColor(Vector3 at, Vector3 normal, out Vector2 cover)
         {
             var p = new Vector2(at.x, at.z);
             float noise = Mathf.PerlinNoise(p.x * 0.09f + Seed * 7f, p.y * 0.09f + 40f) * 0.65f + Mathf.PerlinNoise(p.x * 0.3f, p.y * 0.3f + Seed * 11f) * 0.35f;
@@ -592,6 +643,7 @@ namespace PAP.EditorTools
                 color = Color.Lerp(color, Hex("2A1E1C"), heat * 0.7f);
             }
 
+            if (Tint != null) return color * Tint(at);
             return at.y < 0f ? Shade(color, Mathf.Lerp(0.75f, 0.5f, -at.y / 5f)) : color;
         }
 
@@ -629,12 +681,13 @@ namespace PAP.EditorTools
                 for (float z = area.yMin; z < area.yMax; z += step)
                 {
                     var p = new Vector2(x + Range(random, -0.25f, 0.25f), z + Range(random, -0.25f, 0.25f));
-                    if (Inland(p) < 0.05f) continue;
+                    // 반듯하게 돌을 쌓은 방에는 거친 암벽을 세우지 않는다
+                    if (Inland(p) < 0.05f || (Rough != null && Rough(p) < 0.1f)) continue;
                     Vector2 slope = Gradient(p, 0.45f);
                     if (slope.magnitude < 1.5f) continue;
                     Vector2 up = slope.normalized;
                     float high = Height(p + up * 1.1f), low = Height(p - up * 1.1f);
-                    if (high - low < 1.1f || InPassage(p) || InRamp(p) || InWaterway(p) || BeachWeight(p, out _) > 0.35f) continue;
+                    if (high - low < 1.1f || InPassage(p) || InRamp(p) || Bare.Exists(spot => Vector2.Distance(p, new Vector2(spot.x, spot.y)) < spot.z) || InWaterway(p) || BeachWeight(p, out _) > 0.35f) continue;
                     if (taken.Exists(other => (other - p).sqrMagnitude < spacing * spacing)) continue;
                     taken.Add(p);
                     onCliff(p, high, Mathf.Max(low, -0.8f), up);

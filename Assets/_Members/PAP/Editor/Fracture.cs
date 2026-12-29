@@ -38,9 +38,12 @@ namespace PAP.EditorTools
         // 맞은 자리 위쪽이 이만큼 깨져 나가 움푹하다
         private readonly float bite;
 
-        public Fracture(float width, float height, float thickness, Vector2 impact, int seed, float bite = 0f)
+        // 윗선이 닳은 정도. 바닥에 까는 판이면 0으로 반듯하게 한다
+        private readonly float wear;
+
+        public Fracture(float width, float height, float thickness, Vector2 impact, int seed, float bite = 0f, float wear = 1f)
         {
-            (this.width, this.height, this.thickness, this.impact, this.seed, this.bite) = (width, height, thickness, impact, seed, bite);
+            (this.width, this.height, this.thickness, this.impact, this.seed, this.bite, this.wear) = (width, height, thickness, impact, seed, bite, wear);
             var random = new System.Random(seed);
             List<Vector2> seeds = Scatter(random);
             for (int i = 0; i < seeds.Count; i++)
@@ -133,7 +136,7 @@ namespace PAP.EditorTools
 
         // 닳고 깨진 윗선. 이보다 위는 이미 떨어져 나갔다
         private float Top(float x) =>
-            height - TopWear * Noise(new Vector2(x * 1.1f, 3f)) - 0.08f * Noise(new Vector2(x * 3f, 9f)) - bite * Mathf.Exp(-Mathf.Pow((x - impact.x) / 1.25f, 2f)) * Mathf.Lerp(0.8f, 1.1f, Noise(new Vector2(x * 1.6f, 14f)));
+            height - wear * (TopWear * Noise(new Vector2(x * 1.1f, 3f)) + 0.08f * Noise(new Vector2(x * 3f, 9f))) - bite * Mathf.Exp(-Mathf.Pow((x - impact.x) / 1.25f, 2f)) * Mathf.Lerp(0.8f, 1.1f, Noise(new Vector2(x * 1.6f, 14f)));
 
         private bool IsWorn(Vector2 p) => p.y > Top(p.x) - 0.08f;
 

@@ -18,6 +18,7 @@ Shader "PAP/Surface"
         _Smooth ("Extra Smoothness", Range(0, 1)) = 0
         _Dissolve ("Dissolve", Range(0, 1)) = 0
         _Bloom ("Bloom", Range(0, 1)) = 0
+        [Toggle] _Mood ("Isle Mood", Float) = 1
         [HideInInspector] _StencilMark ("Stencil Mark", Float) = 0
     }
     SubShader
@@ -29,8 +30,9 @@ Shader "PAP/Surface"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "PAPCommon.hlsl"
+        #include "PAPMood.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Layer, _Terrain, _PathLayer, _ShoreLayer, _CliffLayer, _Detail, _Bump, _Smooth, _Dissolve, _Bloom;
+            float _Layer, _Terrain, _PathLayer, _ShoreLayer, _CliffLayer, _Detail, _Bump, _Smooth, _Dissolve, _Bloom, _Mood;
         CBUFFER_END
         void ClipDissolve(float2 pixel)
         {
@@ -142,7 +144,19 @@ Shader "PAP/Surface"
                 if (_Terrain > 0.5)
                 {
                     float2 p = i.world.xz;
-                    t = Ground(p, _Layer);
+                    // 두 섬이 맞물린 땅은 꼭짓점에 두 재질(z = 앞 + 뒤 * 16)과 섞이는 정도(w)가 적혀 있다
+                    if (_Layer >= 0) t = Ground(p, _Layer);
+                    else
+                    {
+                        float pair = round(i.surface.z), second = floor(pair / 16.0);
+                        t = Ground(p, pair - second * 16.0);
+                        if (i.surface.w > 0.003)
+                        {
+                            Texel over = Ground(p, second);
+                            t = Mix(t, over, Edge(i.surface.w, over));
+                        }
+                    }
+
                     // 물이 들어온 뒤 물가가 초록으로 바뀐다
                     float green = saturate((i.bloom * 1.35 + wide * 0.7) * _Bloom) * step(0.02, i.bloom) * smoothstep(0.55, 0.85, n.y);
                     if (green > 0.01)
@@ -199,14 +213,16 @@ Shader "PAP/Surface"
                 albedo *= lerp(1.0, t.tint, _Detail);
                 // 볕에 바랜 곳과 때가 낀 곳
                 albedo *= 1.0 + wide * 0.34;
-                n = SafeNormal(n + bend * _Bump);
+                float rim = 0, wet = 0;
+                if (_Mood > 0.5) wet = ApplyMood(IsleMood(i.world, rim), i.world, n.y - _Terrain * saturate(i.surface.x) * 0.52, dot(t.tint, 0.333), albedo);
+                n = SafeNormal(n + bend * _Bump * (1.0 - wet * 0.4));
 
                 float ao = lerp(1.0, t.ao, _Detail);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 ao *= SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
                 #endif
 
-                float smooth = lerp(saturate(1.0 - t.rough) * 0.8, 0.9, _Smooth), alpha = 1;
+                float smooth = lerp(saturate(1.0 - t.rough) * 0.8, 0.9, max(_Smooth, wet * 0.55)), alpha = 1;
                 BRDFData brdf;
                 InitializeBRDFData(albedo, t.metal, 0.0, smooth, alpha, brdf);
                 float3 view = GetWorldSpaceNormalizeViewDir(i.world);
@@ -231,7 +247,7 @@ Shader "PAP/Surface"
                 LIGHT_LOOP_END
                 #endif
 
-                result += base * i.color.a * 2.5;
+                result += base * i.color.a * 2.5 + float3(0.55, 0.72, 0.80) * rim * 0.55;
 
                 // 멀수록 옅게 바랜다
                 float haze = saturate((distance(_WorldSpaceCameraPos, i.world) - 45.0) / 650.0) * 0.5;

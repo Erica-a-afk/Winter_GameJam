@@ -74,6 +74,11 @@ namespace PAP.EditorTools
                     new Patch(6, 5, 1.8f, 0.7f, "SnowLog", "FrostBush", "Pine_Small", "SnowDrift")
                 }
             },
+            ["Island_Under"] = new Theme
+            {
+                Trees = new string[0], Shrubs = new[] { "Crystal_A", "Crystal_B" }, ShrubCount = 9, Rocks = new[] { "Boulder_Slate" }, RockCount = 9,
+                Flowers = new[] { "IceShard", "SnowDrift" }, FlowerCount = 34, Patches = new Patch[0]
+            },
             ["Island_Volcano"] = new Theme
             {
                 Trees = new[] { "DeadTree" }, TreeCount = 30, Shrubs = new[] { "Ember_Rock", "Columns_Basalt", "CharredLog", "Vent" }, ShrubCount = 50,
@@ -99,7 +104,7 @@ namespace PAP.EditorTools
             this.root = root;
             this.props = props;
             random = new System.Random(plan.Seed * 31);
-            theme = Themes[plan.Name];
+            theme = Themes[plan.Theme ?? plan.Name];
         }
 
         public void Dress()
@@ -108,12 +113,14 @@ namespace PAP.EditorTools
             BuildPaths();
             Transform holder = BuildKit.Child(root, "Props", Vector3.zero);
             foreach (Patch patch in theme.Patches) ScatterPatch(holder, patch);
-            Scatter(holder, theme.Trees, theme.TreeCount, 3.1f, 1.5f, 1.4f, 0.85f, 1.25f, 0.4f, true);
-            Scatter(holder, theme.Rocks, theme.RockCount, 2.4f, 0.9f, 1.1f, 0.7f, 1.35f, 0.75f, true);
-            Scatter(holder, theme.Shrubs, theme.ShrubCount, 1.8f, 0.7f, 1f, 0.8f, 1.3f, 0.5f, true);
-            Scatter(holder, theme.Flowers, theme.FlowerCount, 0.7f, 0.2f, 0.5f, 0.8f, 1.2f, 0f, false);
+            Scatter(holder, theme.Trees, Dense(theme.TreeCount), 3.1f, 1.5f, 1.4f, 0.85f, 1.25f, 0.4f, true);
+            Scatter(holder, theme.Rocks, Dense(theme.RockCount), 2.4f, 0.9f, 1.1f, 0.7f, 1.35f, 0.75f, true);
+            Scatter(holder, theme.Shrubs, Dense(theme.ShrubCount), 1.8f, 0.7f, 1f, 0.8f, 1.3f, 0.5f, true);
+            Scatter(holder, theme.Flowers, Dense(theme.FlowerCount), 0.7f, 0.2f, 0.5f, 0.8f, 1.2f, 0f, false);
             BuildGrass();
         }
+
+        private int Dense(int count) => Mathf.RoundToInt(count * plan.Density);
 
         private void BuildCliffs()
         {
@@ -175,7 +182,7 @@ namespace PAP.EditorTools
             {
                 var steps = new LowPolyMesh();
                 Vector2 way = ramp.B - ramp.A;
-                Structures.Steps(steps, way.magnitude, ramp.HeightB - ramp.HeightA, ramp.HalfWidth, Color.Lerp(plan.Colors.Path, plan.Colors.RockLight, 0.5f), random.Next());
+                Structures.Steps(steps, way.magnitude, ramp.HeightB - ramp.HeightA, ramp.HalfWidth, plan.Rough != null && plan.Rough(ramp.A) < 0.1f ? Hex("B08A5E") : Color.Lerp(plan.Colors.Path, plan.Colors.RockLight, 0.5f), random.Next());
                 GameObject part = BuildKit.Part(root, "Steps", BuildKit.SaveMesh($"{plan.Name}_Steps_{plan.Ramps.IndexOf(ramp)}", steps.ToMesh()), BuildKit.Solid);
                 part.transform.localPosition = new Vector3(ramp.A.x, ramp.HeightA, ramp.A.y);
                 part.transform.localRotation = Quaternion.Euler(0f, Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg, 0f);
@@ -197,6 +204,8 @@ namespace PAP.EditorTools
         private bool IsFree(Vector2 p, float trailGap, float flatGap, float margin)
         {
             if (plan.Inland(p) < 0.9f || plan.Height(p) < 1.6f || plan.Walkable(p) < 0.25f || plan.InPassage(p) || plan.InRamp(p) || plan.InWaterway(p)) return false;
+            // 지하에서는 바위 천장 위와 돌을 쌓은 방을 비워 둔다
+            if (plan.Cave != null && (plan.Height(p) > IslandPlans.Ground + 0.5f || plan.Rough(p) < 0.1f)) return false;
             if (margin > 0.3f && Vector2.Distance(p, plan.BeachIn) < 4.6f) return false; // 입구 앞은 틔워 둔다
             if (plan.TrailDistance(p) < trailGap || plan.IsBlocked(p, margin)) return false;
             foreach (Vector3 flat in plan.Flats)
@@ -260,7 +269,7 @@ namespace PAP.EditorTools
             var mesh = new LowPolyMesh();
             Rect area = plan.Bounds;
             int done = 0;
-            for (int attempt = 0; attempt < theme.GrassCount * 12 && done < theme.GrassCount; attempt++)
+            for (int attempt = 0; attempt < Dense(theme.GrassCount) * 12 && done < Dense(theme.GrassCount); attempt++)
             {
                 var p = new Vector2(Range(random, area.xMin, area.xMax), Range(random, area.yMin, area.yMax));
                 float clump = Mathf.PerlinNoise(p.x * 0.21f + plan.Seed, p.y * 0.21f + 70f);

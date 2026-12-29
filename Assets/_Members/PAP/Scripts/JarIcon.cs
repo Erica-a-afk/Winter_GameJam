@@ -8,6 +8,7 @@ namespace PAP
     {
         private const float EdgeMargin = 104f;
         private const float ArrowDistance = 62f;
+        private const float FarthestView = 300f;
 
         [SerializeField] private IslandCamera islandCamera;
         [SerializeField] private Jar jar;
@@ -27,7 +28,9 @@ namespace PAP
         {
             Vector3 view = islandCamera.View.WorldToViewportPoint(jar.transform.position);
             bool isVisible = view.z > 0f && view.x > 0f && view.x < 1f && view.y > 0f && view.y < 1f;
-            icon.enabled = islandCamera.IsOnIsland && !isCutscene && jar.WasThrown && !jar.IsHeld && !isVisible;
+            // 거북이는 땅 위에 있고 항아리는 지하에 있으면(또는 반대면) 방향이 뜻이 없다
+            bool isNear = Mathf.Abs(view.z) < FarthestView;
+            icon.enabled = isNear && islandCamera.IsOnIsland && !isCutscene && jar.WasThrown && !jar.IsHeld && !isVisible;
             arrow.enabled = icon.enabled;
             if (!icon.enabled) return;
 

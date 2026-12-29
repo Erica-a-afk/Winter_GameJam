@@ -123,7 +123,7 @@ namespace PAP.EditorTools
             AssetDatabase.CreateAsset(IceSlide, path);
         }
 
-        private static Material GetSurface(string name)
+        internal static Material GetSurface(string name)
         {
             Material material = GetMaterial(name, "PAP/Surface");
             material.SetTexture("_DetailTex", Surfaces.Detail());
@@ -143,7 +143,7 @@ namespace PAP.EditorTools
             return material;
         }
 
-        private static Material GetMaterial(string name, string shader)
+        internal static Material GetMaterial(string name, string shader)
         {
             string path = $"{Root}/Materials/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

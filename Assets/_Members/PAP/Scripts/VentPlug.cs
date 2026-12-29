@@ -5,10 +5,10 @@ using UnityEngine;
 namespace PAP
 {
     /// <summary>
-    /// 용암이 차올라 막힌 바람 구멍. 바람개비를 돌려도 바람이 못 나온다.
-    /// 얼음을 부어 굳힌 다음, 금 간 껍질을 항아리로 깨야 구멍이 뚫린다.
+    /// 용암이 차올라 막힌 바람 구멍. 과녁을 맞혀도 바람이 못 나온다.
+    /// 얼음 수레가 용암 줄기를 끊으면 여기 고인 용암도 함께 식고, 금 간 껍질을 항아리로 깨면 구멍이 뚫린다.
     /// </summary>
-    public class VentPlug : MonoBehaviour, IPourTarget, IHittable
+    public class VentPlug : MonoBehaviour, IHittable
     {
         private const float CoolTime = 2.2f;
         private const float CoolRadius = 2.6f;
@@ -22,23 +22,20 @@ namespace PAP
         [SerializeField] private Rubble crust;
         [SerializeField] private Collider gapBlocker;
         [SerializeField] private ParticleSystem steam;
-        [Tooltip("막힌 바람이 용암을 밀어 올릴 때 튀는 불티")]
-        [SerializeField] private ParticleSystem embers;
+        [Tooltip("막힌 바람이 껍질의 금 사이로 새어 나올 때 이는 먼지")]
+        [SerializeField] private ParticleSystem leak;
         [SerializeField] private Cutscene cutscene;
 
-        private bool isCooled;
         private bool isCrusted;
 
         /// <summary>구멍이 뚫려 바람이 나올 수 있는지</summary>
         public bool IsOpen { get; private set; }
 
-        public bool Accepts(JarContent content) => !isCooled && content == JarContent.Ice;
-
-        public void Pour(JarContent content)
+        /// <summary>흘러들던 용암이 끊겨 식는다.</summary>
+        public IEnumerator Cool()
         {
-            isCooled = true;
             steam.Play();
-            StartCoroutine(cutscene.Play(Harden()));
+            return cutscene.Play(Harden());
         }
 
         public void Hit(Vector3 from)
@@ -50,13 +47,10 @@ namespace PAP
             crust.Scatter(from);
         }
 
-        /// <summary>막힌 채로 바람개비가 돌 때. 용암만 부글거린다.</summary>
-        public void Strain()
-        {
-            if (!isCooled) embers.Play();
-        }
+        /// <summary>막힌 채로 과녁을 맞혔을 때. 금 사이로 바람이 조금 샌다.</summary>
+        public void Strain() => leak.Play();
 
-        // 부은 자리부터 검게 식고, 다 식으면 갈라진 껍질이 솟는다
+        // 한가운데부터 검게 식고, 다 식으면 갈라진 껍질이 솟는다
         private IEnumerator Harden()
         {
             Material skin = lava.material;

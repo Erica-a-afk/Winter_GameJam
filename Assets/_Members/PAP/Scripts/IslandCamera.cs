@@ -83,6 +83,16 @@ namespace PAP
             target = turtle;
         }
 
+        /// <summary>화면이 덮여 있는 동안 지하나 다른 섬의 화면으로 바로 넘어간다.</summary>
+        public IEnumerator Jump(Island destination, Transform turtle)
+        {
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            UseArea(destination.FindArea(turtle.position));
+            Follow(destination, turtle);
+            yield return WaitForBlend();
+            SetBlend(AreaBlend);
+        }
+
         private void UseArea(CameraArea next)
         {
             if (next == area) return;

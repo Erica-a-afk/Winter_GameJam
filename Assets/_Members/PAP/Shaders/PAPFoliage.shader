@@ -15,6 +15,7 @@ Shader "PAP/Foliage"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "PAPCommon.hlsl"
+        #include "PAPMood.hlsl"
         TEXTURE2D(_LeafTex); SAMPLER(sampler_LeafTex);
         // 잎 밖은 버리고, 잎맥과 잎마다 다른 밝기를 돌려준다. 멀어질수록 잎이 사라져 보이지 않게 기준을 낮춘다
         float3 CutLeaf(float2 uv)
@@ -61,6 +62,8 @@ Shader "PAP/Foliage"
                 float3 n = SafeNormal(i.normal);
                 float patch = ValueNoise(i.world.xz * 0.35) - 0.5;
                 float3 albedo = i.color * CutLeaf(i.uv) * (1.0 + patch * 0.4 * float3(1.3, 1.0, 0.5));
+                float rim;
+                ApplyMood(IsleMood(i.world, rim), i.world, n.y * 0.5 + 0.42, 1.0, albedo);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 float shadow = light.shadowAttenuation;
                 float lit = saturate((dot(n, light.direction) + 0.3) / 1.3) * shadow;

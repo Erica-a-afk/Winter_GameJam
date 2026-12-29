@@ -31,6 +31,9 @@ namespace PAP.EditorTools
         // 마지막 장면에서 섬들을 두르는 등딱지의 반지름
         private static readonly Vector2 ShellSize = new Vector2(152f, 130f);
 
+        /// <summary>해의 기울기와 방향. 동굴 천장의 구멍도 이 각도에 맞춰 뚫는다.</summary>
+        public static readonly Vector3 SunAngles = new Vector3(38f, -52f, 0f);
+
         public static readonly Dictionary<string, GameObject> Props = new Dictionary<string, GameObject>();
 
         [MenuItem("PAP/월드 다시 만들기 (프리팹·씬 덮어씀)")]
@@ -49,7 +52,9 @@ namespace PAP.EditorTools
             BuildKit.CreateMaterials();
             CreateProps();
             GameObject jar = ActorBuilder.CreateJar(), turtle = ActorBuilder.CreateTurtle();
+            // 지하는 지도에 없는 여섯째 땅이다. 언제나 맨 뒤에 둔다
             List<IslandPlan> plans = IslandPlans.All();
+            plans.Add(UnderPlan.Create());
             List<GameObject> islands = plans.Select(CreateIsland).ToList();
             CreateScene(plans, islands, turtle, jar);
             AssetDatabase.SaveAssets();
@@ -64,6 +69,7 @@ namespace PAP.EditorTools
                 "Desert" => (Surface.Sand, Surface.Dirt),
                 "Ice" => (Surface.Snow, Surface.Stone),
                 "Volcano" => (Surface.Ash, Surface.Dirt),
+                "Under" => (Surface.Stone, Surface.Stone),
                 _ => (Surface.Grass, Surface.Dirt)
             };
             return BuildKit.Ground("Ground_" + island, ground, path);
@@ -95,7 +101,13 @@ namespace PAP.EditorTools
             var points = new List<Vector3>();
             var zones = new List<int>();
             plan.BakeWalk(points, zones);
-            WalkPruner.Prune(root.transform, spawn.localPosition, points, zones);
+            WalkPruner.Prune(root.transform, spawn.localPosition, plan.Starts.Select(start => plan.OnGround(start)).ToList(), points, zones);
+            foreach ((Vector3 point, string zone) in plan.Rests)
+            {
+                points.Add(point);
+                zones.Add(plan.LockedAreas.FindIndex(locked => locked.Name == zone));
+            }
+
             foreach (River river in root.GetComponentsInChildren<River>()) MoveLanding(river, points, zones);
 
             BuildKit.SetFields(island, ("terrain", terrainCollider), ("spawnPoint", spawn), ("shorePoint", shore), ("hoverRing", hover));
@@ -107,7 +119,7 @@ namespace PAP.EditorTools
         }
 
         // 구역 하나가 한 화면에 들어오는 거리에 고정 카메라를 둔다
-        private static CameraArea CreateRoom(Transform root, IslandPlan.Room room)
+        internal static CameraArea CreateRoom(Transform root, IslandPlan.Room room)
         {
             var center = new Vector3(room.Center.x, room.Height, room.Center.y);
             Transform holder = BuildKit.Child(root, "Area_" + room.Name, Vector3.zero);
@@ -117,16 +129,15 @@ namespace PAP.EditorTools
             box.center = center;
             box.size = new Vector3(room.Half.x * 2f, 0.5f, room.Half.y * 2f);
             var area = holder.gameObject.AddComponent<CameraArea>();
-            BuildKit.SetFields(area, ("area", box), ("shot", BuildKit.CreateShot(holder, "CM " + room.Name, center, RoomDistance(room), room.Pitch, 0)));
+            BuildKit.SetFields(area, ("area", box), ("shot", BuildKit.CreateShot(holder, "CM " + room.Name, center + Vector3.back * room.Lower, RoomDistance(room), room.Pitch, 0)));
             BuildKit.SetFlag(area, "isIndoor", room.IsIndoor);
             return area;
         }
 
         private static float RoomDistance(IslandPlan.Room room)
         {
-            const float nearMargin = 1.08f;
             float half = Mathf.Tan(BuildKit.AreaFov * 0.5f * Mathf.Deg2Rad);
-            return Mathf.Max(room.Half.x / (half * ViewAspect), room.Half.y * Mathf.Sin(room.Pitch * Mathf.Deg2Rad) / half * nearMargin);
+            return Mathf.Max(room.Half.x / (half * ViewAspect), room.Half.y * Mathf.Sin(room.Pitch * Mathf.Deg2Rad) / half * room.Margin);
         }
 
         private static float RoomMargin(IslandPlan.Room room, Vector3 point)
@@ -138,7 +149,7 @@ namespace PAP.EditorTools
         }
 
         // 거북이가 갈 수 있는데 어느 화면에도 넉넉히 잡히지 않는 땅이 없어질 때까지, 가장 많이 메우는 자리에 카메라를 더한다
-        private static void CoverGaps(IslandPlan plan, List<Vector3> walkPoints)
+        internal static void CoverGaps(IslandPlan plan, List<Vector3> walkPoints)
         {
             // 화면을 넘기는 기준(Island.EdgeMargin)보다 여유 있게 잡는다
             const float enough = 0.28f;
@@ -233,7 +244,8 @@ namespace PAP.EditorTools
             }
 
             BuildKit.NoShadow(BuildKit.Part(world, "Sea", BuildKit.SaveMesh("Sea", CreateSea()), BuildKit.Sea));
-            PlaceSeaRocks(world, plans);
+            PlaceSeaRocks(world, plans.Where(plan => plan.Cave == null).ToList());
+            ConnectPassages(islands);
 
             Transform hub = BuildKit.Child(null, "HubPoint", HubPoint);
             hub.rotation = Quaternion.Euler(0f, 180f, 0f);
@@ -247,29 +259,62 @@ namespace PAP.EditorTools
             ConnectEnding(islands, islandCamera);
 
             var map = new GameObject("WorldMap").AddComponent<WorldMap>();
-            BuildKit.SetFields(map, ("islandCamera", islandCamera), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("jar", jar), ("jarGlint", BuildKit.CreateGlint(null)));
-            BuildKit.SetArray(map, "islands", islands);
+            BuildKit.SetFields(map, ("islandCamera", islandCamera), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("jar", jar), ("jarGlint", BuildKit.CreateGlint(null)),
+                ("fade", CreateFade()), ("caveMouth", islands[3].transform.Find("ThinFloor")));
+            BuildKit.SetArray(map, "islands", islands.Where((_, i) => plans[i].Cave == null).ToList());
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        // 땅 위와 지하의 계단과 구멍을 같은 이름끼리 잇는다
+        private static void ConnectPassages(List<Island> islands)
+        {
+            foreach (Island island in islands)
+                foreach (Passageway way in island.GetComponentsInChildren<Passageway>(true))
+                {
+                    string arrival = way.name.Replace("Way_", "Arrive_");
+                    Island destination = islands.First(other => other != island && other.transform.Find(arrival) != null);
+                    BuildKit.SetFields(way, ("destination", destination), ("arrival", destination.transform.Find(arrival)));
+                }
+        }
+
+        // 떨어지거나 지하를 오갈 때 화면을 덮는 검은 막
+        internal static ScreenFade CreateFade()
+        {
+            var holder = new GameObject("FadeCanvas", typeof(Canvas));
+            var canvas = holder.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var cover = new GameObject("Cover", typeof(Image)).GetComponent<Image>();
+            cover.transform.SetParent(holder.transform, false);
+            cover.rectTransform.anchorMin = Vector2.zero;
+            cover.rectTransform.anchorMax = Vector2.one;
+            cover.rectTransform.sizeDelta = Vector2.zero;
+            cover.color = Color.clear;
+            cover.raycastTarget = false;
+            cover.enabled = false;
+            var fade = holder.AddComponent<ScreenFade>();
+            BuildKit.SetFields(fade, ("cover", cover));
+            return fade;
         }
 
         // 항아리를 놓고, 섬을 넘나드는 장치들을 잇는다
         private static Jar ConnectStory(List<IslandPlan> plans, List<Island> islands, GameObject jarPrefab)
         {
-            Transform river = islands[2].transform, desert = islands[1].transform, ice = islands[3].transform;
+            Transform river = islands[2].transform, desert = islands[1].transform;
             GameObject jar = BuildKit.Spawn(jarPrefab, null);
             jar.transform.position = river.position + plans[2].OnGround(IslandPlans.JarSpot, ActorBuilder.JarHeight + 0.02f);
 
             BuildKit.SetFields(new GameObject("FloodStory").AddComponent<FloodStory>(),
                 ("dam", river.GetComponentInChildren<Dam>()), ("bloom", desert.GetComponentInChildren<DesertBloom>()), ("damScene", FindScene(river, "DamScene")), ("desertScene", FindScene(desert, "DesertScene")));
 
-            // 항아리를 주고받는 길목. 0 평지, 1 사막, 2 강, 3 얼음, 4 화산. 화산은 절벽 위에서 강으로만 내려 던진다
-            int[][] straits = { new[] { 1, 2 }, new[] { 0, 2, 3 }, new[] { 0, 1 }, new[] { 1, 4 }, new int[0] };
+            // 항아리를 주고받는 길목. 0 평지, 1 사막, 2 강, 3 얼음, 4 화산. 화산에서 강으로는 절벽 위에서 내려 던지기만 한다
+            int[][] straits = { new[] { 1, 2 }, new[] { 0, 2, 3 }, new[] { 0, 1 }, new[] { 1, 4 }, new[] { 3 } };
             for (int i = 0; i < straits.Length; i++) BuildKit.SetArray(islands[i], "neighbours", straits[i].Select(n => (Object)islands[n]).ToList());
             BuildKit.SetFields(islands[4], ("belowCliff", islands[2]));
 
-            // 얼음 절벽 밑으로 떨어진 항아리는 화산에서 되던질 수 없으니 물살이 얼음 쪽으로 돌려보낸다
-            var current = BuildKit.Child(null, "SeaCurrent", ice.position + new Vector3(IslandPlans.IceStrait.x, 0f, IslandPlans.IceStrait.y)).gameObject.AddComponent<SeaCurrent>();
-            BuildKit.SetFields(current, ("destination", islands[3]), ("shore", ice.Find("CurrentShore")));
+            // 두 섬을 잇는 굴은 한쪽을 깨면 양쪽이 함께 뚫린다
+            BurrowPlug[] plugs = islands.SelectMany(island => island.GetComponentsInChildren<BurrowPlug>()).ToArray();
+            foreach (BurrowPlug plug in plugs) BuildKit.SetFields(plug, ("other", plugs.First(p => p != plug && p.name == plug.name)));
             return jar.GetComponent<Jar>();
         }
 
@@ -296,7 +341,7 @@ namespace PAP.EditorTools
         private static Cutscene FindScene(Transform island, string name) => island.GetComponentsInChildren<Cutscene>(true).First(cutscene => cutscene.name == name);
 
         // 물결이 실제로 출렁이도록 촘촘한 격자로 만들고, 바깥은 멀리까지 넓게 편다
-        private static Mesh CreateSea()
+        internal static Mesh CreateSea()
         {
             const int cells = 240;
             const float inner = 1.6f;
@@ -393,7 +438,7 @@ namespace PAP.EditorTools
             }
         }
 
-        private static void CreateLighting()
+        internal static void CreateLighting(string profile = "PAP_PostProcess")
         {
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
@@ -401,20 +446,20 @@ namespace PAP.EditorTools
             sun.intensity = 1.8f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 1f;
-            sun.transform.rotation = Quaternion.Euler(38f, -52f, 0f);
+            sun.transform.rotation = Quaternion.Euler(SunAngles);
 
             var volume = new GameObject("PostProcess").AddComponent<Volume>();
             volume.isGlobal = true;
-            volume.sharedProfile = CreateProfile();
+            volume.sharedProfile = CreateProfile(profile);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.36f, 0.42f, 0.52f);
             RenderSettings.skybox = null;
             RenderSettings.fog = false;
         }
 
-        private static VolumeProfile CreateProfile()
+        private static VolumeProfile CreateProfile(string name)
         {
-            string path = BuildKit.Root + "/Settings/PAP_PostProcess.asset";
+            string path = $"{BuildKit.Root}/Settings/{name}.asset";
             AssetDatabase.DeleteAsset(path);
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
