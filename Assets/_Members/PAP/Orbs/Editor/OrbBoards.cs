@@ -76,7 +76,9 @@ namespace PAP.Orbs.EditorTools
             foreach (Board board in layout.Boards.Where(HasReset))
             {
                 Vector2 beside = boards.resets[board] = ResetSpots.All[Straits.NameOf(site.Plan)][board.Name];
-                site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 1.6f));
+                // 벼랑에서 떨어진 돌이나 풀이 발판과 종 밑에서 삐져나오지 않게 넉넉히 비운다
+                site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 2.3f));
+                site.Plan.Paved.Add(new Vector3(beside.x, beside.y + 1.6f, 1.7f));
             }
 
             foreach (IGrouping<OrbTheme, Board> group in layout.Boards.GroupBy(board => board.Orb))

@@ -25,7 +25,7 @@ namespace PAP.Orbs.EditorTools
                 ["cR"] = new Vector2(-37.3f, 23.8f),
                 ["aI"] = new Vector2(-32.3f, -1.8f),
                 ["bI"] = new Vector2(2.3f, -9.9f),
-                ["cI"] = new Vector2(-27.8f, 31.3f),
+                ["cI"] = new Vector2(-37.3f, 28.3f),
                 ["aV"] = new Vector2(-32.8f, -2.3f),
                 ["bV"] = new Vector2(2.3f, -9.9f),
                 ["cV"] = new Vector2(-37.3f, 24f)

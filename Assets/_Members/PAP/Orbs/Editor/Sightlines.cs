@@ -26,7 +26,9 @@ namespace PAP.Orbs.EditorTools
             List<Vector3> targets = Targets(site, layout);
             Vector3 toEye = Quaternion.Euler(LowPitch, 0f, 0f) * Vector3.back;
             // 되돌리는 발판과 그 뒤의 손잡이 위에 걸친 것도 치운다
-            Vector3[] plates = root.GetComponentsInChildren<ResetPlate>(true).SelectMany(plate => new[] { plate.transform.position, plate.transform.position + Vector3.forward * 1.6f }).ToArray();
+            Vector3[] plates = root.GetComponentsInChildren<ResetPlate>(true).SelectMany(plate => new[] { plate.transform.position, plate.transform.position + Vector3.forward * 1.6f })
+                // 굴의 문 앞을 막고 선 것도 치운다
+                .Concat(layout.Burrows.SelectMany(burrow => burrow.Mouths).SelectMany(mouth => new[] { 2.6f, 4.2f }.Select(front => root.TransformPoint(site.Plan.OnGround(mouth + Vector2.down * front))))).ToArray();
             var gone = new List<string>();
             var wide = new HashSet<string>();
             foreach (GameObject thing in Decor(root))

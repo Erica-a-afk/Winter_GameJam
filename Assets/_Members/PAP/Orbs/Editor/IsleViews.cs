@@ -54,6 +54,10 @@ namespace PAP.Orbs.EditorTools
                     .Where(at => OrbBoards.Distance(area, new Vector2(at.x, at.z)) < ResetReach)
                     .SelectMany(at => new[] { at + new Vector3(-ResetHalf, 0f, -ResetHalf), at + new Vector3(ResetHalf, 0f, -ResetHalf), at + new Vector3(-ResetHalf, BellHeight, BellBack), at + new Vector3(ResetHalf, BellHeight, BellBack) });
                 Vector3[] whole = corners.Concat(resets).ToArray();
+                // 발판이 한쪽으로 나가 있으면 화면을 넓히는 대신 그쪽으로 조금 옮긴다. 들어서는 구역은 그대로 둔다
+                Vector2 slide = new Vector2((whole.Min(at => at.x) + whole.Max(at => at.x)) * 0.5f - room.Center.x, 0f);
+                room.Center += slide;
+                room.ZoneOffset -= slide;
                 List<(Vector2 Half, float Lower)> frames = Pitches.Select(pitch => Frame(room, pitch, whole, prizes)).ToList();
                 var hidden = new int[Pitches.Length];
                 int total = 0;
