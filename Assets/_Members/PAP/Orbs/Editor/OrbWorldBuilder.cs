@@ -63,7 +63,7 @@ namespace PAP.Orbs.EditorTools
 
             foreach (Isle isle in isles) isle.Island.transform.position = Straits.PlaceOf(isle.Recipe.Name);
             foreach (Isle isle in isles)
-                foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target), isle.Recipe.Name);
+                foreach ((LaunchSpot spot, string target) in isle.Parts.Launches) Aim(spot, isles.FirstOrDefault(other => other.Recipe.Name == target), isle);
             WorldOrb plainOrb = orbs[0];
             for (int i = 1; i < isles.Length; i++)
             {
@@ -105,6 +105,7 @@ namespace PAP.Orbs.EditorTools
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>());
+            ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
         }
@@ -267,12 +268,13 @@ namespace PAP.Orbs.EditorTools
         }
 
         // 해협을 사이에 둔 두 자리를 잇는다. 던지는 쪽이 벼랑이라 건너편에서 되던질 수는 없다
-        private static void Aim(LaunchSpot spot, Isle target, string source)
+        private static void Aim(LaunchSpot spot, Isle target, Isle source)
         {
             if (target == null) return;
-            Transform nest = target.Parts.Nests[source];
+            Transform nest = target.Parts.Nests[source.Recipe.Name];
             Face(spot.transform, nest.position);
             BuildKit.SetFields(spot, ("landing", nest));
+            ThrowViews.Fit(source.Island.transform, ThrowViews.NameOf(source.Recipe.Name, target.Recipe.Name), spot.transform, nest);
         }
 
         private static void Face(Transform spot, Vector3 to) =>
