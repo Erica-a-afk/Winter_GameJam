@@ -9,6 +9,15 @@ namespace PAP.Orbs
         [SerializeField] private PressStone press;
         [SerializeField] private YardResult[] results;
 
+        public bool IsPressed => press.IsPressed;
+
+        /// <summary>저장해 둔 대로 이미 눌려 있고, 그 결과도 일어나 있다.</summary>
+        public void PressNow()
+        {
+            press.PressNow();
+            foreach (YardResult result in results) result.Restore();
+        }
+
         public override IEnumerator Meet(Cart cart, Vector3 way, int rolled)
         {
             bool wasPressed = press.IsPressed;

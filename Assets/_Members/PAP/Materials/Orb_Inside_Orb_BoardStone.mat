@@ -37,11 +37,12 @@ Material:
     - _Bloom: 0
     - _Bump: 1
     - _CliffLayer: 0
+    - _Cover: 0.35
     - _Detail: 1
     - _Dissolve: 0
     - _Layer: -1
     - _Mood: 0
-    - _Moss: 0.2
+    - _Moss: 0
     - _PathLayer: 5
     - _ShoreLayer: 6
     - _Smooth: 0

@@ -19,6 +19,7 @@ namespace PAP.Orbs
         private const float SinkDepth = 1.9f, SinkTime = 0.7f, BuriedDepth = 6f;
         // 수레 바퀴가 선로와 얼음에 닿는 높이
         private const float CartDrop = 0.04f;
+        private const float ExitDepth = 0.1f;
         private const int MostSteps = 60;
 
         // 칸의 종류. a와 b는 물이나 용암이 닿으면 바뀌는 칸이다
@@ -59,6 +60,61 @@ namespace PAP.Orbs
 
         protected override Transform[] Pieces => stones.Select(stone => stone.transform).Concat(carts.Select(cart => cart.transform)).ToArray();
 
+        public override bool IsStill => !isMoving;
+
+        // 돌마다 넷, 수레마다 셋, 물길 칸마다 하나, 맨 끝은 바뀐 자리 둘
+        public override int[] Note() => stones.SelectMany(stone => new[] { stone.Cell.x, stone.Cell.y, stone.IsSettled ? 1 : 0, sunk.Contains(stone) ? 1 : 0 })
+            .Concat(carts.SelectMany(cart => new[] { cart.Cell.x, cart.Cell.y, sunk.Contains(cart) ? 1 : 0 })).Concat(tiles.Select(tile => tile.Turns))
+            .Append(changed.Contains(FirstZone) ? 1 : 0).Append(changed.Contains(SecondZone) ? 1 : 0).ToArray();
+
+        protected override void Recall(int[] note)
+        {
+            int at = 0;
+            foreach (PushStone stone in stones)
+            {
+                stone.Place(new Vector2Int(note[at], note[at + 1]), note[at + 2] == 1);
+                if (note[at + 3] == 1) Bury(stone, stone.Cell);
+                at += 4;
+            }
+
+            foreach (Cart cart in carts)
+            {
+                cart.Cell = new Vector2Int(note[at], note[at + 1]);
+                cart.transform.position = CartPlace(cart.Cell);
+                if (note[at + 2] == 1) Bury(cart, cart.Cell);
+                at += 3;
+            }
+
+            foreach (ChannelTile tile in tiles) tile.SetTurns(note[at++]);
+            foreach (char zone in new[] { FirstZone, SecondZone })
+            {
+                if (note[at++] == 0) continue;
+                changed.Add(zone);
+                foreach (MixSpot spot in spots)
+                    if (rows[spot.Cell.y][spot.Cell.x] == zone) spot.OpenNow();
+            }
+
+            if (!IsSolved) return;
+            Flow();
+            if (exit != null) exitPlate.localPosition += Vector3.down * ExitDepth;
+            if (!hasPlug) return;
+            press.PressNow();
+            // 들이받은 수레는 누름쇠에 붙어 있다
+            foreach (Cart cart in carts)
+            {
+                Vector2Int gap = plug - cart.Cell;
+                if (cart.IsHeavy && Mathf.Abs(gap.x) + Mathf.Abs(gap.y) == 1) cart.transform.position += transform.TransformDirection(new Vector3(gap.x, 0f, gap.y)) * (PressStone.Gap + PressStone.Depth);
+            }
+        }
+
+        // 저장해 둔 대로 이미 가라앉아 디딤돌이 되어 있다
+        private void Bury(Component piece, Vector2Int cell)
+        {
+            sunk.Add(piece);
+            spots.First(spot => spot.Cell == cell).OpenNow();
+            piece.transform.position += Vector3.down * (SinkDepth + BuriedDepth);
+        }
+
         private void Awake()
         {
             for (int i = 0; i < railCells.Length; i++) rails[railCells[i]] = railLinks[i];
@@ -80,7 +136,7 @@ namespace PAP.Orbs
         private void Update()
         {
             if (exit == null || !IsMerged || IsSolved || isMoving || FindTurtle(exit) == null) return;
-            exitPlate.DOLocalMoveY(-0.1f, 0.3f).SetRelative().SetLink(gameObject);
+            exitPlate.DOLocalMoveY(-ExitDepth, 0.3f).SetRelative().SetLink(gameObject);
             Solve();
         }
 
@@ -223,6 +279,7 @@ namespace PAP.Orbs
         private IEnumerator Drown(Component piece, Vector2Int cell)
         {
             sunk.Add(piece);
+            SoundPlayer.Play(Sound.LavaSink, piece.transform.position);
             spots.First(spot => spot.Cell == cell).Open(SinkTime * 0.4f);
             yield return piece.transform.DOMoveY(-SinkDepth, SinkTime).SetRelative().SetEase(Ease.InSine).SetLink(piece.gameObject).WaitForCompletion();
             // 판이 숨었다 다시 켜져도 바닥 위로 비치지 않게 깊이 묻는다

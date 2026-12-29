@@ -22,11 +22,13 @@ namespace PAP.Orbs
         private const float SinkTime = 1.3f, SinkSpread = 0.8f;
         // 바깥 덩이가 떨어져 있던 거리와, 맞물리며 눌렸다 돌아오는 깊이
         private const float Drift = 13f, Dip = 0.3f, DipTime = 0.4f;
-        private const float RefugeGap = 1.3f;
         // 이보다 낮은 땅에 놓인 구슬은 물이 다시 차기 전에 옮긴다
         private const float WetHeight = 2f;
 
         private static readonly List<MergeSite> Sites = new List<MergeSite>();
+
+        // 차례는 OrbTheme과 같다
+        private static readonly Sound[] MoodSounds = { Sound.MoodPlain, Sound.MoodDesert, Sound.MoodRiver, Sound.MoodIce, Sound.MoodVolcano };
 
         [SerializeField] private Island island;
         [SerializeField] private Transform seat;
@@ -85,6 +87,25 @@ namespace PAP.Orbs
 
         public void Insert(WorldOrb orb) => StartCoroutine(Run(Merge(orb.Theme)));
 
+        /// <summary>저장해 둔 대로 구슬이 이미 꽂혀 있다. 땅은 바로 솟아 있고 풀과 조각만 조용히 따라온다.</summary>
+        public void Restore(OrbTheme theme)
+        {
+            isReserved = true;
+            StartCoroutine(Run(Revive(theme)));
+        }
+
+        private IEnumerator Revive(OrbTheme theme)
+        {
+            foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
+            risen = worlds[(int)theme];
+            if (risen != null) risen.gameObject.SetActive(true);
+            holeWall.enabled = false;
+            yield return ChangeAll(theme, null, PuzzlesOf(theme));
+            foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
+            Current = theme;
+            Changed?.Invoke();
+        }
+
         public void Remove()
         {
             isReserved = false;
@@ -102,6 +123,8 @@ namespace PAP.Orbs
         private IEnumerator Merge(OrbTheme theme)
         {
             foreach (MergePuzzle puzzle in Residents(theme)) puzzle.Withdraw();
+            SoundPlayer.Play(Sound.IsleRise, seat.position);
+            SoundPlayer.Play(MoodSounds[(int)theme], seat.position);
             yield return scene.Play(ChangeAll(theme, Rise((int)theme), PuzzlesOf(theme)));
             foreach (MergePuzzle puzzle in PuzzlesOf(theme)) puzzle.Merge();
             Current = theme;
@@ -150,7 +173,8 @@ namespace PAP.Orbs
                 Vector3 away = ways[order[i]] * Drift;
                 float start = i * gap;
                 piece.localPosition = away + Vector3.down * SinkDepth;
-                joining.InsertCallback(start, splash.Play);
+                joining.InsertCallback(start, () => Splash(splash));
+                joining.InsertCallback(start + RiseTime, () => SoundPlayer.Play(Sound.LandJoin, splash.transform.position));
                 joining.Insert(start, piece.DOLocalMoveY(0f, RiseTime * 0.7f).SetEase(Ease.OutCubic));
                 joining.Insert(start, piece.DOLocalMoveX(0f, RiseTime).SetEase(Ease.InCubic));
                 joining.Insert(start, piece.DOLocalMoveZ(0f, RiseTime).SetEase(Ease.InCubic));
@@ -165,6 +189,7 @@ namespace PAP.Orbs
         {
             if (risen == null) yield break;
             holeWall.enabled = true;
+            SoundPlayer.Play(Sound.IsleSink, seat.position);
             int[] order = Nearest();
             float gap = SinkSpread / order.Length;
             Sequence parting = DOTween.Sequence().SetLink(gameObject);
@@ -173,7 +198,7 @@ namespace PAP.Orbs
                 int index = order[order.Length - 1 - i];
                 Vector3 away = ways[index] * Drift + Vector3.down * SinkDepth;
                 parting.Insert(i * gap, risen.GetChild(index).DOLocalMove(away, SinkTime).SetEase(Ease.InCubic));
-                parting.InsertCallback(i * gap + SinkTime * 0.6f, splashes[index].Play);
+                parting.InsertCallback(i * gap + SinkTime * 0.6f, () => Splash(splashes[index]));
             }
 
             yield return parting.WaitForCompletion();
@@ -183,18 +208,23 @@ namespace PAP.Orbs
             risen = null;
         }
 
+        private static void Splash(ParticleSystem splash)
+        {
+            splash.Play();
+            SoundPlayer.Play(Sound.LandSplash, splash.transform.position);
+        }
+
         // 받침에서 가까운 덩이부터 센 차례
         private int[] Nearest() =>
             Enumerable.Range(0, splashes.Length).OrderBy(i => (splashes[i].transform.position - seat.position).sqrMagnitude).ToArray();
 
         private void RescueOrbs()
         {
-            int count = 0;
             foreach (WorldOrb orb in WorldOrb.All)
             {
                 if (!orb.IsLoose || !island.Contains(orb.transform.position)) continue;
                 bool isOnWorld = !MergePuzzle.IsOnIsle(terrain, orb.transform.position), isLow = orb.transform.position.y < WetHeight;
-                if (isOnWorld || isLow) orb.HopTo(refuge.position + refuge.right * (count++ * RefugeGap));
+                if (isOnWorld || isLow) orb.HopTo(refuge.position);
             }
         }
     }

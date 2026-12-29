@@ -7,7 +7,7 @@ namespace PAP.Orbs
     /// <summary>밟으면 퍼즐이 처음으로 돌아가는 발판.</summary>
     public class ResetPlate : MonoBehaviour
     {
-        private const float PressDepth = 0.11f;
+        private const float PressDepth = 0.14f;
         private const float PressTime = 0.18f;
 
         [SerializeField] private BoxCollider sensor;
@@ -24,7 +24,9 @@ namespace PAP.Orbs
             isPressed = pressed;
             plate.DOKill();
             plate.DOLocalMoveY(pressed ? -PressDepth : 0f, PressTime).SetLink(gameObject);
-            if (pressed) Pressed?.Invoke();
+            if (!pressed) return;
+            SoundPlayer.Play(Sound.PlateDown, transform.position);
+            Pressed?.Invoke();
         }
     }
 }

@@ -49,6 +49,7 @@ namespace PAP.Orbs.EditorTools
         public static void Build()
         {
             BuildKit.CreateMaterials();
+            SoundBuilder.Prepare();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Transform world = new GameObject("World").transform;
             Isle[] isles = TypeCache.GetTypesDerivedFrom<IsleRecipe>().Where(type => !type.IsAbstract).Select(type => (IsleRecipe)Activator.CreateInstance(type)).OrderBy(recipe => recipe.Order).Select(recipe => Create(world, recipe)).ToArray();
@@ -60,6 +61,7 @@ namespace PAP.Orbs.EditorTools
             {
                 OrbWorlds inside = isle.Parts.Worlds[(int)isle.Recipe.Orb];
                 orbs.Add(inside == null ? null : OrbKit.Orb(isle.Recipe.Orb, inside, isle.Recipe.Glass));
+                if (orbs[^1] != null) OrbKit.Haunt(isle.Parts.Heart, orbs[^1]);
             }
 
             foreach (Isle isle in isles) isle.Island.transform.position = Straits.PlaceOf(isle.Recipe.Name);
@@ -97,7 +99,8 @@ namespace PAP.Orbs.EditorTools
 
             var game = new GameObject("OrbGame").AddComponent<OrbGame>();
             IslandCamera islandCamera = CreateCamera(center, distance);
-            BuildKit.SetFields(game, ("title", TitleBuilder.Build(center, islandCamera)), ("islandCamera", islandCamera),("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
+            TitleScreen title = TitleBuilder.Build(center, islandCamera);
+            BuildKit.SetFields(game, ("title", title), ("islandCamera", islandCamera), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
             BuildKit.SetArray(game, "islands", isles.Select(isle => (Object)isle.Island).ToList());
             BuildKit.SetArray(game, "seaWalls", isles.Select(isle => (Object)isle.Island.transform.Find(SeaWall).GetComponent<Collider>()).ToList());
             var mood = game.gameObject.AddComponent<OrbMood>();
@@ -106,9 +109,23 @@ namespace PAP.Orbs.EditorTools
             OrbEnding.Build(isles.Select(isle => (isle.Island.transform, isle.Parts.Heart)).ToArray(), center, distance);
             // 구슬을 꽂기 전의 모습으로 저장한다
             foreach (OrbWorlds orb in isles.SelectMany(isle => isle.Parts.Worlds).Where(orb => orb != null)) orb.Root.gameObject.SetActive(false);
+            Camera view = Camera.main;
+            BuildKit.SetFields(game, ("guide", KeyGuideBuilder.Build(turtle.GetComponent<Turtle>(), plainOrb)));
+            OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
+            var progress = game.gameObject.AddComponent<Progress>();
+            BuildKit.SetFields(progress, ("turtle", turtle.GetComponent<Turtle>()));
+            BuildKit.SetArray(progress, "isles", isles.Select(isle => (Object)isle.Island).ToList());
+            BuildKit.SetArray(progress, "sites", isles.Select(isle => (Object)isle.Site.Root.GetComponentInChildren<MergeSite>()).ToList());
+            BuildKit.SetArray(progress, "hearts", isles.Select(isle => (Object)isle.Parts.Heart).ToList());
+            BuildKit.SetArray(progress, "orbs", orbs.Select(orb => (Object)orb).ToList());
+            BuildKit.SetArray(progress, "puzzles", isles.SelectMany(isle => isle.Parts.Puzzles).Select(puzzle => (Object)puzzle).ToList());
+            SetNames(progress, "ids", isles.SelectMany(isle => isle.Parts.Puzzles.Select(puzzle => isle.Recipe.Name + "/" + puzzle.name)).ToArray());
+            BuildKit.SetFields(game, ("progress", progress), ("ending", Object.FindFirstObjectByType<Ending>()), ("fade", WorldBuilder.CreateFade()));
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
-            SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>());
+            AirBuilder.Build(turtle.transform);
+            TitleBuilder.TakePortrait(title, plainOrb.gameObject);
+            SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -195,6 +212,15 @@ namespace PAP.Orbs.EditorTools
             wall.transform.SetParent(root, false);
             wall.AddComponent<MeshCollider>().sharedMesh = BuildKit.SaveMesh(meshName, mesh);
             return wall;
+        }
+
+        private static void SetNames(Object target, string field, string[] names)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty array = serialized.FindProperty(field);
+            array.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++) array.GetArrayElementAtIndex(i).stringValue = names[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Dictionary<string, GameObject> Props() =>
@@ -288,7 +314,6 @@ namespace PAP.Orbs.EditorTools
             for (int i = 0; i < ways.Count; i++) wayArray.GetArrayElementAtIndex(i).vector3Value = ways[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
             BuildKit.SetArray(merge, "puzzles", parts.Puzzles.Select(puzzle => (Object)puzzle).ToList());
-            if (parts.Heart != null) BuildKit.SetFields(parts.Heart, ("site", merge));
             BuildKit.SetArray(merge, "effects", parts.Effects.Select(effect => (Object)effect).ToList());
         }
 

@@ -29,6 +29,11 @@ namespace PAP.Orbs
 
         private bool isSliding;
 
+        protected override void Recall(int[] note)
+        {
+            if (IsSolved) goalPlate.localPosition += Vector3.down * (PressDepth + goalPlate.localPosition.y);
+        }
+
         protected override Transform[] Pieces => new Transform[0];
 
         public Vector3 PlaceOf(Vector2Int cell) => transform.TransformPoint(new Vector3(cell.x * cellSize, 0f, cell.y * cellSize));
@@ -70,6 +75,7 @@ namespace PAP.Orbs
             isSliding = false;
             turtle.SetControl(true);
             if (cell != goal) yield break;
+            SoundPlayer.Play(Sound.PlateDown, goalPlate.position);
             goalPlate.DOLocalMoveY(-PressDepth, PressTime).SetLink(gameObject);
             Solve();
         }

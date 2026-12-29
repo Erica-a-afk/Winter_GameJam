@@ -48,9 +48,19 @@ namespace PAP.Orbs
             yard.Turn(this);
         }
 
+        public int Turns => turns;
+
+        /// <summary>저장해 둔 만큼 곧바로 돌려 놓는다.</summary>
+        public void SetTurns(int count)
+        {
+            turns = count % 4;
+            model.localRotation = Quaternion.Euler(0f, turns * 90f, 0f);
+        }
+
         public Tween Turn()
         {
             turns = (turns + 1) % 4;
+            SoundPlayer.Play(Sound.TileTurn, transform.position);
             return model.DOLocalRotate(Vector3.up * (turns == 0 ? 360f : turns * 90f), TurnTime).SetEase(Ease.InOutSine).SetLink(gameObject);
         }
 
@@ -71,6 +81,7 @@ namespace PAP.Orbs
             Roll(isWet, delay + FillTime);
             if (isWet)
             {
+                SoundPlayer.Play(Sound.WaterFill, transform.position, 1f, delay);
                 water.localPosition = Vector3.up * DryLevel;
                 water.gameObject.SetActive(true);
                 water.DOLocalMoveY(0f, FillTime).SetDelay(delay).SetLink(gameObject);

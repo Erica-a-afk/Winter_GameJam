@@ -13,7 +13,7 @@ namespace PAP
         private const float TravelBlend = 1.3f;
         private const float AreaBlend = 0.8f;
         private const float EndingBlend = 7f;
-        private const float TitleBlend = 4f;
+        private const float TitleBlend = 2.4f;
         // 기둥 뒤를 스쳐 갈 때마다 화면이 바뀌지 않게, 이만큼 계속 가려야 바꾼다
         private const float HiddenPatience = 0.35f;
 
@@ -72,9 +72,9 @@ namespace PAP
         }
 
         /// <summary>입구 해변 화면으로 내려간다. 거북이가 뭍에 오를 때까지 그 화면에 머문다.</summary>
-        public IEnumerator ShowIsland(Island destination)
+        public IEnumerator ShowIsland(Island destination, float time = TravelBlend)
         {
-            SetBlend(TravelBlend);
+            SetBlend(time);
             overviewCamera.Priority = IdlePriority;
             UseArea(destination.FindArea(destination.SpawnPoint.position));
             yield return WaitForBlend();
@@ -105,6 +105,14 @@ namespace PAP
             Follow(destination, turtle);
             yield return WaitForBlend();
             SetBlend(AreaBlend);
+        }
+
+        /// <summary>화면이 덮여 있는 동안 전체 지도에서 섬 안의 화면으로 바로 넘어간다.</summary>
+        public IEnumerator Enter(Island destination, Transform turtle)
+        {
+            overviewCamera.Priority = IdlePriority;
+            yield return Jump(destination, turtle);
+            pipeline.shadowDistance = IslandShadowDistance;
         }
 
         private void UseArea(CameraArea next)

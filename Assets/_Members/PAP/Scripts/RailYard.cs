@@ -15,7 +15,7 @@ namespace PAP
         // 북, 동, 남, 서. links의 비트 순서와 같다
         private static readonly Vector2Int[] Ways = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
         private const int MaxSteps = 60;
-        private const float PressDepth = 0.11f;
+        private const float PressDepth = 0.14f;
         private const float PressTime = 0.18f;
 
         [SerializeField] private float cellSize;

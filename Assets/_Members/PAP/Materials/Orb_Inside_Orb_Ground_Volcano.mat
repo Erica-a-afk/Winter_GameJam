@@ -38,6 +38,7 @@ Material:
     - _Bloom: 0
     - _Bump: 1
     - _CliffLayer: 0
+    - _Cover: 1
     - _Detail: 1
     - _Dissolve: 0
     - _Layer: 8

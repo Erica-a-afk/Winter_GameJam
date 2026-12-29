@@ -28,6 +28,9 @@ namespace PAP.Orbs
             yield return Finish();
         }
 
+        /// <summary>저장을 되돌릴 때, 그 일이 이미 끝난 모습으로 만든다.</summary>
+        public abstract void Restore();
+
         protected abstract IEnumerator Run();
 
         /// <summary>그 화면이 끝난 뒤 다른 곳에서 이어지는 일</summary>

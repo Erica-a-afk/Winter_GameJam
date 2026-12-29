@@ -113,6 +113,9 @@ namespace PAP.Orbs.EditorTools
         /// <summary>깊어서 들어갈 수 없는 못. x, z, 반지름</summary>
         public Vector3[] Ponds;
 
+        /// <summary>거북이 굴의 입구. 둘씩 짝이고 앞은 받침 곁, 뒤는 던지는 곳 곁이다. 땅을 고를 때 Burrows가 빈자리를 찾아 채운다</summary>
+        public BurrowSite[] Burrows = Array.Empty<BurrowSite>();
+
         public static IsleLayout Of(IslandPlan plan) => Layouts.All[plan.Name.Replace("Orb_", "")];
 
         public float HeightOf(string level) => level == Low ? PlainIsle.Ground : Levels.First(one => one.Name == level).Height;
@@ -163,6 +166,8 @@ namespace PAP.Orbs.EditorTools
             }
 
             Sockets.Shape(plan, this);
+            Burrows = Array.Empty<BurrowSite>();
+            Burrows = BurrowSite.Find(plan, this);
             plan.AddRoom("Seat", Seat.x, Seat.y, SeatHalfX, SeatHalfZ, HeightOf(Low), 54f, true);
             plan.Rooms[^1].Zone = V(SeatZoneX, SeatZoneZ);
             // 받침 앞뒤에 서도 옆 판의 화면에 밀리지 않게 맨 앞에 둔다. 판 둘레까지는 넘보지 않는다
@@ -182,6 +187,12 @@ namespace PAP.Orbs.EditorTools
             yield return new Vector3(Heart.x, Heart.y, 4.2f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 3.2f);
             foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.9f);
+            foreach (BurrowSite burrow in Burrows)
+                foreach (Vector2 mouth in burrow.Mouths)
+                {
+                    yield return new Vector3(mouth.x, mouth.y, BurrowSite.Radius);
+                    yield return new Vector3(mouth.x, mouth.y - BurrowSite.Front, 1.3f);
+                }
         }
 
         /// <summary>돌받침이 실제로 덮는 자리(x, z, 반지름). 바닥돌을 겹쳐 깔면 같은 높이의 면끼리 지글거린다</summary>
@@ -191,6 +202,8 @@ namespace PAP.Orbs.EditorTools
             yield return new Vector3(Heart.x, Heart.y, 2.7f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 2.9f);
             foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);
+            foreach (BurrowSite burrow in Burrows)
+                foreach (Vector2 mouth in burrow.Mouths) yield return new Vector3(mouth.x, mouth.y, 2f);
         }
 
         /// <summary>받침, 심장, 우리처럼 비워 둔 자리까지의 거리. 그 안이면 음수</summary>

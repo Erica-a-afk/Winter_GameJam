@@ -25,6 +25,7 @@ namespace PAP.Orbs
 
         public void Step()
         {
+            SoundPlayer.Play(Sound.LavaStep, transform.position);
             cracks.SetActive(true);
             model.DOKill();
             model.DOLocalMoveY(-DipDepth, DipTime).SetLink(gameObject);
@@ -33,6 +34,7 @@ namespace PAP.Orbs
         public void Sink()
         {
             IsGone = true;
+            SoundPlayer.Play(Sound.LavaSink, transform.position);
             blocker.enabled = true;
             model.DOKill();
             model.DOLocalMoveY(-SinkDepth, SinkTime).SetEase(Ease.InSine).SetLink(gameObject);
@@ -50,6 +52,7 @@ namespace PAP.Orbs
         /// <summary>아직 밟지 않은 판이라는 것을 알린다.</summary>
         public void Shake()
         {
+            SoundPlayer.Play(Sound.Nudge, transform.position);
             cracks.SetActive(true);
             model.DOPunchPosition(Vector3.up * DipDepth * 2f, ShakeTime, 6, 0.5f).SetLink(gameObject);
         }

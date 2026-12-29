@@ -104,7 +104,7 @@ Shader "PAP/Ice"
                 float3 n = SafeNormal(face - float3(0, 1, 0) + float3((Cloud(p * 1.4) - 0.5) * 0.10, 1.0, (Cloud(p * 1.4 + 50.0) - 0.5) * 0.10));
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.world));
                 float3 sun = light.color * light.shadowAttenuation;
-                float3 result = color * (sun * saturate(dot(n, light.direction)) * 0.62 + float3(0.31, 0.38, 0.49));
+                float3 result = color * (sun * saturate(dot(n, light.direction)) * 0.62 + float3(0.31, 0.38, 0.49) * (1.0 + _PAPSkyTint.rgb));
                 float fresnel = 0.03 + _Board * 0.16 + 0.97 * pow(1.0 - saturate(dot(n, view)), 5.0), gloss = 1.0 - snow;
                 result += (fresnel * float3(0.42, 0.52, 0.66) + pow(saturate(dot(n, SafeNormal(view + light.direction))), 260.0) * sun * 1.2) * gloss;
                 // 내려다봐도 하늘의 밝은 자리가 비쳐 번들거린다

@@ -20,6 +20,14 @@ namespace PAP.Orbs
         private bool isMoving;
         private bool isLeaking;
 
+        public override bool IsStill => !isMoving;
+        public override int[] Note() => tiles.Select(tile => tile.Turns).ToArray();
+
+        protected override void Recall(int[] note)
+        {
+            for (int i = 0; i < tiles.Length; i++) tiles[i].SetTurns(note[i]);
+        }
+
         protected override Transform[] Pieces => Array.Empty<Transform>();
 
         protected override void OnMerged() => Flow();

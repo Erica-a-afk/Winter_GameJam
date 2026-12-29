@@ -25,6 +25,14 @@ namespace PAP.Orbs
 
         private bool isMoving;
 
+        public override bool IsStill => !isMoving;
+        public override int[] Note() => stones.SelectMany(stone => new[] { stone.Cell.x, stone.Cell.y, stone.IsSettled ? 1 : 0 }).ToArray();
+
+        protected override void Recall(int[] note)
+        {
+            for (int i = 0; i < stones.Length; i++) stones[i].Place(new Vector2Int(note[i * 3], note[i * 3 + 1]), note[i * 3 + 2] == 1);
+        }
+
         protected override Transform[] Pieces => stones.Select(stone => stone.transform).ToArray();
 
         private void Awake()

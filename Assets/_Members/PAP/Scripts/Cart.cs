@@ -50,13 +50,13 @@ namespace PAP
         private Vector3 heading = Vector3.forward;
 
         public Vector2Int Start => start;
-        public Vector2Int Cell { get; set; }
+        // 숨은 땅 위의 수레는 늦게 깨어난다. 그 전에 저장에서 되돌린 칸을 지우지 않게, 정해 준 적이 없을 때만 처음 칸으로 본다
+        private Vector2Int? cell;
+        public Vector2Int Cell { get => cell ?? start; set => cell = value; }
         public bool IsHeavy => isHeavy;
         public JarContent Content { get; private set; }
         /// <summary>실린 용암은 꺼지지 않아서, 빈 항아리로 다시 떠 갈 수 있다.</summary>
         public bool IsLit => Content == JarContent.Lava && !isRolling;
-
-        private void Awake() => Cell = start;
 
         public bool Accepts(JarContent content) =>
             !isHeavy && !isRolling && content != JarContent.Empty && content != Content;
@@ -119,6 +119,7 @@ namespace PAP
             Face(points[0] - transform.position, gear);
             foreach (Transform axle in axles)
                 axle.DOLocalRotate(new Vector3(gear * length / WheelRadius * Mathf.Rad2Deg, 0f, 0f), length / Speed, RotateMode.LocalAxisAdd).SetEase(Ease.Linear).SetLink(gameObject);
+            SoundPlayer.Follow(transform);
             Vector3 last = transform.position;
             yield return transform.DOPath(points, length / Speed, PathType.Linear).SetEase(Ease.Linear).SetLink(gameObject)
                 .OnWaypointChange(index =>
@@ -151,6 +152,7 @@ namespace PAP
         public void Bump(Vector3 way)
         {
             dust.Play();
+            SoundPlayer.Play(Sound.CartBump, transform.position);
             tub.DOKill(true);
             tub.DOPunchRotation(Vector3.Cross(Vector3.up, way) * BumpAngle, BumpTime, 4, 0.5f).SetLink(gameObject);
         }
@@ -202,6 +204,7 @@ namespace PAP
             transform.SetPositionAndRotation(place, Quaternion.identity);
             Cell = start;
             dust.Play();
+            SoundPlayer.Play(Sound.Nudge, transform.position);
             yield return transform.DOScale(1f, ReturnTime).SetEase(Ease.OutBack).SetLink(gameObject).WaitForCompletion();
             isRolling = false;
         }

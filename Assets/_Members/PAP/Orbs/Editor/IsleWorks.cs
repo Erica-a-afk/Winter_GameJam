@@ -40,12 +40,14 @@ namespace PAP.Orbs.EditorTools
 
             parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 1.1f - 0.55f, 0f), 0.85f)).ToArray());
             ShardResult[] shards = layout.Shards.Select((at, part) => Shard(site, at, part, recipe.Stone, parts.Heart, layout.Boards.First(board => board.Seam == part).Area.center)).ToArray();
-            OrbBoards.Build(site, parts, layout, plan.Seed, board => new[]
+            Dictionary<string, YardResult> burrows = layout.Burrows.ToDictionary(burrow => burrow.Opener, burrow => BurrowKit.Build(site, burrow, recipe.Stone, Shade(plan.Colors.GroundB, 0.85f)));
+            OrbBoards.Build(site, parts, layout, plan.Seed, board =>
             {
-                board.Opens == "shard" ? shards[board.Seam] : (YardResult)OrbKit.Opens(site, board.Opens == "orb" ? parts.Cage : gates[board.Opens], board.Area.center)
+                YardResult opened = board.Opens == "shard" ? shards[board.Seam] : OrbKit.Opens(site, board.Opens == "orb" ? parts.Cage : gates[board.Opens], board.Area.center);
+                return burrows.TryGetValue(board.Opens, out YardResult burrow) ? new[] { opened, burrow } : new[] { opened };
             });
 
-            parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y));
+            parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y), layout);
             parts.Refuge = BuildKit.Child(site.Root, "Refuge", plan.OnGround(FindRefuge(plan, layout.Seat)));
             // 이제부터 까는 길돌과 풀은 받침과 우리의 바닥을 비킨다
             plan.Paved.AddRange(layout.Footprints());

@@ -27,7 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Blink: 1
-    - _Fill: 1
+    - _Fill: 0.72
     - _MinGap: 0.45
     m_Colors:
     - _Color: {r: 0.015, g: 0.015, b: 0.03, a: 1}

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using PAP.EditorTools;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -5,10 +8,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 namespace PAP.Orbs.EditorTools
 {
-    /// <summary>메인화면을 만든다. 섬들 남쪽 바다의 물 위에 카메라를 두고, 글자는 설정창과 같은 글꼴을 쓴다.</summary>
+    /// <summary>메인화면을 만든다. 섬들 남쪽 바다의 물 위에 카메라를 두고, 이름의 O 자리에는 게임 속 구슬을 그대로 찍은 그림을 놓는다.</summary>
     public static class TitleBuilder
     {
         // 전체 지도와 같은 북쪽을 본다. 그래야 넘어갈 때 화면이 옆으로 돌지 않고 곧게 떠오른다
@@ -20,9 +24,21 @@ namespace PAP.Orbs.EditorTools
         private const float FocusDistance = 0.1f, Aperture = 1f, FocalLength = 82f;
         // 화면을 덮는 검은 막보다 위, 설정창(20)보다 아래
         private const int CanvasOrder = 15;
-        // 1920 × 1080 화면 한가운데에서 잰 높이
-        private const float NameHeight = 150f, PromptHeight = -100f, NameThickness = 3f;
-        private const int NameSize = 170, PromptSize = 44;
+        // 1920 × 1080 화면 한가운데에서 잰 자리. 이름은 하늘에, 시작 글은 물 위 아래쪽에 놓인다
+        private const float NameHeight = 178f, LineHeight = 62f, PromptHeight = -392f;
+        private const int NameSize = 148, PromptSize = 25;
+        // 글자 사이. 넓게 띄워야 가는 글자가 가볍게 보인다
+        private const float NameTracking = 50f, PromptTracking = 11f;
+        // 구슬의 지름과, 글줄 한가운데에서 대문자 한가운데까지
+        private const float OrbSize = 134f, CapDrop = -0.075f;
+        private const float LineWidth = 620f, LineThick = 2f;
+        private const string Title = "WORTLE", Prompt = "PRESS TO START";
+        private const char OrbLetter = 'O';
+        private const string LightFont = BuildKit.Root + "/Fonts/NotoSansKR-DemiLight.otf", OrbPicture = BuildKit.Root + "/Textures/TitleOrb.png";
+        private static readonly Color Ink = new Color(0.98f, 0.97f, 0.94f), Shade = new Color(0.02f, 0.07f, 0.11f);
+        // 구슬 사진. 다른 것이 찍히지 않게 잠깐 빈 층으로 옮긴다
+        private const int PortraitSize = 512, PortraitLayer = 31;
+        private const float PortraitPitch = 34f;
 
         public static TitleScreen Build(Vector3 center, IslandCamera islandCamera)
         {
@@ -44,17 +60,29 @@ namespace PAP.Orbs.EditorTools
 
             Canvas canvas = SettingsMenuBuilder.CreateCanvas("TitleCanvas", CanvasOrder);
             canvas.transform.SetParent(root, false);
-            Text name = Line(canvas.transform, "Name", "Worltle", NameHeight, NameSize);
-            name.fontStyle = FontStyle.Bold;
-            // 글꼴의 굵게만으로는 이름이 가늘어 같은 색 테두리로 더 두껍게 한다. 그림자보다 먼저 그려야 그림자를 덮지 않는다
-            var thick = name.gameObject.AddComponent<Outline>();
-            thick.effectColor = Color.white;
-            thick.effectDistance = Vector2.one * NameThickness;
-            UnityEditorInternal.ComponentUtility.MoveComponentUp(thick);
-            Text prompt = Line(canvas.transform, "Prompt", "Press to Start", PromptHeight, PromptSize);
+            canvas.GetComponent<CanvasGroup>().alpha = 1f;
+            // 글자가 밝은 하늘과 구름 위에서도 읽히게 위아래를 옅게 눌러 준다
+            Image shade = SettingsMenuBuilder.Picture(canvas.transform, "Shade", Color.white);
+            SettingsMenuBuilder.Fill(shade.rectTransform);
+            shade.sprite = Gradient("TitleShade", 4, 256, (x, y) => 0.62f * Mathf.Pow(1f - y, 2.2f) + 0.16f * Mathf.Pow(y, 1.6f), Shade);
+
+            RectTransform name = Group("Name", canvas.transform, NameHeight);
+            List<Object> letters = Spell(name, Title, NameSize, NameTracking);
+            Image line = SettingsMenuBuilder.Picture(canvas.transform, "Line", Color.white);
+            line.sprite = Gradient("TitleLine", 256, 4, (x, y) => 0.85f * Mathf.Pow(Mathf.Sin(x * Mathf.PI), 1.5f), Ink);
+            line.rectTransform.sizeDelta = new Vector2(LineWidth, LineThick);
+            line.rectTransform.anchoredPosition = Vector2.up * LineHeight;
+            RectTransform prompt = Group("Prompt", canvas.transform, PromptHeight);
+            Spell(prompt, Prompt, PromptSize, PromptTracking);
+
+            Image veil = SettingsMenuBuilder.Picture(canvas.transform, "Veil", Color.black);
+            SettingsMenuBuilder.Fill(veil.rectTransform);
+            var cover = veil.gameObject.AddComponent<CanvasGroup>();
+            cover.alpha = 0f;
 
             var title = root.gameObject.AddComponent<TitleScreen>();
-            BuildKit.SetFields(title, ("islandCamera", islandCamera), ("shot", shot), ("words", canvas.GetComponent<CanvasGroup>()), ("prompt", prompt), ("blur", blur));
+            BuildKit.SetFields(title, ("islandCamera", islandCamera), ("shot", shot), ("words", canvas.GetComponent<CanvasGroup>()), ("prompt", prompt.GetComponent<CanvasGroup>()), ("orb", name.Find("Letter_O/Orb")), ("line", line.rectTransform), ("veil", cover), ("blur", blur));
+            BuildKit.SetArray(title, "letters", letters);
             return title;
         }
 
@@ -93,11 +121,135 @@ namespace PAP.Orbs.EditorTools
             return profile;
         }
 
-        private static Text Line(Transform canvas, string name, string words, float height, int size)
+        private static RectTransform Group(string name, Transform parent, float height)
         {
-            Text text = SettingsMenuBuilder.Words(canvas, name, words, TextAnchor.MiddleCenter, size);
-            text.rectTransform.anchoredPosition = Vector2.up * height;
-            return text;
+            var area = (RectTransform)new GameObject(name, typeof(RectTransform), typeof(CanvasGroup)).transform;
+            area.SetParent(parent, false);
+            area.sizeDelta = Vector2.zero;
+            area.anchoredPosition = Vector2.up * height;
+            return area;
+        }
+
+        // 글자를 하나씩 따로 놓는다. 글자 사이를 띄우고, 이름은 한 글자씩 떠오르게 하려는 것이다
+        private static List<Object> Spell(RectTransform parent, string words, int size, float tracking)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<Font>(LightFont);
+            font.RequestCharactersInTexture(words, size);
+            float WidthOf(char letter) => letter == OrbLetter && size == NameSize ? OrbSize : letter != ' ' && font.GetCharacterInfo(letter, out CharacterInfo info, size) ? info.glyphWidth : size * 0.3f;
+            float whole = -tracking, at = 0f;
+            foreach (char letter in words) whole += WidthOf(letter) + tracking;
+            var letters = new List<Object>();
+            foreach (char letter in words)
+            {
+                float width = WidthOf(letter);
+                if (letter != ' ')
+                {
+                    RectTransform area = Group("Letter_" + letter, parent, 0f);
+                    area.anchoredPosition = Vector2.right * (at + width * 0.5f - whole * 0.5f);
+                    if (letter == OrbLetter && size == NameSize)
+                    {
+                        Image orb = SettingsMenuBuilder.Picture(area, "Orb", Color.white);
+                        orb.rectTransform.sizeDelta = Vector2.one * OrbSize;
+                        orb.rectTransform.anchoredPosition = Vector2.up * (CapDrop * size);
+                    }
+                    else
+                    {
+                        Text text = SettingsMenuBuilder.Words(area, "Glyph", letter.ToString(), TextAnchor.MiddleCenter, size);
+                        text.font = font;
+                        text.color = Ink;
+                        // 글자마다 다른 옆 여백을 빼고 보이는 모양끼리 같은 간격으로 놓는다
+                        font.GetCharacterInfo(letter, out CharacterInfo glyph, size);
+                        text.rectTransform.anchoredPosition = Vector2.right * ((glyph.advance - glyph.minX - glyph.maxX) * 0.5f);
+                        text.GetComponent<Shadow>().effectColor = new Color(0f, 0.04f, 0.08f, 0.32f);
+                    }
+
+                    letters.Add(area.GetComponent<CanvasGroup>());
+                }
+
+                at += width + tracking;
+            }
+
+            return letters;
+        }
+
+        /// <summary>불을 켠 뒤에 부른다. 첫 구슬을 찍어 이름의 O 자리에 넣는다.</summary>
+        public static void TakePortrait(TitleScreen title, GameObject orb)
+        {
+            var layers = new List<(GameObject Part, int Layer)>();
+            foreach (Transform part in orb.GetComponentsInChildren<Transform>(true))
+            {
+                layers.Add((part.gameObject, part.gameObject.layer));
+                part.gameObject.layer = PortraitLayer;
+            }
+
+            var glass = orb.GetComponent<SphereCollider>();
+            float radius = glass.radius * orb.transform.lossyScale.x * 1.02f;
+            Vector3 middle = orb.transform.TransformPoint(glass.center);
+            var camera = new GameObject("Portrait").AddComponent<Camera>();
+            camera.CopyFrom(Camera.main);
+            camera.transform.rotation = Quaternion.Euler(PortraitPitch, 0f, 0f);
+            camera.transform.position = middle - camera.transform.forward * 6f;
+            camera.orthographic = true;
+            camera.orthographicSize = radius;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 20f;
+            camera.cullingMask = 1 << PortraitLayer;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.36f, 0.52f, 0.62f);
+            var options = camera.GetUniversalAdditionalCameraData();
+            options.renderPostProcessing = true;
+            options.requiresColorTexture = options.requiresDepthTexture = true;
+            var target = new RenderTexture(PortraitSize, PortraitSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            camera.targetTexture = target;
+            // 메인화면의 흐림이 구슬까지 뭉개지 않게 잠깐 끈다
+            title.gameObject.SetActive(false);
+            camera.Render();
+            title.gameObject.SetActive(true);
+            RenderTexture.active = target;
+            var picture = new Texture2D(PortraitSize, PortraitSize, TextureFormat.RGBA32, false);
+            picture.ReadPixels(new Rect(0f, 0f, PortraitSize, PortraitSize), 0, 0);
+            RenderTexture.active = null;
+            foreach ((GameObject part, int layer) in layers) part.layer = layer;
+            Object.DestroyImmediate(camera.gameObject);
+            Object.DestroyImmediate(target);
+
+            Color[] pixels = picture.GetPixels();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var at = new Vector2((i % PortraitSize + 0.5f) / PortraitSize * 2f - 1f, (i / PortraitSize + 0.5f) / PortraitSize * 2f - 1f);
+                float reach = at.magnitude, rim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, reach));
+                // 유리의 테두리는 밝게, 왼쪽 위는 빛을 받아 더 밝게
+                float shine = rim * (0.5f + 0.5f * Mathf.Clamp01(Vector2.Dot(at, new Vector2(-0.6f, 0.8f))));
+                pixels[i] = Color.Lerp(pixels[i], Ink, shine * 0.85f);
+                pixels[i].a = Mathf.Clamp01((0.985f - reach) * PortraitSize * 0.25f);
+            }
+
+            picture.SetPixels(pixels);
+            title.transform.Find("TitleCanvas/Name/Letter_O/Orb").GetComponent<Image>().sprite = SaveSprite(OrbPicture, picture);
+        }
+
+        private static Sprite Gradient(string name, int width, int height, Func<float, float, float> alpha, Color color)
+        {
+            var picture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            for (int x = 0; x < width; x++)
+                for (int y = 0; y < height; y++) picture.SetPixel(x, y, new Color(color.r, color.g, color.b, alpha((x + 0.5f) / width, (y + 0.5f) / height)));
+            return SaveSprite($"{BuildKit.Root}/Textures/{name}.png", picture);
+        }
+
+        private static Sprite SaveSprite(string path, Texture2D picture)
+        {
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = path == OrbPicture;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
     }
 }

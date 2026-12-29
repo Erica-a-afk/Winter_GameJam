@@ -39,21 +39,39 @@ namespace PAP.Orbs
         {
             if (isOpen) yield break;
             isOpen = true;
-            // 문마다 높이가 달라, 꼭대기가 막 땅에 묻히는 만큼만 내려간다. 더 내려가면 다 사라진 뒤에 늦게 울린다
-            float depth = planks.Max(plank => plank.GetComponent<Renderer>().bounds.max.y) - door.position.y + HideDepth;
+            float depth = FindDepth();
             Puff(transform.position, SlipDust);
+            SoundPlayer.Play(Sound.GateSlip, transform.position);
             yield return DOTween.Sequence()
                 .Append(door.DOLocalMoveY(-SlipDepth, SlipTime).SetEase(Ease.InQuad))
                 .Append(door.DOPunchRotation(Vector3.forward * RattleAngle, RattleTime, 9, 0.6f))
+                .AppendCallback(() => SoundPlayer.Play(Sound.GateFall, transform.position))
                 .Append(door.DOLocalMoveY(-depth, FallTime * Mathf.Sqrt(depth / FallDepth)).SetEase(Ease.InQuad))
                 .SetLink(gameObject).WaitForCompletion();
             blocker.enabled = false;
             Puff(transform.position, ThudDust);
+            SoundPlayer.Play(Sound.GateThud, transform.position);
             yield return transform.DOPunchPosition(Vector3.down * ThudDepth, ThudTime, 9, 0.5f).SetLink(gameObject).WaitForCompletion();
         }
 
+        /// <summary>저장해 둔 대로 이미 열려 있다.</summary>
+        public void OpenNow()
+        {
+            if (isOpen) return;
+            isOpen = true;
+            blocker.enabled = false;
+            door.localPosition = new Vector3(door.localPosition.x, -FindDepth(), door.localPosition.z);
+        }
+
+        // 문마다 높이가 달라, 꼭대기가 막 땅에 묻히는 만큼만 내려간다. 더 내려가면 다 사라진 뒤에 늦게 울린다
+        private float FindDepth() => planks.Max(plank => plank.GetComponent<Renderer>().bounds.max.y) - door.position.y + HideDepth;
+
         /// <summary>빗장이 빠져 창살이 한 번 덜컹거린다.</summary>
-        public void Rattle() => door.DOPunchRotation(Vector3.forward * RattleAngle, RattleTime, 9, 0.6f).SetLink(gameObject);
+        public void Rattle()
+        {
+            SoundPlayer.Play(Sound.BoltRattle, transform.position);
+            door.DOPunchRotation(Vector3.forward * RattleAngle, RattleTime, 9, 0.6f).SetLink(gameObject);
+        }
 
         /// <summary>at의 땅에서 먼지가 인다.</summary>
         public void Puff(Vector3 at, int count)
@@ -69,6 +87,7 @@ namespace PAP.Orbs
             isOpen = true;
             blocker.enabled = false;
             dust.Play();
+            SoundPlayer.Play(Sound.GateBurst, transform.position);
             Vector3 side = Vector3.Cross(Vector3.up, way);
             for (int i = 0; i < planks.Length; i++)
             {

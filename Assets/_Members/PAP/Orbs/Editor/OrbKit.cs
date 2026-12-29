@@ -20,18 +20,29 @@ namespace PAP.Orbs.EditorTools
         /// <summary>구슬이 앉는 높이. 받침 바닥에서 구슬 한가운데까지</summary>
         private const float SeatHeight = 1.46f;
 
+        // 돌 홈 한가운데에서 판까지 비우는 거리
+        private const float GrooveRoom = 0.8f;
+
         /// <summary>구슬이 꼭 맞게 앉는 낮은 돌받침. 잘린 자리 쪽으로 물길 같은 홈이 이어진다.</summary>
-        public static Transform Seat(IslandSite site, Vector2 at, Vector2 hole)
+        public static Transform Seat(IslandSite site, Vector2 at, Vector2 hole, IsleLayout layout)
         {
             float yaw = Mathf.Atan2(hole.x - at.x, hole.y - at.y) * Mathf.Rad2Deg, reach = 2f;
-            while (reach < Vector2.Distance(at, hole) && site.Plan.SocketInside(Vector2.MoveTowards(at, hole, reach)) < -0.6f) reach += 0.2f;
+            // 돌 홈은 판에 닿기 전에 끝난다. 판까지 뻗으면 타일을 가로질러 뚫고 나온다
+            bool IsClear(Vector2 spot) => site.Plan.SocketInside(spot) < -0.6f && layout.BoardDistance(spot) > GrooveRoom;
+            while (reach < Vector2.Distance(at, hole) && IsClear(Vector2.MoveTowards(at, hole, reach))) reach += 0.2f;
+            for (float d = 2.2f; d < reach; d += 0.9f)
+            {
+                Vector2 stone = Vector2.MoveTowards(at, hole, d);
+                site.Plan.Paved.Add(new Vector3(stone.x, stone.y, 0.8f));
+            }
+
             GameObject stand = site.Place("OrbSeat", at.x, at.y, yaw, m =>
             {
                 m.Turned(Vector3.zero, Vector3.up, Stone, 32, new Vector2(0f, -0.3f), new Vector2(1.9f, -0.3f), new Vector2(1.9f, 0.1f), new Vector2(1.8f, 0.16f), new Vector2(1.2f, 0.18f), new Vector2(0f, 0.18f));
                 m.Turned(Vector3.zero, Vector3.up, Shade(Stone, 1.08f), 28, new Vector2(0.86f, 0.1f), new Vector2(0.72f, 0.3f), new Vector2(0.5f, 0.42f), new Vector2(0.46f, 0.6f), new Vector2(0.62f, 0.78f), new Vector2(0.8f, 0.92f), new Vector2(0.78f, 1f), new Vector2(0.66f, 0.98f), new Vector2(0.4f, 0.8f), new Vector2(0f, 0.76f));
                 m.Turned(Vector3.zero, Vector3.up, Gold, 28, new Vector2(0.77f, 0.99f), new Vector2(0.75f, 1.04f), new Vector2(0.67f, 1.02f), new Vector2(0.65f, 0.98f));
                 // 잘린 자리까지 이어지는 돌 홈
-                for (float d = 2.2f; d < reach; d += 0.9f)
+                for (float d = 2.2f; d + 0.41f < reach; d += 0.9f)
                     for (int s = -1; s <= 1; s += 2) m.Slab(new Vector3(s * 0.42f, 0.03f, d), new Vector3(0.34f, 0.24f, 0.82f), 0f, Shade(Stone, 0.86f + (int)(d * 7f) % 4 * 0.05f), (int)(d * 10f) + s, 0.06f, 0.04f);
             });
             site.Block(stand, new Vector3(0f, 0.7f, 0f), new Vector3(1.3f, 1.4f, 1.3f));
@@ -405,23 +416,26 @@ namespace PAP.Orbs.EditorTools
 
         // ---------------------------------------------------------------- 섬의 심장
 
-        private const float HeartDistance = 19f, HeartYaw = 26f;
+        private const float HeartDistance = 19f, HeartYaw = 26f, CradleHeight = 2.9f, SeatedRadius = 0.75f;
 
         /// <summary>
         /// 섬마다 하나씩 있는 빈 돌고리 받침. 고리 조각은 이음매 셋의 우리에 둘씩 갇혀 있다(rests, 차례는 a, b, c, a, b, c).
-        /// 고리의 돌빛과 가운데 매달린 유리알은 섬의 빛깔이다.
+        /// 고리의 돌빛은 섬의 빛깔이고, 한가운데에는 구슬 받침과 똑같은 금테 그릇이 처음부터 비어 있어 구슬이 들어갈 곳임을 알린다.
         /// </summary>
         public static HeartResult Heart(IslandSite site, Vector2 at, OrbTheme theme, IReadOnlyList<Vector3> rests)
         {
-            Color[] tones = { Hex("7E8A5C"), Hex("C39A68"), Hex("5E7F84"), Hex("A9CDE2"), Hex("4A3E46") }, beads = { Hex("5F8A34"), Hex("E0B05A"), Hex("2F7F98"), Hex("DDF1FA"), Hex("D2501E") };
+            Color[] tones = { Hex("7E8A5C"), Hex("C39A68"), Hex("5E7F84"), Hex("A9CDE2"), Hex("4A3E46") };
             Color tone = tones[(int)theme];
             GameObject foot = site.Place("IslandHeart", at.x, at.y, 0f, m =>
             {
                 m.Turned(Vector3.zero, Vector3.up, Stone, 36, new Vector2(0f, -0.4f), new Vector2(2.3f, -0.4f), new Vector2(2.3f, 0.22f), new Vector2(2.2f, 0.3f), new Vector2(1.5f, 0.32f), new Vector2(1.45f, 0.62f), new Vector2(1.35f, 0.68f), new Vector2(0f, 0.68f));
                 m.Turned(Vector3.zero, Vector3.up, Shade(tone, 1.05f), 36, new Vector2(1.9f, 0.31f), new Vector2(1.86f, 0.36f), new Vector2(1.7f, 0.36f), new Vector2(1.66f, 0.31f));
+                // 맨 아래 고리 돌을 꿰뚫고 선 기둥과, 고리 한가운데의 그릇
+                m.Turned(Vector3.zero, Vector3.up, Shade(Stone, 1.08f), 28, new Vector2(0.27f, 0.6f), new Vector2(0.24f, 1.62f), new Vector2(0.34f, 1.86f), new Vector2(0.62f, 2.2f), new Vector2(0.8f, 2.36f), new Vector2(0.78f, 2.44f), new Vector2(0.66f, 2.42f), new Vector2(0.4f, 2.24f), new Vector2(0f, 2.2f));
+                m.Turned(Vector3.zero, Vector3.up, Gold, 28, new Vector2(0.77f, 2.43f), new Vector2(0.75f, 2.48f), new Vector2(0.67f, 2.46f), new Vector2(0.65f, 2.42f));
             });
             site.Block(foot, Vector3.up * 1f, new Vector3(3.4f, 2f, 3.4f));
-            Transform ring = BuildKit.Child(foot.transform, "Ring", Vector3.up * 2.9f);
+            Transform ring = BuildKit.Child(foot.transform, "Ring", Vector3.up * CradleHeight);
             const int count = 6;
             const float reach = 1.75f;
             var pieces = new List<Object>();
@@ -449,14 +463,86 @@ namespace PAP.Orbs.EditorTools
                 fallen.Add(rest);
             }
 
-            GameObject bead = BuildKit.Model(ring, "Bead", site.MeshName("HeartBead"), Vector3.zero, 0f, m => m.Blob(Vector3.zero, Vector3.one * 0.62f, Shade(beads[(int)theme], 0.75f), beads[(int)theme], 5, 0.03f, 4));
-            bead.transform.localPosition = Vector3.zero;
+            Transform cradle = BuildKit.Child(foot.transform, "Cradle", Vector3.up * CradleHeight);
+            var shape = new LowPolyMesh();
+            shape.Blob(Vector3.zero, Vector3.one * SeatedRadius, Color.white, Color.white, 1, 0f, 5);
+            GameObject ghost = BuildKit.Part(foot.transform, "Ghost", BuildKit.SaveMesh("Orb_Ghost", shape.ToMesh()), BuildKit.GetMaterial("Orb_Ghost", "PAP/Ghost"));
+            ghost.transform.localPosition = Vector3.up * CradleHeight;
+            BuildKit.NoShadow(ghost);
             var heart = foot.AddComponent<HeartResult>();
             Vector3 look = foot.transform.localPosition + Vector3.up * 2f;
-            BuildKit.SetFields(heart, ("ring", ring), ("dust", WideDust(site, foot.transform, 0.9f, 0.6f, 1.7f)), ("scene", site.Scene(site.Root, look, HeartDistance, 34f, HeartYaw)));
+            BuildKit.SetFields(heart, ("ring", ring), ("sparks", Crackle(ring, reach)), ("cradle", cradle), ("ghost", ghost.transform), ("dust", WideDust(site, foot.transform, 0.9f, 0.6f, 1.7f)), ("scene", site.Scene(site.Root, look, HeartDistance, 34f, HeartYaw)));
             BuildKit.SetArray(heart, "pieces", pieces);
             BuildKit.SetArray(heart, "fallen", fallen);
+            BuildKit.SetChoice(heart, "theme", (int)theme);
             return heart;
+        }
+
+        // 멀리서도 어느 지역의 구슬인지 알아보게 진하게 쓴다
+        private static readonly Color[] GhostTints = { Hex("6FA83C"), Hex("E8A24A"), Hex("2F9C96"), Hex("BFE6FF"), Hex("D9482A") };
+
+        /// <summary>고리의 빈자리에 그 섬의 구슬을 흐리게 비춘다. 어느 구슬을 넣어야 하는지 보고 바로 안다.</summary>
+        public static void Haunt(HeartResult heart, WorldOrb orb)
+        {
+            Transform ghost = heart.transform.Find("Ghost"), globe = orb.transform.Find("Model").GetChild(0);
+            Transform inside = BuildKit.Child(ghost, "Inside", Vector3.zero);
+            Material faint = BuildKit.GetMaterial("Orb_GhostInside_" + orb.Theme, "PAP/Ghost");
+            faint.SetFloat("_Inside", 1f);
+            faint.SetColor("_Tint", GhostTints[(int)orb.Theme]);
+            foreach (MeshFilter part in globe.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (part.name == "Glass") continue;
+                GameObject copy = BuildKit.Part(inside, part.name, part.sharedMesh, faint);
+                copy.transform.SetLocalPositionAndRotation(orb.transform.InverseTransformPoint(part.transform.position), Quaternion.Inverse(orb.transform.rotation) * part.transform.rotation);
+                copy.transform.localScale = part.transform.lossyScale;
+                BuildKit.NoShadow(copy);
+            }
+
+            inside.localScale = Vector3.one * (SeatedRadius / 0.5f);
+        }
+
+        // 고리를 따라 튀는 짧은 번개. 떨림이 커서 꼬리가 꺾인 선으로 남는다
+        private static ParticleSystem Crackle(Transform ring, float reach)
+        {
+            var holder = new GameObject("Sparks");
+            holder.transform.SetParent(ring, false);
+            var sparks = holder.AddComponent<ParticleSystem>();
+            sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = sparks.main;
+            main.playOnAwake = false;
+            main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.1f, 0.28f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 3.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.72f, 0.90f, 1f), Color.white);
+            main.maxParticles = 160;
+            ParticleSystem.EmissionModule emission = sparks.emission;
+            emission.rateOverTime = 14f;
+            // 고르지 않게 몰아서 튀어야 지지직거린다
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 5, 9, 0, 0.13f) { probability = 0.45f }, new ParticleSystem.Burst(0.4f, 12, 18, 0, 1f) { probability = 0.7f } });
+            ParticleSystem.ShapeModule shape = sparks.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = reach - 0.3f;
+            shape.radiusThickness = 0.1f;
+            shape.randomDirectionAmount = 0.8f;
+            ParticleSystem.NoiseModule noise = sparks.noise;
+            noise.enabled = true;
+            noise.strength = 4.5f;
+            noise.frequency = 2.6f;
+            noise.scrollSpeed = 3f;
+            ParticleSystem.TrailModule trails = sparks.trails;
+            trails.enabled = true;
+            trails.lifetime = 0.9f;
+            trails.minVertexDistance = 0.04f;
+            trails.dieWithParticles = true;
+            trails.widthOverTrail = 0.5f;
+            Material material = BuildKit.GetMaterial("Orb_Spark", "PAP/Mote");
+            material.SetFloat("_Glow", 3.2f);
+            material.SetFloat("_Soft", 0.7f);
+            var renderer = holder.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = renderer.trailMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return sparks;
         }
 
         /// <summary>문이나 우리가 열리는 결과. board는 그것을 여는 판의 가운데다.</summary>
@@ -494,7 +580,8 @@ namespace PAP.Orbs.EditorTools
             whole.Blob(Vector3.zero, Vector3.one * radius, Color.white, Color.white, 1, 0f, 4);
             Material blink = BuildKit.GetMaterial("Orb_Hidden", "PAP/Hidden");
             blink.SetFloat("_Blink", 1f);
-            blink.SetFloat("_Fill", 1f);
+            // 거북이와 같은 점무늬로 비친다
+            blink.SetFloat("_Fill", 0.72f);
             var silhouette = BuildKit.Part(model, "Silhouette", BuildKit.SaveMesh("Orb_Silhouette", whole.ToMesh()), blink).GetComponent<Renderer>();
             BuildKit.NoShadow(silhouette.gameObject);
 
@@ -502,8 +589,13 @@ namespace PAP.Orbs.EditorTools
             ParticleSystem bubbles = BuildKit.CreateBurst(root.transform, "Bubbles", new Color(0.86f, 0.97f, 1f, 0.35f), 26);
             ParticleSystem glint = BuildKit.CreateGlint(root.transform);
             glint.transform.localPosition = Vector3.up * 9f;
+            // 돌고리 안에 높이 놓였을 때 땅에서 손이 닿는 자리
+            var handle = BuildKit.Child(root.transform, "Handle", Vector3.down * 1.33f).gameObject.AddComponent<SphereCollider>();
+            handle.radius = 1f;
+            handle.isTrigger = true;
+            handle.enabled = false;
             var orb = root.AddComponent<WorldOrb>();
-            BuildKit.SetFields(orb, ("body", body), ("sphere", sphere), ("model", model), ("bubbles", bubbles), ("embers", bubbles), ("outline", outline), ("dust", dust), ("glint", glint), ("silhouette", silhouette));
+            BuildKit.SetFields(orb, ("body", body), ("sphere", sphere), ("model", model), ("bubbles", bubbles), ("embers", bubbles), ("outline", outline), ("dust", dust), ("glint", glint), ("silhouette", silhouette), ("handle", handle));
             BuildKit.SetNumber(orb, "restHeight", radius);
             BuildKit.SetChoice(orb, "theme", (int)theme);
             return orb;
