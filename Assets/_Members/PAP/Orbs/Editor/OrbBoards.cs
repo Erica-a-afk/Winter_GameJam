@@ -509,25 +509,34 @@ namespace PAP.Orbs.EditorTools
         // 선로 끝의 돌 누름쇠. 바위를 실은 수레가 닿으면 눌린다
         private ResultPlug Plug(RailTrack track, Vector2Int cell, float ground, YardResult[] results)
         {
-            var stop = BuildPlug(track, cell, ground).AddComponent<ResultPlug>();
+            PressStone press = BuildPlug(track, cell, ground);
+            var stop = press.gameObject.AddComponent<ResultPlug>();
+            BuildKit.SetFields(stop, ("press", press));
             BuildKit.SetArray(stop, "results", results);
             return stop;
         }
 
-        private GameObject BuildPlug(RailTrack track, Vector2Int cell, float ground)
+        private PressStone BuildPlug(RailTrack track, Vector2Int cell, float ground)
         {
             Vector2 at = track.At(cell.x, cell.y);
-            GameObject plug = BuildKit.Model(site.Root, "RailPlug", site.MeshName("RailPlug"), new Vector3(at.x, ground, at.y), 0f, m =>
+            GameObject plug = BuildKit.Child(site.Root, "RailPlug", new Vector3(at.x, ground, at.y)).gameObject;
+            GameObject frame = BuildKit.Model(plug.transform, "Frame", site.MeshName("RailPlug"), Vector3.zero, 0f, m =>
             {
                 for (int s = -1; s <= 1; s += 2) new Chunk(new Vector3(0.5f, 0.6f, s * 0.97f), new Vector3(0.58f, 0.85f, 0.38f), Quaternion.identity, 4 + s, 0, 14).Draw(m, Shade(stoneTone, 0.95f + s * 0.05f), 4 + s);
                 new Chunk(new Vector3(0.9f, 0.7f, 0f), new Vector3(0.33f, 0.92f, 0.86f), Quaternion.identity, 9, 0, 14).Draw(m, Shade(stoneTone, 1.1f), 9);
-                // 돌에서 튀어나온 쇠 굴대와 끝의 넓은 금빛 누름판. 가운데는 수레에 받혀 움푹 닳았다
-                m.Tube(new Vector3(0.62f, 0.6f, 0f), new Vector3(0f, 0.6f, 0f), 0.34f, 0.34f, 10, Shade(Structures.Iron, 0.8f), Shade(Structures.Iron, 1.3f));
-                m.Turned(new Vector3(0f, 0.6f, 0f), Vector3.left, Gold, 14, new Vector2(0.3f, -0.03f), new Vector2(0.57f, 0f), new Vector2(0.5f, 0.12f), new Vector2(0.36f, 0.12f), new Vector2(0.3f, 0.06f));
-                m.Turned(new Vector3(0f, 0.6f, 0f), Vector3.left, Shade(Structures.Iron, 1.5f), 14, new Vector2(0.31f, 0.06f), new Vector2(0f, 0.045f));
+                // 머리가 드나드는 쇠테
+                m.Tube(new Vector3(0.5f, 0.6f, 0f), new Vector3(-0.08f, 0.6f, 0f), 0.6f, 0.6f, 14, Shade(Structures.Iron, 0.7f), Shade(Structures.Iron, 0.9f));
             });
-            site.Block(plug, new Vector3(0.6f, 0.8f, 0f), new Vector3(1.4f, 1.6f, 2.4f));
-            return plug;
+            // 수레 쪽으로 길게 튀어나와 있어서, 밀려 들어간 것이 멀리서도 보인다
+            GameObject head = BuildKit.Model(plug.transform, "Head", site.MeshName("RailPress"), Vector3.zero, 0f, m =>
+            {
+                m.Tube(new Vector3(0.6f, 0.6f, 0f), new Vector3(-0.5f, 0.6f, 0f), 0.24f, 0.24f, 14, Structures.Iron, Shade(Structures.Iron, 1.3f));
+                m.Tube(new Vector3(-0.44f, 0.6f, 0f), new Vector3(-0.64f, 0.6f, 0f), 0.52f, 0.46f, 16, Gold, Shade(Gold, 1.1f));
+            });
+            site.Block(plug, new Vector3(0.36f, 0.8f, 0f), new Vector3(1.88f, 1.6f, 2.4f));
+            var press = plug.AddComponent<PressStone>();
+            BuildKit.SetFields(press, ("head", head.transform), ("frame", frame.transform), ("dust", site.Dust(plug.transform, new Vector3(-0.2f, 0.3f, 0f), 1.2f)));
+            return press;
         }
 
         // ---------------------------------------------------------------- 강과 화산: 돌려서 잇는 물길과 용암 길
@@ -739,8 +748,9 @@ namespace PAP.Orbs.EditorTools
 
             Object.DestroyImmediate(rails.Root.gameObject);
             if (board.Goal.x < 0) return carts;
-            Transform plug = BuildPlug(track, board.Goal, ground).transform;
-            plug.SetParent(IsInside(track, board.Goal) ? world.Root : root, true);
+            PressStone plug = BuildPlug(track, board.Goal, ground);
+            BuildKit.SetFields(yard, ("press", plug));
+            plug.transform.SetParent(IsInside(track, board.Goal) ? world.Root : root, true);
             return carts;
         }
 

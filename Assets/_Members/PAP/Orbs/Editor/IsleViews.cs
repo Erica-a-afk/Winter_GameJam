@@ -21,6 +21,11 @@ namespace PAP.Orbs.EditorTools
         // 판 화면의 가장자리에 남길 여유와, 보상까지 담으려고 넓혀도 되는 한도
         private const float Edge = 0.1f, MostZoom = 1.3f, PrizeHeight = 1f;
 
+        // 받침과 비탈의 화면은 그 둘레 이만큼 안에서 걷는 자리가 가장 잘 보이는 각도로 정한다
+        private const float NearX = 6f, NearZ = 5f, TurnCost = 0.25f;
+        // 내려다볼수록 섬의 모양이 납작해 보여서, 같은 값이면 낮은 각도의 화면을 더한다
+        private const float SteepCost = 0.012f;
+
         private static readonly float[] Pitches = { 50f, 54f, 60f, 66f, 72f, 77f };
 
         public static List<Object> Create(IslandSite site, IsleParts parts)
@@ -65,6 +70,12 @@ namespace PAP.Orbs.EditorTools
                 room.Pitch = Pitches[best];
                 (room.Half, room.Lower) = frames[best];
                 room.Zone = zone;
+            }
+
+            foreach (IslandPlan.Room room in plan.Rooms.Where(item => item.Name == "Seat" || item.Name.StartsWith("Step_")))
+            {
+                List<Vector3> spots = walks[^1].Where(at => Mathf.Abs(at.x - room.Center.x) < NearX && Mathf.Abs(at.z - room.Center.y) < NearZ).ToList();
+                room.Pitch = Pitches.Take(4).Select((pitch, i) => (pitch, Cost: spots.Count(at => !CameraArea.Sees(WorldBuilder.EyeOf(room, pitch), at)) + i * TurnCost)).OrderBy(item => item.Cost).First().pitch;
             }
 
             List<CameraArea> areas = plan.Rooms.Select(room => WorldBuilder.CreateRoom(root, room)).ToList();
@@ -146,12 +157,12 @@ namespace PAP.Orbs.EditorTools
             for (int count = 0; hidden.Count > 0 && count < Most; count++)
             {
                 IslandPlan.Room best = null;
-                int bestSeen = 0;
+                float bestSeen = 0f;
                 foreach (Vector3 at in hidden)
                     foreach (float pitch in Pitches.Skip(1))
                     {
                         var room = new IslandPlan.Room { Name = "Clear", Center = new Vector2(at.x, at.z), Half = new Vector2(ExtraHalfX, ExtraHalfZ), Height = at.y, Pitch = pitch };
-                        int seen = hidden.Count(point => IsSeen(room, pitch, point));
+                        float seen = hidden.Count(point => IsSeen(room, pitch, point)) * (1f - (pitch - Pitches[1]) * SteepCost);
                         if (seen <= bestSeen) continue;
                         (best, bestSeen) = (room, seen);
                     }

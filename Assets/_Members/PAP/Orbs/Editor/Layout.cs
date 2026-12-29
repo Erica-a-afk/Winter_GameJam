@@ -90,6 +90,8 @@ namespace PAP.Orbs.EditorTools
         private const float RampHalf = 2f, PondDepth = 1.4f, HoleRadius = 5f, DropHalf = 1.4f;
         // 비탈 화면. 문과 비탈 양 끝이 들어올 만큼만 넓다
         private const float StepHalfX = 9.6f, StepHalfZ = 7.4f;
+        // 구슬을 꽂는 동안의 화면. 받침이 한가운데에 온다. 받침 앞이 그늘지거나 나무에 가리지 않게 남쪽도 비운다
+        private const float SeatHalfX = 8.6f, SeatHalfZ = 6.4f, SeatZoneX = 4.6f, SeatZoneZ = 3.6f, SeatZoneBack = 0.7f, SeatFront = 3.4f;
         private const string Low = "F";
 
         public Vector2 Seat, Heart;
@@ -149,6 +151,12 @@ namespace PAP.Orbs.EditorTools
             }
 
             Sockets.Shape(plan, this);
+            plan.AddRoom("Seat", Seat.x, Seat.y, SeatHalfX, SeatHalfZ, HeightOf(Low), 54f, true);
+            plan.Rooms[^1].Zone = V(SeatZoneX, SeatZoneZ);
+            // 받침 앞뒤에 서도 옆 판의 화면에 밀리지 않게 맨 앞에 둔다. 판 둘레까지는 넘보지 않는다
+            plan.Rooms[^1].ZoneOffset = V(0f, SeatZoneBack);
+            plan.Rooms.Insert(0, plan.Rooms[^1]);
+            plan.Rooms.RemoveAt(plan.Rooms.Count - 1);
             foreach (Vector3 spot in Spots()) plan.Flats.Add(spot);
             foreach (Vector2[] trail in Trails) plan.AddTrail(0.9f, trail);
         }
@@ -156,7 +164,8 @@ namespace PAP.Orbs.EditorTools
         // 받침, 심장, 구슬처럼 둘레가 비어야 하는 자리
         private IEnumerable<Vector3> Spots()
         {
-            yield return new Vector3(Seat.x, Seat.y, 3.2f);
+            yield return new Vector3(Seat.x, Seat.y, 3.8f);
+            yield return new Vector3(Seat.x, Seat.y - SeatFront, 2.6f);
             yield return new Vector3(Heart.x, Heart.y, 4.2f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 3.2f);
             foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);

@@ -13,7 +13,7 @@ namespace PAP
         // 화면 반쪽 크기에 대한 비율. 가장자리까지 이만큼 남으면 다음 카메라로 넘긴다
         private const float EdgeMargin = 0.2f;
         // 새 화면에서 이만큼은 더 안쪽에 보여야 바꾼다. 두 화면 사이를 오락가락하지 않게 한다
-        private const float SwitchGain = 0.12f;
+        private const float SwitchGain = 0.18f;
         private const float IndoorHold = 0.5f;
         // 벼랑이나 문 뒤라 거북이가 안 보이는 화면은 이만큼 멀리 있는 것으로 친다
         private const float HiddenCost = 0.6f;
