@@ -5,8 +5,8 @@ using static PAP.EditorTools.IslandPlan;
 namespace PAP.Orbs.EditorTools
 {
     /// <summary>
-    /// 섬 다섯의 층, 비탈, 판 마흔다섯, 길. task/tools/layout의 계산 도구가 적은 파일이라 손으로 고치지 않는다.
-    /// 층 F는 바닷가의 낮은 땅이다. 비탈과 판은 이름으로 짝이 맞는다. 판 t1을 풀면 비탈 t1의 문이 열린다.
+    /// 섬 다섯의 층, 비탈, 판 일흔다섯, 길. task/tools/layout의 계산 도구가 적은 파일이라 손으로 고치지 않는다.
+    /// 층 F는 바닷가의 낮은 땅이다. 판의 이름은 이음매(a, b, c)와 구슬이고, 맨 뒤의 이름은 풀면 열리는 것이다. g1~g3과 s는 비탈의 문, orb는 새 구슬의 우리, shard는 심장 조각의 우리다.
     /// </summary>
     public static class Layouts
     {
@@ -14,331 +14,294 @@ namespace PAP.Orbs.EditorTools
         {
             ["Plain"] = new IsleLayout
             {
-                Seat = V(-31f, -17f), Heart = V(11.5f, 53.5f),
-                Land = new[] { new Vector3(-7f, -26f, 7f) },
+                Seat = V(-10f, -2f), Heart = V(-43.5f, 17f),
+                Shards = new[] { V(-33.5f, -7f), V(15f, -5.5f), V(-37.5f, 25f) },
+                Land = new[] { new Vector3(-25f, -10.5f, 16.5f), new Vector3(-8f, -2f, 15f), new Vector3(-36f, 8f, 17f), new Vector3(-44f, 18f, 13f), new Vector3(-26f, 21f, 13f), new Vector3(8f, -10f, 16f), new Vector3(4f, -28f, 11f), new Vector3(8f, 14f, 13f), new Vector3(-1f, 12f, 9.5f), new Vector3(16f, 20f, 8f), new Vector3(-41.5f, -7f, 9.5f) },
                 Levels = new[]
                 {
-                    new Level("Q", 5.2f, V(-68f, 19f), V(-50f, 17.5f), V(-36f, 17f), V(-22f, 18f), V(-17f, 30f), V(-17f, 45f), V(-18f, 78f), V(-78f, 78f), V(-74f, 30f)),
-                    new Level("M", 5.4f, V(-19f, 17f), V(-8f, 14.5f), V(6f, 14.5f), V(19f, 15f), V(23.5f, 17f), V(23.5f, 46f), V(-3f, 46f), V(-5f, 52f), V(-2f, 70f), V(-22f, 70f), V(-20f, 45f), V(-19f, 30f)),
-                    new Level("U", 8.8f, V(21.5f, 14f), V(34f, 15.5f), V(50f, 17f), V(54f, 26f), V(54f, 40f), V(52f, 62f), V(22f, 62f), V(21.5f, 44f)),
-                    new Level("H", 10f, V(-6f, 43f), V(21f, 42f), V(21f, 64f), V(-8f, 64f)),
-                    new Level("R", 7.6f, V(-56f, 1f), V(-56f, -13f), V(-66f, -14f), V(-95f, -20f), V(-95f, 1f)),
-                    new Level("C", 7.4f, V(63f, -16.5f), V(72f, -17f), V(95f, -22f), V(95f, -55f), V(66f, -50f), V(61f, -32f), V(61f, -22f))
+                    new Level("U", 8.6f, V(-70f, 8.8f), V(-40f, 8.6f), V(-16f, 9f), V(-15.6f, 20f), V(-16f, 50f), V(-70f, 50f)),
+                    new Level("M", 5.4f, V(-5.6f, -16f), V(-5.6f, -6f), V(-5.4f, 3f), V(10f, 4f), V(40f, 5f), V(40f, -24.6f), V(14f, -24.4f), V(-5.6f, -24f)),
+                    new Level("C", 8f, V(-7f, -24.6f), V(14.6f, -24.8f), V(24f, -34f), V(24f, -60f), V(-10f, -60f), V(-8f, -40f))
                 },
                 Steps = new[]
                 {
-                    new Step("t1", "F", "Q", V(-40f, 12.5f), V(-40f, 19.5f)),
-                    new Step("t2", "F", "R", V(-51.5f, 4.5f), V(-60.5f, -5f)),
-                    new Step("d1", "F", "M", V(8f, 7.6f), V(8f, 16f)),
-                    new Step("d2", "M", "U", V(13f, 19f), V(23.4f, 19f)),
-                    new Step("d3", "F", "C", V(53.5f, -11.5f), V(64f, -20.5f)),
-                    new Step("h1", "M", "H", V(12f, 31.5f), V(12f, 43.6f)),
-                    new Step("s1", "F", "U", V(27f, 1.6f), V(27f, 16.6f)),
-                    new Step("s2", "F", "M", V(-13f, 8f), V(-13f, 17f))
+                    new Step("g1", "F", "M", V(-13f, -9f), V(-4f, -9f), 0.28f),
+                    new Step("g2", "F", "U", V(-23f, -1.4f), V(-23f, 11.6f), 0.25f),
+                    new Step("g3", "M", "C", V(3.6f, -16.5f), V(3.6f, -26f), 0.28f),
+                    new Step("s", "F", "U", V(-3.5f, 14.4f), V(-17f, 14.4f), 0.78f)
                 },
                 Boards = new[]
                 {
-                    new Board("t1", BoardKind.Stones, OrbTheme.Plain, "F", new Rect(-37f, 5f, 10f, 8f)) { Rows = new[] { ".G.  ", " ... ", ". .. ", ".. .S" } },
-                    new Board("t2", BoardKind.Stones, OrbTheme.Plain, "Q", new Rect(-54f, 22f, 12f, 10f)) { Rows = new[] { "S.  . ", "T.. ..", ". ..P.", "H  . .", "....G." } },
-                    new Board("d1", BoardKind.Rails, OrbTheme.Desert, "F", new Rect(20f, -26f, 14f, 10f)) { Cells = new[] { 1, 2, 6, 2, 3, 2, 3, 3, 5, 2, 2, 2 }, Spots = new[] { new Vector2Int(1, 2), new Vector2Int(4, 2) }, Goal = new Vector2Int(6, 2) },
-                    new Board("d2", BoardKind.Stones, OrbTheme.Desert, "M", new Rect(-17f, 20f, 10f, 8f)) { Rows = new[] { "..P .", ".S.. ", "PT...", ".G  H" } },
-                    new Board("d3", BoardKind.Rails, OrbTheme.Desert, "U", new Rect(31f, 18f, 14f, 10f)) { Cells = new[] { 2, 3, 6, 3, 3, 3, 5, 3, 5, 3, 5, 1, 5, 3, 5, 0, 5, 1, 2, 1 }, Spots = new[] { new Vector2Int(2, 1), new Vector2Int(4, 1), new Vector2Int(4, 3) }, Goal = new Vector2Int(6, 3) },
-                    new Board("h1", BoardKind.Ice, OrbTheme.Ice, "M", new Rect(-6f, 17.6f, 10f, 8f)) { Rows = new[] { "#G..#.", ".#....", ".....#", "...#..", "..#..." }, Start = new Vector2Int(-1, 1) },
-                    new Board("h2", BoardKind.Stones, OrbTheme.Ice, "H", new Rect(-3f, 47f, 10f, 8f)) { Rows = new[] { "..T  ", "S .G.", " ....", ". . H" } },
-                    new Board("s1", BoardKind.Water, OrbTheme.River, "F", new Rect(-13f, -30f, 12f, 12f)) { Cells = new[] { 0, 0, 2, 0, 1, 0, 9, 0, 1, 1, 6, 0, 2, 1, 12, 0, 2, 0, 6, 1, 3, 0, 9, 0, 3, 1, 6, 0, 4, 1, 3, 1, 4, 2, 12, 1, 5, 2, 9, 1, 5, 1, 1, 0 }, Spots = new[] { new Vector2Int(5, 1) } },
-                    new Board("s2", BoardKind.Slabs, OrbTheme.Volcano, "F", new Rect(-49f, -32f, 10f, 8f)) { Rows = new[] { "o oo ", "o ooo", "ooo o", " oooo" }, Start = new Vector2Int(-1, 0), Goal = new Vector2Int(3, 4) }
+                    new Board("aP", BoardKind.Stones, OrbTheme.Plain, "F", new Rect(-30f, -14f, 14f, 10f), "g1") { Rows = new[] { " ..P..P", " ..S  .", ". .. ..", ".......", "....G  " } },
+                    new Board("aD", BoardKind.Mix, OrbTheme.Desert, "F", new Rect(-30f, -14f, 14f, 10f), "shard") { Pair = "PD", Rows = new[] { ".......", ".......", ".......", ". .....", "......." }, Links = new[] { 2, 3, 7, 3, 3, 10, 4, 3, 10, 5, 3, 10, 6, 3, 8, 2, 4, 4, 2, 2, 7, 2, 1, 15, 2, 0, 1, 3, 2, 8, 3, 1, 8, 1, 1, 10, 0, 1, 2 }, Stones = new[] { new Vector2Int(5, 3) }, Carts = new[] { new Vector2Int(3, 1) }, Goal = new Vector2Int(6, 3) },
+                    new Board("aR", BoardKind.Mix, OrbTheme.River, "F", new Rect(-30f, -14f, 14f, 10f), "shard") { Pair = "PR", Rows = new[] { ".......", ".......", ".......", ".... ..", ".... .." }, Stones = new[] { new Vector2Int(4, 1), new Vector2Int(5, 4) }, Cells = new[] { 0, 2, 2, 0, 1, 2, 13, 0, 1, 1, 9, 0, 0, 1, 6, 0, 0, 0, 3, 0, 1, 0, 10, 0, 2, 0, 11, 0, 3, 0, 8, 0, 2, 1, 6, 0, 3, 1, 9, 0, 3, 2, 6, 0, 4, 2, 10, 0, 1, 3, 3, 1, 0, 3, 3, 0, 0, 4, 6, 0, 1, 4, 9, 0 }, Spots = new[] { new Vector2Int(3, 0) } },
+                    new Board("aI", BoardKind.Mix, OrbTheme.Ice, "F", new Rect(-30f, -14f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { "ii..#.G", " i.i#ii", "ii.. ..", "....iii", "...#iiG" }, Stones = new[] { new Vector2Int(2, 0), new Vector2Int(3, 1) } },
+                    new Board("aV", BoardKind.Mix, OrbTheme.Volcano, "F", new Rect(-30f, -14f, 14f, 10f), "g2") { Pair = "PV", Rows = new[] { ".. o. .", ".Go. ..", "..o....", "..o....", "..o ..." }, Stones = new[] { new Vector2Int(5, 1), new Vector2Int(5, 2) } },
+                    new Board("bP", BoardKind.Stones, OrbTheme.Plain, "M", new Rect(8f, -19.6f, 14f, 10f), "g3") { Rows = new[] { ". . ...", "S....G.", "..P ...", "..S.PG.", "...... " } },
+                    new Board("bD", BoardKind.Mix, OrbTheme.Desert, "M", new Rect(8f, -19.6f, 14f, 10f), "shard") { Pair = "PD", Rows = new[] { ".......", ".......", " ......", ". .....", "......." }, Links = new[] { 0, 1, 2, 1, 1, 10, 2, 1, 10, 3, 1, 10, 4, 1, 10, 5, 1, 15, 6, 1, 8, 5, 2, 13, 5, 3, 5, 5, 4, 4, 4, 2, 10, 3, 2, 2, 5, 0, 1 }, Stones = new[] { new Vector2Int(0, 3) }, Carts = new[] { new Vector2Int(4, 2) }, Goal = new Vector2Int(6, 1) },
+                    new Board("bR", BoardKind.Mix, OrbTheme.River, "M", new Rect(8f, -19.6f, 14f, 10f), "shard") { Pair = "PR", Rows = new[] { ".......", ".......", ".......", ".......", "......." }, Stones = new[] { new Vector2Int(1, 0), new Vector2Int(0, 0) }, Cells = new[] { 6, 4, 8, 0, 5, 4, 10, 0, 4, 4, 6, 0, 4, 3, 3, 0, 5, 3, 14, 0, 5, 2, 13, 0, 4, 2, 6, 0, 4, 1, 1, 0, 6, 3, 12, 0, 6, 2, 5, 0, 5, 1, 5, 0, 5, 0, 5, 0 }, Spots = new[] { new Vector2Int(4, 1) } },
+                    new Board("bI", BoardKind.Mix, OrbTheme.Ice, "M", new Rect(8f, -19.6f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { " iiii..", "...i#..", ". .#Gii", ".#G iii", "....iii" }, Stones = new[] { new Vector2Int(2, 2), new Vector2Int(0, 2) } },
+                    new Board("bV", BoardKind.Mix, OrbTheme.Volcano, "M", new Rect(8f, -19.6f, 14f, 10f), "shard") { Pair = "PV", Rows = new[] { ".... ..", "....o..", "....o. ", ".. .o.G", "... o.." }, Stones = new[] { new Vector2Int(0, 3), new Vector2Int(3, 1) } },
+                    new Board("cP", BoardKind.Stones, OrbTheme.Plain, "U", new Rect(-34f, 18f, 14f, 10f), "shard") { Rows = new[] { ".......", "...... ", "... S.P", ".GH G .", ".. T.S." } },
+                    new Board("cD", BoardKind.Mix, OrbTheme.Desert, "U", new Rect(-34f, 18f, 14f, 10f), "shard") { Pair = "PD", Rows = new[] { ".. ....", ".......", ".......", ".......", "......." }, Links = new[] { 1, 2, 7, 2, 2, 10, 3, 2, 10, 4, 2, 10, 5, 2, 14, 6, 2, 8, 1, 3, 15, 2, 3, 10, 3, 3, 10, 4, 3, 10, 5, 3, 8, 5, 1, 5, 5, 0, 1, 1, 4, 4, 0, 3, 2, 1, 1, 1 }, Stones = new[] { new Vector2Int(2, 1), new Vector2Int(5, 2) }, Carts = new[] { new Vector2Int(2, 3) }, Goal = new Vector2Int(6, 2) },
+                    new Board("cR", BoardKind.Mix, OrbTheme.River, "U", new Rect(-34f, 18f, 14f, 10f), "shard") { Pair = "PR", Rows = new[] { ".......", "..... .", ".......", ".......", "......." }, Stones = new[] { new Vector2Int(0, 0) }, Cells = new[] { 0, 3, 2, 0, 1, 3, 10, 0, 2, 3, 5, 1, 3, 3, 11, 0, 3, 4, 3, 1, 2, 4, 10, 0, 1, 4, 2, 0, 4, 3, 9, 0, 4, 4, 6, 0, 5, 4, 12, 0 }, Spots = new[] { new Vector2Int(1, 4) } },
+                    new Board("cI", BoardKind.Mix, OrbTheme.Ice, "U", new Rect(-34f, 18f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { ".G.....", "....## ", "..ii...", " .ii#..", "..i G.." }, Stones = new[] { new Vector2Int(5, 0), new Vector2Int(3, 1) } },
+                    new Board("cV", BoardKind.Mix, OrbTheme.Volcano, "U", new Rect(-34f, 18f, 14f, 10f), "s") { Pair = "PV", Rows = new[] { "...o...", ".G.o..#", "...o ..", "...o...", "..Go. ." }, Stones = new[] { new Vector2Int(4, 1), new Vector2Int(5, 2), new Vector2Int(6, 0) } }
                 },
                 Trails = new[]
                 {
-                    new[] { V(-27f, -34f), V(-27f, -23f), V(-31f, -19.4f) },
-                    new[] { V(-70.73f, 12.37f), V(-63f, 12f), V(-60f, 10f), V(-54f, 10f), V(-49f, 15f), V(-46f, 15f), V(-43f, 11f), V(-37f, 11f), V(-34f, 15f), V(-26f, 15f), V(-20f, 4f), V(-20f, -8f), V(-31f, -19.4f) },
-                    new[] { V(64.32f, 22.65f), V(58f, 20f), V(51f, 14f), V(43f, 13f), V(30f, 0f), V(12f, 0f), V(5f, 4f), V(-19f, 4f), V(-20f, 3f), V(-20f, -8f), V(-31f, -19.4f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 4f), V(-26f, 15f), V(-34f, 15f), V(-37f, 11f), V(-40f, 11f), V(-40f, 12.5f) },
-                    new[] { V(-31f, -19.4f), V(-39f, -19f), V(-51f, -9f), V(-50f, -7f), V(-51.5f, 4.5f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 3f), V(-19f, 4f), V(5f, 4f), V(8f, 7.6f) },
-                    new[] { V(8f, 16f), V(13f, 19f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 3f), V(-19f, 4f), V(5f, 4f), V(12f, 0f), V(30f, 0f), V(43f, 13f), V(47f, 14f), V(51f, 14f), V(53f, 9f), V(53f, -10f), V(53.5f, -11.5f) },
-                    new[] { V(8f, 16f), V(11f, 18f), V(11f, 31f), V(12f, 31.5f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 3f), V(-19f, 4f), V(5f, 4f), V(12f, 0f), V(27f, 0f), V(27f, 1.6f) },
-                    new[] { V(23.4f, 19f), V(27f, 16.6f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 3f), V(-13f, 4f), V(-13f, 8f) },
-                    new[] { V(8f, 16f), V(6f, 18f), V(-8f, 17f), V(-10f, 19f), V(-13f, 17f) },
-                    new[] { V(12f, 43.6f), V(11.5f, 50.5f) },
-                    new[] { V(-60.5f, -5f), V(-73.85f, -5.25f) },
-                    new[] { V(64f, -20.5f), V(70f, -26f), V(72f, -29f), V(73f, -35f), V(76.62f, -39.05f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 4f), V(-26f, 15f), V(-34f, 15f), V(-38.5f, 9.5f) },
-                    new[] { V(-40f, 19.5f), V(-40.5f, 20.5f) },
-                    new[] { V(-31f, -19.4f), V(-20f, -8f), V(-20f, 3f), V(-19f, 4f), V(5f, 4f), V(12f, 0f), V(17f, 0f), V(17f, -17f), V(18.5f, -19.5f) },
-                    new[] { V(8f, 16f), V(6f, 18f), V(-5f, 17f), V(-5.5f, 18.5f) },
-                    new[] { V(23.4f, 19f), V(27f, 17f), V(29.5f, 18.5f) },
-                    new[] { V(8f, 16f), V(5.5f, 18f) },
-                    new[] { V(12f, 43.6f), V(12f, 46f), V(8.5f, 45.5f) },
-                    new[] { V(-31f, -19.4f), V(-22f, -10f), V(-14.5f, -19.5f) },
-                    new[] { V(-31f, -19.4f), V(-36f, -19f), V(-37.5f, -22.5f) }
+                    new[] { V(-24f, -25f), V(-25f, -23f), V(-21f, -22f), V(-14f, -15f), V(-15f, -6f), V(-10f, -4.4f) },
+                    new[] { V(23.07f, 21.73f), V(15f, 22f), V(9f, 16f), V(3f, 16f), V(-9f, 4f), V(-10f, -4.4f) },
+                    new[] { V(-10f, -4.4f), V(-13f, -9f) },
+                    new[] { V(-10f, -4.4f), V(-14f, -5f), V(-15f, -2f), V(-20f, -3f), V(-23f, -1.4f) },
+                    new[] { V(-4f, -9f), V(3.6f, -16.5f) },
+                    new[] { V(-10f, -4.4f), V(-9f, 4f), V(-1f, 12f), V(-3.5f, 14.4f) },
+                    new[] { V(-23f, 11.6f), V(-19f, 16f), V(-17f, 14.4f) },
+                    new[] { V(-23f, 11.6f), V(-25f, 14f), V(-43.5f, 14f) },
+                    new[] { V(3.6f, -26f), V(4f, -37f), V(4.8f, -37.73f) },
+                    new[] { V(-10f, -4.4f), V(-15f, -6f), V(-14f, -15f), V(-21f, -22f), V(-25f, -23f), V(-33f, -20f), V(-36f, -17f), V(-37f, -8f), V(-33.5f, -7f) },
+                    new[] { V(-4f, -9f), V(2f, -13f), V(7f, -8f), V(12f, -8f), V(15f, -5.5f) },
+                    new[] { V(-23f, 11.6f), V(-25f, 14f), V(-40f, 14f), V(-41f, 25f), V(-40f, 26f), V(-37.5f, 25f) },
+                    new[] { V(-10f, -4.4f), V(-11f, -5f), V(-14.5f, -4.5f) },
+                    new[] { V(-4f, -9f), V(2f, -13f), V(6.5f, -8f) },
+                    new[] { V(-23f, 11.6f), V(-18.5f, 17.5f) }
                 },
-                Brooks = new[] { new Brook(1.3f, V(16f, 48f), V(16.6f, 43.5f), V(17f, 37f), V(17f, 30f)) },
-                Ponds = new[] { new Vector3(17f, 28.5f, 2.6f), new Vector3(4f, -7f, 8.5f) }
+                Drops = new Vector2[][] { new[] { V(-28f, 10.6f), V(-28f, 5.4f) } },
+                Brooks = new Brook[0],
+                Ponds = new[] { new Vector3(13f, 11f, 3.4f) }
             },
             ["Desert"] = new IsleLayout
             {
-                Seat = V(-1f, -19.5f), Heart = V(-13f, 51f), Treasure = V(-62f, 4f),
-                Land = new[] { new Vector3(-3f, 51f, 8f) },
+                Seat = V(12f, 1f), Heart = V(-35f, -7.5f), Treasure = V(31f, -0.4f),
+                Shards = new[] { V(-1f, -1.4f), V(21.6f, -14f), V(-31f, 1.6f) },
+                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 13f), new Vector3(-36f, -3f, 15f), new Vector3(-36f, 12f, 13f), new Vector3(20f, -5f, 15f), new Vector3(33f, 1f, 14f), new Vector3(46f, -4f, 9f), new Vector3(0f, 10f, 17f), new Vector3(-1f, 18f, 11f) },
                 Levels = new[]
                 {
-                    new Level("Q", 6.6f, V(-30f, -13f), V(-30f, 21f), V(-38f, 32f), V(-36f, 72f), V(-80f, 72f), V(-90f, 20f), V(-90f, -12f), V(-60f, -10f), V(-45f, -14f)),
-                    new Level("R", 9.6f, V(-55f, -4f), V(-55f, 11f), V(-66f, 13f), V(-76f, 8f), V(-76f, -8f), V(-62f, -8f)),
-                    new Level("M", 6f, V(-33f, 20f), V(-10f, 18.6f), V(12f, 18.6f), V(17.6f, 18.4f), V(22f, 20f), V(22f, 50f), V(14f, 76f), V(-8f, 76f), V(-6f, 56f), V(-20f, 45f), V(-26f, 72f), V(-34f, 72f)),
-                    new Level("H", 9.4f, V(-32f, 43f), V(9f, 43f), V(10f, 58f), V(8f, 76f), V(-14f, 76f), V(-32f, 72f)),
-                    new Level("U", 9f, V(20.6f, 17f), V(33f, 18.6f), V(52f, 18f), V(70f, 24f), V(80f, 40f), V(70f, 70f), V(24f, 70f), V(20.6f, 44f)),
-                    new Level("C", 8f, V(57.5f, -3f), V(70f, -6f), V(95f, -10f), V(95f, 18f), V(60f, 15f), V(57f, 8f))
+                    new Level("U", 9f, V(-23f, -40f), V(-22.6f, 0f), V(-23f, 14f), V(-23f, 50f), V(-70f, 50f), V(-70f, -40f)),
+                    new Level("M", 5.8f, V(16.6f, -40f), V(16.8f, 0f), V(17f, 30f), V(49f, 30f), V(48.4f, 0f), V(49f, -40f)),
+                    new Level("C", 9.4f, V(48.8f, -24f), V(48.6f, 0f), V(49f, 20f), V(90f, 20f), V(90f, -24f))
                 },
                 Steps = new[]
                 {
-                    new Step("t1", "F", "Q", V(-23.5f, -8f), V(-34f, -6f)),
-                    new Step("t2", "Q", "R", V(-46.5f, 0f), V(-56f, 1f)),
-                    new Step("d1", "F", "M", V(9f, 11f), V(9f, 20f)),
-                    new Step("d2", "M", "U", V(12.5f, 22f), V(21.8f, 22f)),
-                    new Step("d3", "F", "C", V(45.5f, -1f), V(59f, 2f)),
-                    new Step("h1", "M", "H", V(-10f, 34.5f), V(-10f, 44.4f)),
-                    new Step("s1", "F", "U", V(27f, 4f), V(27f, 18.4f)),
-                    new Step("s2", "F", "M", V(-27.5f, 10f), V(-27.5f, 21f))
+                    new Step("g1", "F", "M", V(9.6f, -4.4f), V(18.6f, -4.4f), 0.28f),
+                    new Step("g2", "F", "U", V(-11f, -5f), V(-24.5f, -5f), 0.25f),
+                    new Step("g3", "M", "C", V(41f, -5f), V(50f, -5f), 0.28f),
+                    new Step("s", "F", "U", V(-11f, 11.5f), V(-24.5f, 11.5f), 0.78f)
                 },
                 Boards = new[]
                 {
-                    new Board("t1", BoardKind.Stones, OrbTheme.Plain, "F", new Rect(-18f, -13f, 10f, 8f)) { Rows = new[] { "S  .G", ".G.. ", "... P", "S. . " } },
-                    new Board("t2", BoardKind.Stones, OrbTheme.Plain, "Q", new Rect(-51f, 5f, 12f, 10f)) { Rows = new[] { "G.....", ".. ...", "S ..G.", ".S  . ", ".. . ." } },
-                    new Board("d1", BoardKind.Rails, OrbTheme.Desert, "F", new Rect(4f, -2f, 14f, 10f)) { Cells = new[] { 2, 1, 6, 1, 5, 1, 5, 4, 5, 3, 3, 3, 3, 3, 2, 3 }, Spots = new[] { new Vector2Int(2, 3), new Vector2Int(4, 3) }, Goal = new Vector2Int(6, 1) },
-                    new Board("d2", BoardKind.Rails, OrbTheme.Desert, "M", new Rect(2.5f, 29f, 14f, 10f)) { Cells = new[] { 2, 2, 6, 2, 5, 2, 5, 3, 5, 2, 5, 4, 5, 3, 2, 3, 3, 3, 3, 1, 3, 2, 4, 2, 3, 2, 2, 2 }, Spots = new[] { new Vector2Int(3, 3), new Vector2Int(2, 3) }, Goal = new Vector2Int(6, 2) },
-                    new Board("d3", BoardKind.Rails, OrbTheme.Desert, "U", new Rect(26f, 25f, 14f, 10f)) { Cells = new[] { 2, 0, 6, 0, 4, 0, 4, 3, 4, 2, 5, 2 }, Spots = new[] { new Vector2Int(4, 0), new Vector2Int(4, 3), new Vector2Int(3, 0) }, Goal = new Vector2Int(6, 0) },
-                    new Board("h1", BoardKind.Water, OrbTheme.River, "M", new Rect(-31.6f, 21.6f, 12f, 12f)) { Cells = new[] { 0, 5, 2, 0, 1, 5, 10, 0, 2, 5, 9, 1, 2, 4, 3, 1, 1, 4, 12, 1, 1, 3, 3, 0, 2, 3, 12, 0, 2, 2, 5, 0, 2, 1, 3, 1, 1, 1, 3, 0, 1, 2, 4, 0 }, Spots = new[] { new Vector2Int(1, 2) } },
-                    new Board("h2", BoardKind.Logs, OrbTheme.River, "H", new Rect(-6f, 47f, 12f, 10f)) { Rows = new[] { "... ..", ".G....", "....PS", "S.G...", "..P..." } },
-                    new Board("s1", BoardKind.Ice, OrbTheme.Ice, "F", new Rect(30f, -39f, 10f, 8f)) { Rows = new[] { "......", "#.#...", "..#..#", "...#.G", "##...." }, Start = new Vector2Int(2, -1) },
-                    new Board("s2", BoardKind.Slabs, OrbTheme.Volcano, "F", new Rect(-18f, 8f, 10f, 8f)) { Rows = new[] { "oooo ", "oo oo", " oo o", "ooooo" }, Start = new Vector2Int(-1, 3), Goal = new Vector2Int(0, -1) }
+                    new Board("aP", BoardKind.Mix, OrbTheme.Plain, "F", new Rect(-8f, -14f, 14f, 10f), "g1") { Pair = "PD", Rows = new[] { " . ....", ".......", ".......", ".......", "......." }, Links = new[] { 3, 3, 2, 4, 3, 15, 5, 3, 10, 6, 3, 8, 4, 2, 5, 4, 1, 5, 4, 0, 1, 4, 4, 14, 3, 4, 10, 2, 4, 10, 1, 4, 10, 0, 4, 2, 5, 4, 8 }, Stones = new[] { new Vector2Int(2, 2), new Vector2Int(0, 2) }, Carts = new[] { new Vector2Int(1, 4) }, Goal = new Vector2Int(6, 3) },
+                    new Board("aD", BoardKind.Rails, OrbTheme.Desert, "F", new Rect(-8f, -14f, 14f, 10f), "g2") { Cells = new[] { 2, 0, 6, 0, 5, 0, 5, 4, 5, 0, 5, 1, 5, 3, 2, 3 }, Spots = new[] { new Vector2Int(2, 3), new Vector2Int(4, 3) }, Goal = new Vector2Int(6, 0) },
+                    new Board("aR", BoardKind.Mix, OrbTheme.River, "F", new Rect(-8f, -14f, 14f, 10f), "shard") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 4, 4, 12, 4, 3, 5, 4, 2, 5, 4, 1, 1, 1, 4, 2, 2, 4, 10, 3, 4, 10 }, Carts = new[] { new Vector2Int(4, 3), new Vector2Int(4, 4) }, Cells = new[] { 0, 0, 2, 0, 1, 0, 9, 0, 1, 1, 12, 0, 0, 1, 3, 0, 0, 2, 12, 1, 1, 2, 11, 0, 1, 3, 12, 0, 0, 3, 2, 0, 2, 2, 10, 0, 3, 2, 6, 1, 3, 1, 3, 0, 4, 1, 10, 0 }, Spots = new[] { new Vector2Int(0, 3) } },
+                    new Board("aI", BoardKind.Mix, OrbTheme.Ice, "F", new Rect(-8f, -14f, 14f, 10f), "shard") { Pair = "DI", Rows = new[] { "    ii ", "   iii ", "   #ii ", "       ", "       " }, Links = new[] { 6, 2, 8, 5, 3, 5, 5, 4, 12, 4, 4, 10, 3, 4, 10, 2, 4, 2 }, Carts = new[] { new Vector2Int(3, 4), new Vector2Int(5, 4) }, Goal = new Vector2Int(6, 2) },
+                    new Board("aV", BoardKind.Mix, OrbTheme.Volcano, "F", new Rect(-8f, -14f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "       ", "  o  o ", "       ", "       ", "       " }, Links = new[] { 2, 1, 11, 3, 1, 11, 4, 1, 10, 5, 1, 10, 6, 1, 8, 3, 2, 4, 2, 2, 5, 2, 3, 7, 2, 4, 4, 3, 3, 8, 1, 1, 2 }, Carts = new[] { new Vector2Int(2, 2), new Vector2Int(2, 3), new Vector2Int(3, 2) }, Goal = new Vector2Int(6, 1) },
+                    new Board("bP", BoardKind.Mix, OrbTheme.Plain, "M", new Rect(24f, -14f, 14f, 10f), "orb") { Pair = "PD", Rows = new[] { ".......", ".......", ".......", ".......", "......." }, Links = new[] { 1, 2, 7, 2, 2, 10, 3, 2, 10, 4, 2, 10, 5, 2, 10, 6, 2, 8, 1, 3, 5, 1, 4, 14, 1, 1, 5, 1, 0, 1, 2, 4, 10, 3, 4, 10, 4, 4, 10, 5, 4, 8, 0, 4, 2 }, Stones = new[] { new Vector2Int(4, 1), new Vector2Int(5, 0) }, Carts = new[] { new Vector2Int(3, 4) }, Goal = new Vector2Int(6, 2) },
+                    new Board("bD", BoardKind.Rails, OrbTheme.Desert, "M", new Rect(24f, -14f, 14f, 10f), "g3") { Cells = new[] { 2, 1, 6, 1, 4, 1, 4, 4, 5, 1, 4, 1, 4, 3, 3, 3, 3, 1, 4, 1 }, Spots = new[] { new Vector2Int(4, 3), new Vector2Int(4, 4), new Vector2Int(4, 2) }, Goal = new Vector2Int(6, 1) },
+                    new Board("bR", BoardKind.Mix, OrbTheme.River, "M", new Rect(24f, -14f, 14f, 10f), "shard") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 5, 1, 1, 5, 2, 5, 5, 3, 5, 5, 4, 14, 2, 4, 2, 3, 4, 10, 4, 4, 10, 6, 4, 8 }, Carts = new[] { new Vector2Int(2, 4), new Vector2Int(6, 4), new Vector2Int(4, 4) }, Cells = new[] { 6, 0, 8, 0, 5, 0, 3, 0, 5, 1, 13, 0, 5, 2, 6, 0, 6, 2, 13, 0, 6, 1, 1, 0, 4, 1, 3, 0, 4, 2, 5, 0, 4, 3, 9, 1, 6, 3, 3, 1, 5, 3, 3, 0 }, Spots = new[] { new Vector2Int(6, 1) } },
+                    new Board("bI", BoardKind.Mix, OrbTheme.Ice, "M", new Rect(24f, -14f, 14f, 10f), "shard") { Pair = "DI", Rows = new[] { "       ", " ii i# ", " ii ii ", " ii ii ", "       " }, Links = new[] { 3, 3, 10, 6, 3, 8, 4, 4, 12, 3, 4, 10, 2, 4, 2 }, Carts = new[] { new Vector2Int(2, 4), new Vector2Int(4, 4) }, Goal = new Vector2Int(6, 3) },
+                    new Board("bV", BoardKind.Mix, OrbTheme.Volcano, "M", new Rect(24f, -14f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "    o  ", "       ", "   o   ", "       ", "       " }, Links = new[] { 3, 2, 2, 4, 2, 14, 5, 2, 10, 6, 2, 8, 4, 1, 13, 4, 0, 1, 3, 1, 10, 2, 1, 10, 1, 1, 11, 0, 1, 2, 1, 2, 4 }, Carts = new[] { new Vector2Int(0, 1), new Vector2Int(1, 2), new Vector2Int(3, 1) }, Goal = new Vector2Int(6, 2) },
+                    new Board("cP", BoardKind.Mix, OrbTheme.Plain, "U", new Rect(-42f, 6f, 14f, 10f), "s") { Pair = "PD", Rows = new[] { ".......", ".......", ".......", ".  ....", "......." }, Links = new[] { 3, 1, 2, 4, 1, 10, 5, 1, 15, 6, 1, 8, 5, 0, 9, 4, 0, 10, 3, 0, 2, 5, 2, 5, 5, 3, 4 }, Stones = new[] { new Vector2Int(0, 4) }, Carts = new[] { new Vector2Int(5, 2) }, Goal = new Vector2Int(6, 1) },
+                    new Board("cD", BoardKind.Rails, OrbTheme.Desert, "U", new Rect(-42f, 6f, 14f, 10f), "shard") { Cells = new[] { 2, 0, 6, 0, 2, 0, 3, 0, 2, 0, 2, 3, 2, 1, 5, 1 }, Spots = new[] { new Vector2Int(4, 1), new Vector2Int(3, 0), new Vector2Int(2, 1) }, Goal = new Vector2Int(6, 0) },
+                    new Board("cR", BoardKind.Mix, OrbTheme.River, "U", new Rect(-42f, 6f, 14f, 10f), "shard") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 5, 3, 13, 4, 3, 10, 3, 3, 10, 2, 3, 2, 5, 2, 11, 5, 4, 4, 4, 2, 2, 6, 2, 8 }, Carts = new[] { new Vector2Int(5, 2), new Vector2Int(6, 2) }, Cells = new[] { 6, 4, 8, 0, 5, 4, 10, 0, 4, 4, 11, 1, 3, 4, 10, 0, 2, 4, 5, 1, 1, 4, 10, 0, 0, 4, 2, 0, 4, 3, 5, 0, 4, 2, 9, 0, 3, 2, 10, 0 }, Spots = new[] { new Vector2Int(0, 4) } },
+                    new Board("cI", BoardKind.Mix, OrbTheme.Ice, "U", new Rect(-42f, 6f, 14f, 10f), "shard") { Pair = "DI", Rows = new[] { "       ", " #iii  ", " iiii  ", " i     ", "       " }, Links = new[] { 3, 3, 2, 4, 3, 11, 5, 3, 15, 6, 3, 8, 5, 4, 4, 5, 2, 5, 5, 1, 13, 5, 0, 1, 4, 4, 4 }, Carts = new[] { new Vector2Int(5, 0), new Vector2Int(5, 1) }, Goal = new Vector2Int(6, 3) },
+                    new Board("cV", BoardKind.Mix, OrbTheme.Volcano, "U", new Rect(-42f, 6f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "       ", "       ", "     o ", "  o  o ", "       " }, Links = new[] { 2, 3, 2, 3, 3, 14, 4, 3, 10, 5, 3, 10, 6, 3, 8, 3, 2, 5, 3, 1, 7, 3, 0, 1, 4, 1, 8 }, Carts = new[] { new Vector2Int(3, 0), new Vector2Int(3, 1), new Vector2Int(4, 3) }, Goal = new Vector2Int(6, 3) }
                 },
                 Trails = new[]
                 {
-                    new[] { V(8f, -34f), V(8f, -31f), V(-1f, -21.9f) },
-                    new[] { V(67.85f, -14.95f), V(60f, -15f), V(54f, -21f), V(37f, -21f), V(26f, -31f), V(8f, -31f), V(-1f, -21.9f) },
-                    new[] { V(-1f, -21.9f), V(-4f, -22f), V(-11f, -15f), V(-19f, -15f), V(-20f, -11f), V(-23.5f, -8f) },
-                    new[] { V(-34f, -6f), V(-40f, -6f), V(-46.5f, 0f) },
-                    new[] { V(-1f, -21.9f), V(8f, -31f), V(26f, -31f), V(37f, -21f), V(37f, -14f), V(35f, -9f), V(23f, 3f), V(23f, 6f), V(19f, 10f), V(11f, 9f), V(9f, 11f) },
-                    new[] { V(9f, 20f), V(12.5f, 22f) },
-                    new[] { V(-1f, -21.9f), V(8f, -31f), V(26f, -31f), V(37f, -21f), V(37f, -14f), V(35f, -9f), V(39f, -8f), V(45.5f, -1f) },
-                    new[] { V(9f, 20f), V(7f, 22f), V(4f, 22f), V(-10f, 34.5f) },
-                    new[] { V(-1f, -21.9f), V(8f, -31f), V(28f, -30f), V(37f, -21f), V(37f, -14f), V(35f, -9f), V(25f, 1f), V(27f, 4f) },
-                    new[] { V(21.8f, 22f), V(27f, 18.4f) },
-                    new[] { V(-1f, -21.9f), V(-4f, -22f), V(-11f, -15f), V(-20f, -14f), V(-20f, -11f), V(-22f, -9f), V(-21f, 3f), V(-27.5f, 10f) },
-                    new[] { V(9f, 20f), V(7f, 22f), V(4f, 22f), V(-7f, 32f), V(-19f, 20f), V(-27.5f, 21f) },
-                    new[] { V(-56f, 1f), V(-62f, 2f) },
-                    new[] { V(-10f, 44.4f), V(-13f, 48f) },
-                    new[] { V(59f, 2f), V(66f, 2f), V(70.73f, 6.63f) },
-                    new[] { V(-1f, -21.9f), V(-4f, -22f), V(-8f, -18f), V(-7.5f, -14.5f) },
-                    new[] { V(-34f, -6f), V(-37f, -6f), V(-37.5f, 3.5f) },
-                    new[] { V(-1f, -21.9f), V(8f, -31f), V(26f, -31f), V(37f, -21f), V(37f, -14f), V(35f, -9f), V(25f, 1f), V(19f, -4f), V(13.5f, -3.5f) },
-                    new[] { V(9f, 20f), V(11f, 22f), V(11f, 25f), V(9f, 27.5f) },
-                    new[] { V(21.8f, 22f), V(24f, 22f), V(24.5f, 23.5f) },
-                    new[] { V(9f, 20f), V(7f, 22f), V(4f, 22f), V(-7f, 32f), V(-18f, 20f) },
-                    new[] { V(-10f, 44.4f), V(-7.5f, 45.5f) },
-                    new[] { V(-1f, -21.9f), V(8f, -31f), V(26f, -31f), V(28.5f, -29.5f) },
-                    new[] { V(-1f, -21.9f), V(-4f, -22f), V(-11f, -15f), V(-19f, -15f), V(-22f, -9f), V(-21f, 3f), V(-16f, 3f), V(-13f, 6f), V(-6.5f, 6.5f) }
+                    new[] { V(2f, -22f), V(12f, -16f), V(12f, -11f), V(8f, -7f), V(8f, -2f), V(12f, -1.4f) },
+                    new[] { V(-1.8f, 29.73f), V(-2f, 27f), V(8f, 17f), V(8f, 14f), V(11f, 10f), V(11f, 0f), V(12f, -1.4f) },
+                    new[] { V(12f, -1.4f), V(8f, -2f), V(8f, -4f), V(9.6f, -4.4f) },
+                    new[] { V(12f, -1.4f), V(-9f, -2f), V(-11f, -5f) },
+                    new[] { V(18.6f, -4.4f), V(23f, -2f), V(39f, -2f), V(41f, -5f) },
+                    new[] { V(12f, -1.4f), V(-8f, -2f), V(-8f, 9f), V(-11f, 11.5f) },
+                    new[] { V(-24.5f, -5f), V(-26f, -3f), V(-27f, 3f), V(-26f, 10f), V(-24.5f, 11.5f) },
+                    new[] { V(18.6f, -4.4f), V(23f, -2f), V(31f, -2.4f) },
+                    new[] { V(-24.5f, -5f), V(-26f, -3f), V(-33f, -10f), V(-35f, -10.5f) },
+                    new[] { V(50f, -5f), V(52f, -4f), V(62.25f, -4.89f) },
+                    new[] { V(12f, -1.4f), V(8f, -2f), V(-1f, -2f), V(-1f, -1.4f) },
+                    new[] { V(18.6f, -4.4f), V(21f, -4f), V(19f, -11f), V(21.6f, -14f) },
+                    new[] { V(-24.5f, -5f), V(-26f, -3f), V(-26f, 2f), V(-27f, 3f), V(-31f, 1.6f) },
+                    new[] { V(12f, -1.4f), V(7.5f, -2.5f) },
+                    new[] { V(18.6f, -4.4f), V(22.5f, -2.5f) },
+                    new[] { V(-24.5f, -5f), V(-26f, -3f), V(-27f, 3f), V(-26.5f, 4.5f) }
                 },
+                Drops = new Vector2[][] { new[] { V(-24.6f, 0f), V(-19.4f, 0f) } },
                 Brooks = new Brook[0],
-                Ponds = new[] { new Vector3(24f, -24f, 5f) }
+                Ponds = new[] { new Vector3(5f, 9f, 3.6f) }
             },
             ["River"] = new IsleLayout
             {
-                Seat = V(7f, -20f), Heart = V(-27f, -18f), Treasure = V(-15f, 38f),
-                Land = new[] { new Vector3(42f, -21f, 7f) },
+                Seat = V(6f, 0f), Heart = V(1.5f, 20.5f), Treasure = V(22.6f, -3f),
+                Shards = new[] { V(-9f, -5f), V(25.6f, 4f), V(-6.6f, 17f) },
+                Land = new[] { new Vector3(0f, -9f, 15f), new Vector3(-21f, -8f, 15f), new Vector3(-30f, -8f, 10f), new Vector3(16f, -12f, 13f), new Vector3(30f, -4f, 13f), new Vector3(32f, 14f, 11f), new Vector3(0f, 13f, 15f), new Vector3(-20f, 14f, 14f), new Vector3(-32f, 8f, 11f), new Vector3(3f, 22f, 9f), new Vector3(-10f, -2f, 13f) },
                 Levels = new[]
                 {
-                    new Level("Q", 6f, V(-26f, 19.5f), V(-10f, 18.6f), V(10f, 18.6f), V(27f, 18.4f), V(31f, 40f), V(31f, 66f), V(-14f, 66f), V(-26f, 44f)),
-                    new Level("R", 9.4f, V(-10f, 30f), V(-10f, 45f), V(-18f, 48f), V(-31f, 44f), V(-31f, 30f)),
-                    new Level("M", 5.2f, V(27.5f, -60f), V(27.5f, 19.5f), V(95f, 19.5f), V(95f, -60f)),
-                    new Level("U", 8.4f, V(29f, 16.5f), V(54f, 17f), V(54f, 68f), V(32f, 68f), V(29f, 40f)),
-                    new Level("C", 11.2f, V(54f, 17.5f), V(74f, 14.5f), V(95f, 30f), V(95f, 70f), V(64f, 56f), V(54f, 40f)),
-                    new Level("H", 5.6f, V(-46f, -7f), V(-28f, -9f), V(-19.5f, -14f), V(-20f, -42f), V(-34f, -64f), V(-90f, -64f), V(-90f, -10f))
+                    new Level("U", 8.4f, V(-70f, 9f), V(-28f, 8.8f), V(0f, 9f), V(15f, 9f), V(15f, 50f), V(-70f, 50f)),
+                    new Level("M", 5.2f, V(18.8f, -40f), V(18.6f, -9f), V(19f, 11f), V(34f, 10.8f), V(60f, 11f), V(60f, -40f)),
+                    new Level("C", 8.8f, V(19f, 10.6f), V(34f, 10.6f), V(60f, 10.8f), V(60f, 50f), V(19f, 50f))
                 },
                 Steps = new[]
                 {
-                    new Step("t1", "F", "Q", V(10f, 10.5f), V(10f, 20.4f)),
-                    new Step("t2", "Q", "R", V(-2f, 37f), V(-11.8f, 38f)),
-                    new Step("d1", "F", "M", V(19.5f, -7f), V(29.2f, -7f)),
-                    new Step("d2", "M", "U", V(49.4f, 9.4f), V(49.4f, 18.6f)),
-                    new Step("d3", "U", "C", V(47.5f, 24f), V(56f, 27f)),
-                    new Step("h1", "F", "H", V(-19f, -5f), V(-26f, -11.6f)),
-                    new Step("s1", "Q", "U", V(23f, 27f), V(31f, 27f)),
-                    new Step("s2", "F", "M", V(19.5f, 7f), V(29.2f, 7f))
+                    new Step("g1", "F", "M", V(11f, -9f), V(20f, -9f), 0.28f),
+                    new Step("g2", "F", "U", V(1f, -1.4f), V(1f, 11.6f), 0.25f),
+                    new Step("g3", "M", "C", V(31.4f, 3f), V(31.4f, 12.4f), 0.28f),
+                    new Step("s", "F", "U", V(-27.6f, -3f), V(-27.6f, 10.5f), 0.78f)
                 },
                 Boards = new[]
                 {
-                    new Board("t1", BoardKind.Rails, OrbTheme.Desert, "F", new Rect(4f, -3f, 14f, 10f)) { Cells = new[] { 2, 4, 6, 4, 5, 4, 5, 0, 5, 1, 2, 1 }, Spots = new[] { new Vector2Int(2, 1), new Vector2Int(4, 1) }, Goal = new Vector2Int(6, 4) },
-                    new Board("t2", BoardKind.Water, OrbTheme.Desert, "Q", new Rect(9f, 30f, 12f, 12f)) { Cells = new[] { 0, 2, 2, 0, 1, 2, 7, 1, 2, 2, 12, 0, 2, 1, 9, 0, 1, 1, 12, 1, 1, 0, 9, 0, 0, 0, 3, 0, 0, 1, 4, 0, 1, 3, 9, 1, 2, 3, 3, 1, 2, 4, 5, 0, 2, 5, 12, 1, 3, 5, 8, 0 }, Spots = new[] { new Vector2Int(0, 1), new Vector2Int(3, 5) } },
-                    new Board("d1", BoardKind.Water, OrbTheme.River, "F", new Rect(-9f, -17f, 12f, 12f)) { Cells = new[] { 0, 2, 2, 0, 1, 2, 11, 0, 2, 2, 12, 0, 2, 1, 3, 0, 3, 1, 12, 0, 3, 0, 3, 1, 2, 0, 10, 0, 1, 0, 12, 1, 1, 1, 12, 0, 0, 1, 12, 1, 0, 0, 1, 0, 1, 3, 12, 1, 2, 3, 3, 1, 2, 4, 4, 0 }, Spots = new[] { new Vector2Int(0, 0), new Vector2Int(2, 4) } },
-                    new Board("d2", BoardKind.Logs, OrbTheme.River, "M", new Rect(35f, -27f, 12f, 10f)) { Rows = new[] { "P.S...", ".G..P.", "G.....", "......", "...S.." } },
-                    new Board("d3", BoardKind.Water, OrbTheme.River, "U", new Rect(34.6f, 26f, 12f, 12f)) { Cells = new[] { 0, 4, 2, 0, 1, 4, 9, 1, 1, 3, 3, 0, 2, 3, 9, 0, 2, 4, 12, 1, 3, 4, 12, 0, 3, 3, 9, 1, 4, 3, 15, 0, 5, 3, 8, 0, 4, 4, 5, 0, 4, 5, 6, 0, 5, 5, 9, 1, 5, 4, 1, 0, 4, 2, 12, 1, 5, 2, 9, 1, 5, 1, 1, 0 }, Spots = new[] { new Vector2Int(5, 3), new Vector2Int(5, 4), new Vector2Int(5, 1) } },
-                    new Board("h1", BoardKind.Slabs, OrbTheme.Volcano, "M", new Rect(35f, 3f, 10f, 8f)) { Rows = new[] { " ooo ", " oooo", "ooo o", "ooo o" }, Start = new Vector2Int(5, 3), Goal = new Vector2Int(3, -1) },
-                    new Board("h2", BoardKind.Lava, OrbTheme.Volcano, "H", new Rect(-49f, -30f, 12f, 12f)) { Cells = new[] { 0, 4, 2, 0, 1, 4, 13, 1, 1, 3, 9, 0, 0, 3, 6, 0, 0, 2, 5, 0, 0, 1, 6, 1, 1, 1, 9, 1, 1, 0, 6, 1, 2, 0, 8, 0, 2, 4, 10, 0, 3, 4, 10, 0, 4, 4, 10, 0, 5, 4, 3, 1, 5, 3, 1, 0 }, Spots = new[] { new Vector2Int(2, 0), new Vector2Int(5, 3) } },
-                    new Board("s1", BoardKind.Stones, OrbTheme.Plain, "F", new Rect(-33f, 5f, 10f, 8f)) { Rows = new[] { " .G  ", " ..SP", " . ..", "G.S.." } },
-                    new Board("s2", BoardKind.Ice, OrbTheme.Ice, "F", new Rect(-11f, -34f, 10f, 8f)) { Rows = new[] { "....#.", "..#...", "...#..", "#....#", "..#G.#" }, Start = new Vector2Int(-1, 1) }
+                    new Board("aP", BoardKind.Mix, OrbTheme.Plain, "F", new Rect(-6f, -14f, 14f, 10f), "shard") { Pair = "PR", Rows = new[] { "...... ", "... ...", ".......", ".......", "......." }, Stones = new[] { new Vector2Int(0, 1), new Vector2Int(1, 0) }, Cells = new[] { 6, 2, 8, 0, 5, 2, 6, 0, 5, 1, 6, 1, 4, 1, 3, 0, 4, 2, 13, 0, 3, 2, 11, 0, 2, 2, 3, 0, 2, 3, 12, 0, 1, 3, 2, 0, 4, 3, 6, 0, 5, 3, 10, 0, 6, 3, 9, 0, 3, 3, 5, 0, 3, 4, 6, 0, 4, 4, 10, 0 }, Spots = new[] { new Vector2Int(1, 3) } },
+                    new Board("aD", BoardKind.Mix, OrbTheme.Desert, "F", new Rect(-6f, -14f, 14f, 10f), "g1") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 2, 3, 15, 2, 2, 5, 2, 1, 1, 2, 4, 4, 5, 3, 8, 4, 3, 10, 3, 3, 14, 1, 3, 10, 0, 3, 2, 3, 0, 1, 3, 1, 5, 3, 2, 5 }, Carts = new[] { new Vector2Int(5, 3), new Vector2Int(3, 0) }, Cells = new[] { 0, 4, 2, 0, 1, 4, 5, 1, 2, 4, 10, 0, 3, 4, 9, 1, 3, 3, 9, 0, 2, 3, 14, 0, 1, 3, 6, 0, 1, 2, 1, 0, 2, 2, 5, 0, 2, 1, 3, 0, 3, 1, 10, 0 }, Spots = new[] { new Vector2Int(1, 2) } },
+                    new Board("aR", BoardKind.Water, OrbTheme.River, "F", new Rect(-6f, -14f, 14f, 10f), "g2") { Cells = new[] { 0, 1, 2, 0, 1, 1, 3, 1, 1, 2, 5, 0, 1, 3, 12, 1, 2, 3, 7, 1, 2, 4, 9, 1, 1, 4, 10, 0, 0, 4, 6, 0, 0, 3, 5, 0, 0, 2, 1, 0, 3, 3, 12, 0, 3, 2, 9, 0, 2, 2, 6, 0, 2, 1, 6, 1, 3, 1, 8, 0 }, Spots = new[] { new Vector2Int(0, 2), new Vector2Int(3, 1) } },
+                    new Board("aI", BoardKind.Mix, OrbTheme.Ice, "F", new Rect(-6f, -14f, 14f, 10f), "shard") { Pair = "RI", Rows = new[] { "Ga.....", "iaa....", "aaa....", "    ...", ".   ..#" }, Stones = new[] { new Vector2Int(6, 0) }, Cells = new[] { 0, 3, 2, 0, 1, 3, 6, 1, 1, 4, 12, 1, 2, 4, 12, 0, 2, 3, 3, 0, 3, 3, 6, 1, 3, 4, 4, 0 }, Spots = new[] { new Vector2Int(3, 4) }, Regions = "a" },
+                    new Board("aV", BoardKind.Mix, OrbTheme.Volcano, "F", new Rect(-6f, -14f, 14f, 10f), "shard") { Pair = "RV", Rows = new[] { ".b...aa", "bEb.a  ", ".b...  ", "....   ", ".... .." }, Cells = new[] { 6, 3, 8, 0, 5, 3, 14, 0, 5, 2, 5, 0, 5, 1, 6, 1, 6, 1, 3, 1, 6, 2, 4, 0, 4, 3, 6, 1, 4, 4, 4, 0 }, Spots = new[] { new Vector2Int(6, 2), new Vector2Int(4, 4) }, Regions = "ab" },
+                    new Board("bP", BoardKind.Mix, OrbTheme.Plain, "M", new Rect(26f, -10f, 14f, 10f), "orb") { Pair = "PR", Rows = new[] { ".......", ".......", ".......", ".......", "......." }, Stones = new[] { new Vector2Int(6, 1), new Vector2Int(4, 2) }, Cells = new[] { 0, 3, 2, 0, 1, 3, 12, 0, 1, 2, 5, 0, 1, 1, 11, 0, 2, 1, 10, 0, 3, 1, 13, 0, 3, 0, 1, 0, 3, 2, 12, 0, 2, 2, 3, 0, 2, 3, 5, 0, 2, 4, 6, 0, 0, 1, 3, 0, 0, 2, 12, 0 }, Spots = new[] { new Vector2Int(3, 0) } },
+                    new Board("bD", BoardKind.Mix, OrbTheme.Desert, "M", new Rect(26f, -10f, 14f, 10f), "shard") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 5, 3, 13, 4, 3, 10, 3, 3, 10, 2, 3, 10, 1, 3, 2, 5, 1, 1, 5, 2, 5, 5, 4, 4 }, Carts = new[] { new Vector2Int(5, 4), new Vector2Int(5, 3) }, Cells = new[] { 0, 0, 2, 0, 1, 0, 9, 0, 1, 1, 14, 1, 2, 1, 5, 1, 3, 1, 9, 0, 3, 2, 14, 0, 2, 2, 2, 0, 1, 2, 5, 0, 1, 3, 6, 0, 2, 3, 10, 0, 4, 2, 10, 0, 5, 2, 9, 0 }, Spots = new[] { new Vector2Int(2, 2) } },
+                    new Board("bR", BoardKind.Water, OrbTheme.River, "M", new Rect(26f, -10f, 14f, 10f), "g3") { Cells = new[] { 0, 3, 2, 0, 1, 3, 11, 0, 2, 3, 12, 0, 2, 2, 6, 1, 3, 2, 12, 0, 3, 1, 3, 1, 2, 1, 12, 1, 2, 0, 6, 1, 3, 0, 8, 0, 1, 4, 12, 1, 2, 4, 10, 0, 3, 4, 12, 0, 3, 3, 3, 0, 4, 3, 8, 0 }, Spots = new[] { new Vector2Int(3, 0), new Vector2Int(4, 3) } },
+                    new Board("bI", BoardKind.Mix, OrbTheme.Ice, "M", new Rect(26f, -10f, 14f, 10f), "shard") { Pair = "RI", Rows = new[] { ".....ii", ".  ..i.", "   aaa#", ".. aa..", "....Gi." }, Stones = new[] { new Vector2Int(0, 0) }, Cells = new[] { 0, 2, 2, 0, 1, 2, 12, 0, 1, 1, 6, 1, 2, 1, 3, 1, 2, 2, 10, 1, 2, 3, 4, 0 }, Spots = new[] { new Vector2Int(2, 3) }, Regions = "a" },
+                    new Board("bV", BoardKind.Mix, OrbTheme.Volcano, "M", new Rect(26f, -10f, 14f, 10f), "shard") { Pair = "RV", Rows = new[] { "    a b", "a  b   ", "    b  ", "   bEb ", "    b  " }, Cells = new[] { 0, 2, 2, 0, 1, 2, 9, 1, 1, 1, 14, 1, 2, 1, 9, 0, 2, 2, 5, 0, 2, 3, 12, 0, 1, 3, 2, 0, 1, 0, 3, 1, 0, 0, 2, 0 }, Spots = new[] { new Vector2Int(1, 3), new Vector2Int(0, 0) }, Regions = "ab" },
+                    new Board("cP", BoardKind.Mix, OrbTheme.Plain, "U", new Rect(-24f, 14f, 14f, 10f), "shard") { Pair = "PR", Rows = new[] { ".......", ".......", "...... ", ".......", ". . ..." }, Stones = new[] { new Vector2Int(6, 3), new Vector2Int(6, 4) }, Cells = new[] { 6, 1, 8, 0, 5, 1, 14, 0, 4, 1, 11, 0, 4, 2, 5, 0, 4, 3, 12, 0, 3, 3, 6, 0, 3, 2, 9, 0, 2, 2, 2, 0, 5, 0, 3, 0, 6, 0, 10, 0, 3, 1, 6, 0, 3, 0, 9, 0, 2, 0, 9, 1, 2, 1, 9, 1 }, Spots = new[] { new Vector2Int(2, 2) } },
+                    new Board("cD", BoardKind.Mix, OrbTheme.Desert, "U", new Rect(-24f, 14f, 14f, 10f), "s") { Pair = "DR", Rows = new[] { "       ", "       ", "       ", "       ", "       " }, Links = new[] { 2, 3, 7, 3, 3, 10, 4, 3, 10, 5, 3, 10, 6, 3, 8, 2, 4, 4, 2, 2, 5, 2, 1, 5, 2, 0, 1 }, Carts = new[] { new Vector2Int(2, 3), new Vector2Int(6, 3), new Vector2Int(3, 3) }, Cells = new[] { 6, 2, 8, 0, 5, 2, 11, 0, 4, 2, 10, 0, 3, 2, 14, 0, 3, 1, 6, 1, 2, 1, 6, 0, 2, 0, 9, 0, 1, 0, 2, 0, 5, 3, 12, 0, 4, 3, 3, 0, 4, 4, 12, 0, 3, 4, 3, 0, 2, 2, 10, 0, 1, 2, 6, 0, 1, 1, 9, 0 }, Spots = new[] { new Vector2Int(1, 0) } },
+                    new Board("cR", BoardKind.Water, OrbTheme.River, "U", new Rect(-24f, 14f, 14f, 10f), "shard") { Cells = new[] { 0, 1, 2, 0, 1, 1, 10, 0, 2, 1, 13, 0, 2, 2, 12, 0, 1, 2, 10, 0, 0, 2, 6, 1, 0, 3, 14, 1, 1, 3, 10, 0, 2, 3, 9, 0, 2, 4, 9, 1, 3, 4, 8, 0, 0, 4, 6, 0, 1, 4, 8, 0, 2, 0, 6, 1, 3, 0, 3, 1, 3, 1, 9, 1, 4, 1, 8, 0 }, Spots = new[] { new Vector2Int(3, 4), new Vector2Int(1, 4), new Vector2Int(4, 1) } },
+                    new Board("cI", BoardKind.Mix, OrbTheme.Ice, "U", new Rect(-24f, 14f, 14f, 10f), "shard") { Pair = "RI", Rows = new[] { "  .a...", "  .aa#.", "  .GaG#", ".....ii", ".ii..i." }, Stones = new[] { new Vector2Int(4, 0), new Vector2Int(5, 0) }, Cells = new[] { 0, 0, 2, 0, 1, 0, 9, 0, 1, 1, 12, 0, 0, 1, 12, 1, 0, 2, 3, 1, 1, 2, 8, 0 }, Spots = new[] { new Vector2Int(1, 2) }, Regions = "a" },
+                    new Board("cV", BoardKind.Mix, OrbTheme.Volcano, "U", new Rect(-24f, 14f, 14f, 10f), "shard") { Pair = "RV", Rows = new[] { "       ", "       ", "       ", "   #Eb ", "b   b a" }, Cells = new[] { 0, 0, 2, 0, 1, 0, 5, 1, 2, 0, 10, 0, 3, 0, 3, 1, 3, 1, 7, 1, 2, 1, 2, 0, 3, 2, 6, 0, 4, 2, 9, 1, 4, 1, 1, 0 }, Spots = new[] { new Vector2Int(2, 1), new Vector2Int(4, 1) }, Regions = "ab" }
                 },
                 Trails = new[]
                 {
-                    new[] { V(8f, -31f), V(7f, -22.4f) },
-                    new[] { V(-48.62f, 32.65f), V(-49f, 20f), V(-43f, 13f), V(-43f, 6f), V(-35f, -1f), V(-20f, -1f), V(-10f, 8f), V(-1f, 8f), V(5f, 10f), V(18f, 9f), V(19f, 8f), V(18f, 5f), V(19f, -3f), V(17f, -5f), V(17f, -17f), V(15f, -19f), V(12f, -19f), V(8f, -23f), V(7f, -22.4f) },
-                    new[] { V(7f, -22.4f), V(8f, -23f), V(12f, -19f), V(15f, -19f), V(17f, -17f), V(17f, -5f), V(19f, -3f), V(18f, 4f), V(19f, 8f), V(10f, 9f), V(10f, 10.5f) },
-                    new[] { V(10f, 20.4f), V(10f, 23f), V(0f, 33f), V(-2f, 37f) },
-                    new[] { V(7f, -22.4f), V(8f, -23f), V(12f, -19f), V(15f, -19f), V(17f, -17f), V(17f, -7f), V(19.5f, -7f) },
-                    new[] { V(29.2f, -7f), V(37f, -7f), V(47f, 2f), V(49.4f, 9.4f) },
-                    new[] { V(49.4f, 18.6f), V(46f, 21f), V(47.5f, 24f) },
-                    new[] { V(7f, -22.4f), V(-3f, -22f), V(-5f, -20f), V(-9f, -20f), V(-19f, -5f) },
-                    new[] { V(10f, 20.4f), V(10f, 23f), V(20f, 24f), V(23f, 27f) },
-                    new[] { V(49.4f, 18.6f), V(46f, 22f), V(37f, 22f), V(31f, 27f) },
-                    new[] { V(7f, -22.4f), V(8f, -23f), V(12f, -19f), V(15f, -19f), V(17f, -17f), V(17f, -5f), V(19f, -3f), V(18f, 5f), V(19.5f, 7f) },
-                    new[] { V(-11.8f, 38f), V(-15f, 36f) },
-                    new[] { V(-26f, -11.6f), V(-27f, -21f) },
-                    new[] { V(56f, 27f), V(65.22f, 36.96f) },
-                    new[] { V(7f, -22.4f), V(8f, -23f), V(12f, -19f), V(15f, -19f), V(17f, -17f), V(17f, -5f), V(13.5f, -4.5f) },
-                    new[] { V(10f, 20.4f), V(10f, 23f), V(8f, 25f), V(9.5f, 28.5f) },
-                    new[] { V(7f, -22.4f), V(5f, -22f), V(4.5f, -18.5f) },
-                    new[] { V(29.2f, -7f), V(34f, -7f), V(33.5f, -15.5f) },
-                    new[] { V(49.4f, 18.6f), V(45f, 22f), V(45f, 24.5f) },
-                    new[] { V(29.2f, -7f), V(37f, -7f), V(43f, -1f), V(41.5f, 1.5f) },
-                    new[] { V(-26f, -11.6f), V(-26f, -16f), V(-35.5f, -16.5f) },
-                    new[] { V(7f, -22.4f), V(8f, -23f), V(12f, -19f), V(15f, -19f), V(17f, -17f), V(17f, -5f), V(19f, -3f), V(18f, 4f), V(19f, 8f), V(18f, 9f), V(5f, 10f), V(-1f, 8f), V(-10f, 8f), V(-18f, 1f), V(-21.5f, 3.5f) },
-                    new[] { V(7f, -22.4f), V(1f, -22f), V(0.5f, -24.5f) }
+                    new[] { V(-14f, -19.6f), V(-15f, -9f), V(-14f, -5f), V(-10f, -1f), V(-4f, -1f), V(-2f, -3f), V(6f, -2.4f) },
+                    new[] { V(-40.25f, -8.11f), V(-16f, -8f), V(-15f, -9f), V(-14f, -5f), V(-10f, -1f), V(-4f, -1f), V(-2f, -3f), V(6f, -2.4f) },
+                    new[] { V(6f, -2.4f), V(10f, -3f), V(9f, -6f), V(11f, -9f) },
+                    new[] { V(6f, -2.4f), V(1f, -2f), V(1f, -1.4f) },
+                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(25f, 2f), V(28f, 1f), V(31.4f, 3f) },
+                    new[] { V(6f, -2.4f), V(-2f, -3f), V(-4f, -1f), V(-10f, -1f), V(-14f, -5f), V(-15f, -9f), V(-16f, -8f), V(-28f, -8f), V(-27.6f, -3f) },
+                    new[] { V(1f, 11.6f), V(-1f, 14f), V(-7f, 14f), V(-9f, 12f), V(-27f, 12f), V(-27.6f, 10.5f) },
+                    new[] { V(20f, -9f), V(22.6f, -5f) },
+                    new[] { V(1f, 11.6f), V(-1f, 14f), V(1.5f, 17.5f) },
+                    new[] { V(31.4f, 12.4f), V(31f, 27f), V(30.09f, 27.96f) },
+                    new[] { V(6f, -2.4f), V(-2f, -3f), V(-4f, -1f), V(-10f, -1f), V(-11f, -2f), V(-9f, -5f) },
+                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(26f, 2f), V(25.6f, 4f) },
+                    new[] { V(1f, 11.6f), V(-1f, 14f), V(-7f, 14f), V(-6.6f, 17f) },
+                    new[] { V(20f, -9f), V(22f, -7f), V(22f, -1f), V(24.5f, 1.5f) },
+                    new[] { V(1f, 11.6f), V(-1f, 14f), V(-8.5f, 12.5f) }
                 },
-                Brooks = new[] { new Brook(1.7f, V(-17f, 29f), V(-15.8f, 24.5f), V(-16.4f, 20f), V(-18.8f, 15.6f), V(-19.4f, 11.6f), V(-17.8f, 7f), V(-16.2f, 2f), V(-16.2f, -4f), V(-15.2f, -9.6f), V(-14f, -14.6f), V(-15f, -19.6f), V(-17f, -23.4f), V(-17.9f, -27.6f), V(-18f, -32.6f)), new Brook(1.1f, V(32.4f, 21f), V(32f, 15.5f), V(31.5f, 12f)) },
-                Ponds = new[] { new Vector3(32f, 12f, 2f) }
+                Drops = new Vector2[][] { new[] { V(-10f, 11.6f), V(-10f, 6.4f) } },
+                Brooks = new[] { new Brook(1.2f, V(7f, 27f), V(9.4f, 22f), V(10.6f, 15f), V(11f, 10f), V(11.4f, 5f)) },
+                Ponds = new[] { new Vector3(12f, 2.6f, 3f) }
             },
             ["Ice"] = new IsleLayout
             {
-                Seat = V(-1f, -19f), Heart = V(49f, 3f), Treasure = V(36f, 41f),
-                Land = new[] { new Vector3(-18f, 27f, 8f), new Vector3(-46f, -7f, 8f) },
+                Seat = V(-10f, -4f), Heart = V(7.5f, 21.5f), Treasure = V(-20f, -0.4f),
+                Shards = new[] { V(1f, -0.8f), V(-20.6f, -5.2f), V(18.6f, 17f) },
+                Land = new[] { new Vector3(4f, -10.5f, 16.5f), new Vector3(-14f, -20f, 13f), new Vector3(-20f, -7f, 14f), new Vector3(-30f, -3f, 12f), new Vector3(-30f, 14f, 11f), new Vector3(4f, 12f, 16f), new Vector3(20f, 13f, 15f), new Vector3(33f, 7f, 13f), new Vector3(40f, -5f, 9f), new Vector3(25f, -7f, 13f), new Vector3(8f, 25f, 9f) },
                 Levels = new[]
                 {
-                    new Level("M", 5.2f, V(-45f, -14f), V(-27f, -13f), V(-26f, -2f), V(-27f, 10f), V(-29f, 19f), V(-45f, 20f), V(-96f, 20f), V(-96f, -14f)),
-                    new Level("U", 8.6f, V(-60f, 19f), V(-27f, 18.6f), V(-7f, 19.8f), V(-7f, 40f), V(-7f, 80f), V(-40f, 80f), V(-60f, 48f)),
-                    new Level("C", 11.2f, V(-48.6f, 20f), V(-48f, 44f), V(-60f, 75f), V(-95f, 75f), V(-95f, 18f)),
-                    new Level("Q", 6.6f, V(17f, 18.6f), V(43f, 18.6f), V(47f, 11f), V(90f, 11f), V(90f, 62f), V(40f, 62f), V(30f, 60f), V(18f, 40f)),
-                    new Level("R", 9.6f, V(28f, 35f), V(44f, 35f), V(44f, 48f), V(28f, 48f)),
-                    new Level("H", 5.4f, V(43f, -15.5f), V(43f, 13f), V(98f, 14f), V(98f, -16f), V(60f, -15f))
+                    new Level("U", 8.8f, V(-8f, 50f), V(-8.4f, 9f), V(5f, 8.8f), V(40f, 9f), V(70f, 9f), V(70f, 50f)),
+                    new Level("M", 5.6f, V(-14.8f, -16.4f), V(-14.6f, 0f), V(-15f, 11f), V(-30f, 10.8f), V(-60f, 11f), V(-60f, -16.8f), V(-34f, -16.2f)),
+                    new Level("C", 9.2f, V(-15f, 10.6f), V(-30f, 10.6f), V(-60f, 10.8f), V(-60f, 50f), V(-15f, 50f))
                 },
                 Steps = new[]
                 {
-                    new Step("t1", "F", "Q", V(24f, 8.6f), V(24f, 20f)),
-                    new Step("t2", "Q", "R", V(33f, 26.6f), V(33f, 36f)),
-                    new Step("d1", "F", "M", V(-18.6f, -5f), V(-28.6f, -5f)),
-                    new Step("d2", "M", "U", V(-36.6f, 10.4f), V(-36.6f, 20.4f)),
-                    new Step("d3", "U", "C", V(-40f, 29f), V(-50f, 32f)),
-                    new Step("h1", "F", "H", V(33.5f, -10.5f), V(44.4f, -9f)),
-                    new Step("s1", "F", "U", V(-20f, 5f), V(-20f, 20.4f)),
-                    new Step("s2", "F", "H", V(36.5f, 9f), V(46.5f, 9f))
+                    new Step("g1", "F", "M", V(-7f, -9f), V(-16f, -9f), 0.28f),
+                    new Step("g2", "F", "U", V(5.4f, -1.4f), V(5.4f, 11.6f), 0.25f),
+                    new Step("g3", "M", "C", V(-28.6f, 3f), V(-28.6f, 12.4f), 0.28f),
+                    new Step("s", "F", "U", V(39.6f, -3f), V(39.6f, 10.5f), 0.78f)
                 },
                 Boards = new[]
                 {
-                    new Board("t1", BoardKind.Water, OrbTheme.River, "F", new Rect(5f, -8f, 12f, 12f)) { Cells = new[] { 0, 5, 2, 0, 1, 5, 9, 1, 1, 4, 9, 0, 0, 4, 12, 1, 0, 3, 5, 0, 0, 2, 6, 1, 1, 2, 10, 0, 2, 2, 14, 1, 3, 2, 3, 1, 3, 3, 5, 0, 3, 4, 4, 0, 2, 3, 5, 0, 2, 4, 5, 0, 2, 5, 6, 0, 3, 5, 8, 0 }, Spots = new[] { new Vector2Int(3, 4), new Vector2Int(3, 5) } },
-                    new Board("t2", BoardKind.Ice, OrbTheme.River, "Q", new Rect(38f, 22f, 10f, 8f)) { Rows = new[] { "...#..", "G#...#", "#.....", "....#.", "......" }, Start = new Vector2Int(4, 5) },
-                    new Board("d1", BoardKind.Blocks, OrbTheme.Ice, "F", new Rect(-14f, 6.4f, 12f, 10f)) { Rows = new[] { "..SP..", "G.....", "......", "....P.", " ....." } },
-                    new Board("d2", BoardKind.Blocks, OrbTheme.Ice, "M", new Rect(-52f, 1f, 12f, 10f)) { Rows = new[] { "..P. .", "......", "S.....", "GGS...", "...  ." } },
-                    new Board("d3", BoardKind.Blocks, OrbTheme.Ice, "U", new Rect(-23f, 21.8f, 12f, 10f)) { Rows = new[] { "P....G", ".PPP.S", "...SG.", "...GS ", "... .." } },
-                    new Board("h1", BoardKind.Stones, OrbTheme.Plain, "M", new Rect(-52f, -12f, 12f, 10f)) { Rows = new[] { "..S. G", " P .S.", ". ....", " .....", "G. . ." } },
-                    new Board("h2", BoardKind.Blocks, OrbTheme.Plain, "H", new Rect(53f, -6f, 12f, 10f)) { Rows = new[] { "..G ..", "......", ".G....", "..S..P", ".S. .P" } },
-                    new Board("s1", BoardKind.Rails, OrbTheme.Desert, "F", new Rect(-27f, -36f, 14f, 10f)) { Cells = new[] { 2, 4, 6, 4, 5, 4, 5, 1, 5, 2, 4, 2, 4, 2, 4, 1 }, Spots = new[] { new Vector2Int(4, 1), new Vector2Int(4, 2) }, Goal = new Vector2Int(6, 4) },
-                    new Board("s2", BoardKind.Slabs, OrbTheme.Volcano, "F", new Rect(13.6f, -29f, 10f, 8f)) { Rows = new[] { "oo oo", "ooooo", "ooooo", " oooo" }, Start = new Vector2Int(5, 0), Goal = new Vector2Int(4, 4) }
+                    new Board("aP", BoardKind.Mix, OrbTheme.Plain, "F", new Rect(-4f, -14f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { "ii.....", "Gi#. ii", "..i#i# ", ". iiiii", "..G...." }, Stones = new[] { new Vector2Int(6, 0), new Vector2Int(4, 0) } },
+                    new Board("aD", BoardKind.Mix, OrbTheme.Desert, "F", new Rect(-4f, -14f, 14f, 10f), "shard") { Pair = "DI", Rows = new[] { "       ", "   ii  ", "   #ii ", "   iii ", "       " }, Links = new[] { 2, 2, 6, 6, 2, 8, 3, 0, 9, 2, 0, 3, 2, 1, 5 }, Carts = new[] { new Vector2Int(2, 2), new Vector2Int(3, 0) }, Goal = new Vector2Int(6, 2) },
+                    new Board("aR", BoardKind.Mix, OrbTheme.River, "F", new Rect(-4f, -14f, 14f, 10f), "g1") { Pair = "RI", Rows = new[] { ".a   ..", "#aaG .i", "..aa   ", "..a#...", "..a...." }, Stones = new[] { new Vector2Int(6, 3) }, Cells = new[] { 6, 2, 8, 0, 5, 2, 10, 0, 4, 2, 3, 1, 4, 1, 5, 0, 4, 0, 6, 1, 3, 0, 5, 1, 2, 0, 2, 0 }, Spots = new[] { new Vector2Int(2, 0) }, Regions = "a" },
+                    new Board("aI", BoardKind.Ice, OrbTheme.Ice, "F", new Rect(-4f, -14f, 14f, 10f), "g2") { Rows = new[] { "..#....#", "....#...", "....#...", ".#...G..", "........", "...#...." }, Start = new Vector2Int(-1, 3) },
+                    new Board("aV", BoardKind.Mix, OrbTheme.Volcano, "F", new Rect(-4f, -14f, 14f, 10f), "shard") { Pair = "IV", Rows = new[] { ".iiii  ", "iiiii i", "GiGii  ", "iiaaiii", "iiaaiii" }, Stones = new[] { new Vector2Int(4, 2), new Vector2Int(4, 0) }, Cells = new[] { 6, 2, 8, 0, 5, 2, 12, 1, 5, 1, 10, 1, 5, 0, 12, 1, 6, 0, 8, 0 }, Spots = new[] { new Vector2Int(6, 0) }, Regions = "a" },
+                    new Board("bP", BoardKind.Mix, OrbTheme.Plain, "M", new Rect(-38f, -10f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { "iiii G.", "ii i#iG", "..#iii#", ".#iiiii", ".....ii" }, Stones = new[] { new Vector2Int(0, 0), new Vector2Int(3, 4) } },
+                    new Board("bD", BoardKind.Mix, OrbTheme.Desert, "M", new Rect(-38f, -10f, 14f, 10f), "orb") { Pair = "DI", Rows = new[] { " i     ", " i     ", "   ii  ", "   ii  ", "   i#  " }, Links = new[] { 1, 2, 2, 2, 2, 10, 5, 2, 10, 6, 2, 8, 4, 1, 1, 3, 1, 5, 3, 0, 9, 2, 0, 10 }, Carts = new[] { new Vector2Int(2, 0), new Vector2Int(3, 1) }, Goal = new Vector2Int(6, 2) },
+                    new Board("bR", BoardKind.Mix, OrbTheme.River, "M", new Rect(-38f, -10f, 14f, 10f), "shard") { Pair = "RI", Rows = new[] { "....#a.", ".  .aai", "   aaai", ".#.G...", "......G" }, Stones = new[] { new Vector2Int(6, 0), new Vector2Int(1, 0) }, Cells = new[] { 0, 2, 2, 0, 1, 2, 5, 1, 2, 2, 9, 1, 2, 1, 12, 1, 1, 1, 2, 0 }, Spots = new[] { new Vector2Int(1, 1) }, Regions = "a" },
+                    new Board("bI", BoardKind.Ice, OrbTheme.Ice, "M", new Rect(-38f, -10f, 14f, 10f), "g3") { Rows = new[] { "..#.....", ".....#..", "....##..", "G#......", "........", "..#..#.." }, Start = new Vector2Int(8, 1) },
+                    new Board("bV", BoardKind.Mix, OrbTheme.Volcano, "M", new Rect(-38f, -10f, 14f, 10f), "shard") { Pair = "IV", Rows = new[] { "iiiiiii", "  iiiii", ".  Giii", "i  iia.", "i..iiai" }, Stones = new[] { new Vector2Int(0, 4) }, Cells = new[] { 0, 1, 2, 0, 1, 1, 3, 1, 1, 2, 12, 1, 2, 2, 6, 1, 2, 3, 12, 0, 1, 3, 2, 0 }, Spots = new[] { new Vector2Int(1, 3) }, Regions = "a" },
+                    new Board("cP", BoardKind.Mix, OrbTheme.Plain, "U", new Rect(22f, 14f, 14f, 10f), "shard") { Pair = "PI", Rows = new[] { "iiGiii#", "iiG #..", "ii i...", "... iii", "...iiii" }, Stones = new[] { new Vector2Int(3, 2), new Vector2Int(5, 2) } },
+                    new Board("cD", BoardKind.Mix, OrbTheme.Desert, "U", new Rect(22f, 14f, 14f, 10f), "shard") { Pair = "DI", Rows = new[] { "       ", "   iii ", " ii    ", " #i    ", "       " }, Links = new[] { 3, 3, 14, 4, 3, 10, 5, 3, 10, 6, 3, 8, 3, 2, 9 }, Carts = new[] { new Vector2Int(3, 3), new Vector2Int(4, 3), new Vector2Int(3, 2) }, Goal = new Vector2Int(6, 3) },
+                    new Board("cR", BoardKind.Mix, OrbTheme.River, "U", new Rect(22f, 14f, 14f, 10f), "s") { Pair = "RI", Rows = new[] { "..a....", "GGaaaa ", "iaa.   ", "i#..   ", "....i.#" }, Stones = new[] { new Vector2Int(6, 0), new Vector2Int(4, 0) }, Cells = new[] { 6, 3, 8, 0, 5, 3, 5, 1, 4, 3, 9, 1, 4, 2, 3, 0, 5, 2, 10, 0, 6, 2, 9, 1, 6, 1, 1, 0 }, Spots = new[] { new Vector2Int(6, 1) }, Regions = "a" },
+                    new Board("cI", BoardKind.Ice, OrbTheme.Ice, "U", new Rect(22f, 14f, 14f, 10f), "shard") { Rows = new[] { "...#..G#", "........", "#.....#.", "..#.....", "........", ".......#" }, Start = new Vector2Int(2, 6) },
+                    new Board("cV", BoardKind.Mix, OrbTheme.Volcano, "U", new Rect(22f, 14f, 14f, 10f), "shard") { Pair = "IV", Rows = new[] { "iiG#.ii", "iiiiiii", "ai.Gi  ", "aaiii  ", "iiiii  " }, Stones = new[] { new Vector2Int(2, 4), new Vector2Int(5, 1) }, Cells = new[] { 6, 2, 8, 0, 5, 2, 12, 1, 5, 3, 9, 1, 6, 3, 9, 0, 6, 4, 6, 1, 5, 4, 2, 0 }, Spots = new[] { new Vector2Int(5, 4) }, Regions = "a" }
                 },
                 Trails = new[]
                 {
-                    new[] { V(4f, -31f), V(4f, -26f), V(-1f, -21.4f) },
-                    new[] { V(-53.22f, -30.96f), V(-45f, -30f), V(-38f, -23f), V(-3f, -23f), V(-1f, -21.4f) },
-                    new[] { V(-1f, -21.4f), V(4f, -26f), V(6f, -26f), V(18f, -16f), V(19f, 4f), V(24f, 8.6f) },
-                    new[] { V(24f, 20f), V(33f, 26.6f) },
-                    new[] { V(-1f, -21.4f), V(-3f, -23f), V(-17f, -23f), V(-17f, -7f), V(-18.6f, -5f) },
-                    new[] { V(-28.6f, -5f), V(-31f, -3f), V(-31f, 4f), V(-36.6f, 10.4f) },
-                    new[] { V(-36.6f, 20.4f), V(-37f, 26f), V(-40f, 29f) },
-                    new[] { V(-1f, -21.4f), V(4f, -26f), V(6f, -26f), V(18f, -16f), V(19f, -9f), V(33.5f, -10.5f) },
-                    new[] { V(-1f, -21.4f), V(-3f, -23f), V(-16f, -23f), V(-17f, -22f), V(-17f, -7f), V(-19f, -5f), V(-17f, -3f), V(-17f, 2f), V(-20f, 5f) },
-                    new[] { V(-36.6f, 20.4f), V(-37f, 22f), V(-23f, 22f), V(-20f, 20.4f) },
-                    new[] { V(-1f, -21.4f), V(4f, -26f), V(6f, -26f), V(13f, -19f), V(15f, -19f), V(18f, -16f), V(19f, 4f), V(24f, 9f), V(26f, 7f), V(35f, 7f), V(36.5f, 9f) },
-                    new[] { V(44.4f, -9f), V(46f, -7f), V(46f, 4f), V(48f, 6f), V(46.5f, 9f) },
-                    new[] { V(33f, 36f), V(36f, 39f) },
-                    new[] { V(44.4f, -9f), V(46f, -7f), V(46f, 0f), V(49f, 0f) },
-                    new[] { V(-50f, 32f), V(-54f, 32f), V(-62.28f, 40.33f) },
-                    new[] { V(-1f, -21.4f), V(4f, -26f), V(6f, -26f), V(18f, -16f), V(18f, -10f), V(15.5f, -9.5f) },
-                    new[] { V(24f, 20f), V(31f, 25f), V(35f, 21f), V(36.5f, 20.5f) },
-                    new[] { V(-1f, -21.4f), V(-3f, -23f), V(-16f, -23f), V(-17f, -22f), V(-17f, -7f), V(-19f, -5f), V(-17f, -3f), V(-17f, 3f), V(-15.5f, 5f) },
-                    new[] { V(-28.6f, -5f), V(-31f, -3f), V(-31f, 0f), V(-38.5f, -0.5f) },
-                    new[] { V(-36.6f, 20.4f), V(-36f, 22f), V(-25f, 22f), V(-24.5f, 20.5f) },
-                    new[] { V(-28.6f, -5f), V(-31f, -3f), V(-36f, -3f), V(-38.5f, -5.5f) },
-                    new[] { V(44.4f, -9f), V(46f, -7f), V(51.5f, -7.5f) },
-                    new[] { V(-1f, -21.4f), V(-3f, -23f), V(-11f, -23f), V(-11.5f, -24.5f) },
-                    new[] { V(-1f, -21.4f), V(4f, -26f), V(6f, -26f), V(12f, -21.5f) }
+                    new[] { V(7f, -24f), V(6f, -22f), V(1f, -22f), V(-6f, -15f), V(-5f, -11f), V(-10f, -6.4f) },
+                    new[] { V(-17.09f, -34.96f), V(-17f, -30f), V(-4f, -17f), V(-6f, -15f), V(-5f, -12f), V(-6f, -9f), V(-10f, -6.4f) },
+                    new[] { V(-10f, -6.4f), V(-7f, -9f) },
+                    new[] { V(-10f, -6.4f), V(-7f, -5f), V(-5f, -2f), V(5.4f, -1.4f) },
+                    new[] { V(-16f, -9f), V(-18f, -7f), V(-18f, -3f), V(-23f, 2f), V(-26f, 1f), V(-28.6f, 3f) },
+                    new[] { V(-10f, -6.4f), V(-5f, -11f), V(-6f, -15f), V(1f, -22f), V(8f, -22f), V(20f, -14f), V(29f, -14f), V(39.6f, -3f) },
+                    new[] { V(5.4f, 11.6f), V(7f, 14f), V(19f, 14f), V(21f, 12f), V(33f, 12f), V(34f, 11f), V(39f, 12f), V(39.6f, 10.5f) },
+                    new[] { V(-16f, -9f), V(-18f, -7f), V(-18f, -3f), V(-20f, -2.4f) },
+                    new[] { V(5.4f, 11.6f), V(8f, 14f), V(7.5f, 18.5f) },
+                    new[] { V(-28.6f, 12.4f), V(-40.6f, 24.96f) },
+                    new[] { V(-10f, -6.4f), V(-7f, -5f), V(-5f, -2f), V(1f, -0.8f) },
+                    new[] { V(-16f, -9f), V(-18f, -5f), V(-20.6f, -5.2f) },
+                    new[] { V(5.4f, 11.6f), V(7f, 14f), V(19f, 14f), V(18.6f, 17f) },
+                    new[] { V(-10f, -6.4f), V(-7f, -5f), V(-5.5f, -2.5f) },
+                    new[] { V(-16f, -9f), V(-18f, -7f), V(-22.5f, -9.5f) },
+                    new[] { V(5.4f, 11.6f), V(7f, 14f), V(19f, 14f), V(21f, 12f), V(33f, 12f), V(34f, 11f), V(37.5f, 12.5f) }
                 },
+                Drops = new Vector2[][] { new[] { V(18f, 10.6f), V(18f, 5.4f) } },
                 Brooks = new Brook[0],
                 Ponds = new Vector3[0]
             },
             ["Volcano"] = new IsleLayout
             {
-                Seat = V(3f, -20f), Heart = V(57f, 13.2f), Treasure = V(-25f, 28f),
-                Land = new[] { new Vector3(53f, 39f, 9f), new Vector3(50f, 34f, 10f), new Vector3(58f, 31f, 8f) },
+                Seat = V(1f, 1f), Heart = V(37f, 18.6f), Treasure = V(-18.6f, 2.6f),
+                Shards = new[] { V(-5.4f, -1.6f), V(-38.6f, -6f), V(11.6f, 17.6f) },
+                Land = new[] { new Vector3(4f, -9f, 15f), new Vector3(24f, -9f, 12f), new Vector3(32f, -13.5f, 9f), new Vector3(-18f, -5f, 13f), new Vector3(-30f, -1f, 13f), new Vector3(-28f, -18f, 11f), new Vector3(4f, 8f, 14f), new Vector3(0f, 28f, 16f), new Vector3(18f, 14f, 15f), new Vector3(34f, 13f, 14f), new Vector3(34f, 1f, 10f) },
                 Levels = new[]
                 {
-                    new Level("M", 5.2f, V(26f, 13f), V(100f, 13f), V(100f, 60f), V(23f, 60f), V(23f, 24f)),
-                    new Level("H", 8f, V(48.5f, -10f), V(100f, -12f), V(100f, 16f), V(48.5f, 16f)),
-                    new Level("U", 8.4f, V(-23.4f, 22f), V(0f, 20f), V(24.5f, 21f), V(25f, 60f), V(-23.4f, 60f)),
-                    new Level("Q", 5.6f, V(-26f, -8f), V(-24.5f, 0f), V(-25f, 10f), V(-26.5f, 20f), V(-48f, 25f), V(-90f, 36f), V(-90f, -16f), V(-41f, -15.6f), V(-37f, -10f)),
-                    new Level("R", 8.8f, V(-22f, 19.5f), V(-48f, 19.5f), V(-70f, 34f), V(-70f, 72f), V(-22f, 72f)),
-                    new Level("C", 8f, V(-41.5f, -14f), V(-41.5f, -26f), V(-44f, -44f), V(-40f, -80f), V(-90f, -80f), V(-90f, -14f))
+                    new Level("U", 8.6f, V(-20f, 10.4f), V(6f, 10f), V(32f, 10f), V(70f, 10.4f), V(70f, 60f), V(-20f, 60f)),
+                    new Level("M", 5.2f, V(-12.8f, -15f), V(-12.6f, 0f), V(-13f, 9.6f), V(-20f, 10f), V(-60f, 24f), V(-60f, -15f), V(-28f, -14.8f)),
+                    new Level("C", 8.2f, V(-14f, -14.8f), V(-28f, -14.6f), V(-60f, -14.8f), V(-60f, -60f), V(-14f, -60f))
                 },
                 Steps = new[]
                 {
-                    new Step("t1", "F", "Q", V(-18f, 1f), V(-28f, 1f)),
-                    new Step("t2", "Q", "R", V(-33f, 11.5f), V(-33f, 21f)),
-                    new Step("d1", "F", "M", V(38f, 5f), V(38f, 14.6f)),
-                    new Step("d2", "M", "U", V(33f, 29f), V(23f, 29f)),
-                    new Step("d3", "F", "C", V(-28.5f, -20f), V(-43f, -21f)),
-                    new Step("h1", "M", "H", V(43f, 24f), V(49.6f, 15f)),
-                    new Step("s1", "F", "U", V(8f, 7f), V(8f, 22f)),
-                    new Step("s2", "F", "Q", V(-19f, -11f), V(-28f, -6f))
+                    new Step("g1", "F", "M", V(-5f, -8f), V(-14f, -8f), 0.28f),
+                    new Step("g2", "F", "U", V(6f, -0.4f), V(6f, 12.4f), 0.25f),
+                    new Step("g3", "M", "C", V(-28f, -7f), V(-28f, -16.4f), 0.28f),
+                    new Step("s", "F", "U", V(33.4f, -2f), V(33.4f, 11.5f), 0.78f)
                 },
                 Boards = new[]
                 {
-                    new Board("t1", BoardKind.Ice, OrbTheme.Ice, "F", new Rect(-16f, -17f, 10f, 8f)) { Rows = new[] { "..##..", "......", "....#.", ".#...#", ".#.#.G" }, Start = new Vector2Int(-1, 3) },
-                    new Board("t2", BoardKind.Blocks, OrbTheme.Ice, "Q", new Rect(-51f, 3f, 12f, 10f)) { Rows = new[] { "P....S", "......", ".G..  ", "......", "G...S." } },
-                    new Board("d1", BoardKind.Stones, OrbTheme.Volcano, "F", new Rect(8f, -9f, 10f, 8f)) { Rows = new[] { ". .G.", ".... ", "S  .G", "S.   " } },
-                    new Board("d2", BoardKind.Slabs, OrbTheme.Volcano, "M", new Rect(52f, 20.5f, 10f, 8f)) { Rows = new[] { "ooooo", "oo oo", "ooooo", "ooooo" }, Start = new Vector2Int(5, 2), Goal = new Vector2Int(1, 4) },
-                    new Board("d3", BoardKind.Lava, OrbTheme.Volcano, "U", new Rect(-9f, 21f, 12f, 12f)) { Cells = new[] { 0, 4, 2, 0, 1, 4, 12, 0, 1, 3, 3, 0, 2, 3, 3, 1, 2, 4, 6, 0, 3, 4, 3, 1, 3, 5, 12, 1, 4, 5, 12, 0, 4, 4, 14, 1, 4, 3, 1, 0, 5, 4, 3, 1, 5, 3, 5, 0, 5, 2, 11, 1, 4, 2, 2, 0, 5, 1, 5, 0, 5, 0, 9, 0, 4, 0, 10, 0, 3, 0, 3, 0, 3, 1, 6, 0, 4, 1, 8, 0 }, Spots = new[] { new Vector2Int(4, 3), new Vector2Int(4, 2), new Vector2Int(4, 1) } },
-                    new Board("h1", BoardKind.Rails, OrbTheme.Desert, "M", new Rect(45f, 29.4f, 14f, 10f)) { Cells = new[] { 2, 0, 6, 0, 5, 0, 5, 3, 4, 0, 2, 0, 5, 3, 5, 0, 5, 2, 3, 2, 4, 2, 4, 3 }, Spots = new[] { new Vector2Int(4, 3), new Vector2Int(4, 2) }, Goal = new Vector2Int(6, 0) },
-                    new Board("h2", BoardKind.Stones, OrbTheme.Desert, "H", new Rect(51f, 0f, 10f, 8f)) { Rows = new[] { "T G  ", ".H...", "G.  S", ". ..S" } },
-                    new Board("s1", BoardKind.Stones, OrbTheme.Plain, "F", new Rect(23f, -34.6f, 10f, 8f)) { Rows = new[] { "G.G .", "..   ", ". S..", ".S. ." } },
-                    new Board("s2", BoardKind.Water, OrbTheme.River, "F", new Rect(-15f, -37f, 12f, 12f)) { Cells = new[] { 0, 3, 2, 0, 1, 3, 11, 0, 2, 3, 9, 0, 2, 4, 9, 1, 3, 4, 11, 1, 3, 5, 6, 0, 4, 5, 3, 1, 4, 4, 6, 1, 5, 4, 6, 1, 5, 5, 4, 0, 1, 4, 5, 0, 1, 5, 12, 0, 0, 5, 6, 0, 0, 4, 1, 0, 3, 3, 5, 0, 3, 2, 9, 0, 2, 2, 12, 1, 2, 1, 5, 0, 2, 0, 1, 0 }, Spots = new[] { new Vector2Int(5, 5), new Vector2Int(0, 4), new Vector2Int(2, 0) } }
+                    new Board("aP", BoardKind.Mix, OrbTheme.Plain, "F", new Rect(-2f, -13f, 14f, 10f), "shard") { Pair = "PV", Rows = new[] { "...o...", "...o...", "...oo.#", "G ..o..", "..G.o.." }, Stones = new[] { new Vector2Int(6, 4), new Vector2Int(6, 3), new Vector2Int(5, 2) } },
+                    new Board("aD", BoardKind.Mix, OrbTheme.Desert, "F", new Rect(-2f, -13f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "       ", "       ", "       ", "   o   ", "       " }, Links = new[] { 1, 3, 2, 2, 3, 10, 3, 3, 10, 4, 3, 14, 5, 3, 10, 6, 3, 8, 4, 2, 5, 4, 1, 13, 4, 0, 1, 3, 1, 10, 2, 1, 10, 1, 1, 2 }, Carts = new[] { new Vector2Int(4, 1), new Vector2Int(2, 1) }, Goal = new Vector2Int(6, 3) },
+                    new Board("aR", BoardKind.Mix, OrbTheme.River, "F", new Rect(-2f, -13f, 14f, 10f), "shard") { Pair = "RV", Rows = new[] { "       ", " a     ", " bb    ", " bEb   ", "  b    " }, Cells = new[] { 6, 2, 8, 0, 5, 2, 13, 1, 4, 2, 6, 0, 4, 1, 5, 0, 4, 0, 6, 1, 5, 0, 9, 0, 5, 1, 6, 0, 6, 1, 8, 0, 5, 3, 9, 1, 4, 3, 2, 0 }, Spots = new[] { new Vector2Int(6, 1), new Vector2Int(4, 3) }, Regions = "ab" },
+                    new Board("aI", BoardKind.Mix, OrbTheme.Ice, "F", new Rect(-2f, -13f, 14f, 10f), "g1") { Pair = "IV", Rows = new[] { " i..i#i", "  .iGii", "  iii.i", "iiia#ii", "iiaa.ii" }, Stones = new[] { new Vector2Int(1, 4) }, Cells = new[] { 0, 2, 2, 0, 1, 2, 9, 1, 1, 1, 6, 1, 0, 1, 9, 1, 0, 0, 1, 0 }, Spots = new[] { new Vector2Int(0, 0) }, Regions = "a" },
+                    new Board("aV", BoardKind.Slabs, OrbTheme.Volcano, "F", new Rect(-2f, -13f, 14f, 10f), "g2") { Rows = new[] { "ooo    ", "  oooo ", "  oo oo", "  oo  o", "  oo   " }, Start = new Vector2Int(-1, 0), Goal = new Vector2Int(7, 3) },
+                    new Board("bP", BoardKind.Mix, OrbTheme.Plain, "M", new Rect(-36f, -4f, 14f, 10f), "shard") { Pair = "PV", Rows = new[] { "..oo...", ".. #...", "...ooGG", "...o#..", "#..o..." }, Stones = new[] { new Vector2Int(1, 3), new Vector2Int(2, 3), new Vector2Int(2, 4) } },
+                    new Board("bD", BoardKind.Mix, OrbTheme.Desert, "M", new Rect(-36f, -4f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "  o    ", "       ", "   oo  ", "       ", "       " }, Links = new[] { 0, 2, 6, 1, 2, 10, 2, 2, 14, 3, 2, 10, 4, 2, 10, 5, 2, 14, 6, 2, 8, 2, 1, 15, 2, 0, 1, 5, 1, 9, 4, 1, 10, 3, 1, 10, 1, 1, 2, 0, 1, 5, 0, 0, 1 }, Carts = new[] { new Vector2Int(0, 0), new Vector2Int(5, 2), new Vector2Int(2, 2), new Vector2Int(5, 1) }, Goal = new Vector2Int(6, 2) },
+                    new Board("bR", BoardKind.Mix, OrbTheme.River, "M", new Rect(-36f, -4f, 14f, 10f), "orb") { Pair = "RV", Rows = new[] { "b....b.", ".....b.", "   .bE#", ".   .ba", ".   ..." }, Cells = new[] { 0, 2, 2, 0, 1, 2, 7, 1, 1, 3, 10, 1, 1, 4, 6, 0, 2, 4, 10, 0, 3, 4, 8, 0, 2, 2, 3, 1, 2, 3, 12, 1, 3, 3, 8, 0 }, Spots = new[] { new Vector2Int(3, 4), new Vector2Int(3, 3) }, Regions = "ab" },
+                    new Board("bI", BoardKind.Mix, OrbTheme.Ice, "M", new Rect(-36f, -4f, 14f, 10f), "shard") { Pair = "IV", Rows = new[] { "     ii", "i.ii Gi", "ai.iii.", "aaiiiG.", "aiiiiii" }, Stones = new[] { new Vector2Int(1, 4), new Vector2Int(1, 2) }, Cells = new[] { 0, 0, 2, 0, 1, 0, 10, 0, 2, 0, 5, 1, 3, 0, 5, 1, 4, 0, 3, 1, 4, 1, 4, 0 }, Spots = new[] { new Vector2Int(4, 1) }, Regions = "a" },
+                    new Board("bV", BoardKind.Lava, OrbTheme.Volcano, "M", new Rect(-36f, -4f, 14f, 10f), "g3") { Cells = new[] { 6, 3, 8, 0, 5, 3, 6, 0, 5, 2, 6, 1, 6, 2, 9, 1, 6, 1, 9, 0, 5, 1, 14, 0, 5, 0, 3, 0, 6, 0, 8, 0, 4, 1, 6, 1, 4, 2, 12, 0, 3, 2, 3, 0, 3, 3, 12, 1, 4, 3, 3, 1, 4, 4, 4, 0 }, Spots = new[] { new Vector2Int(6, 0), new Vector2Int(4, 4) } },
+                    new Board("cP", BoardKind.Mix, OrbTheme.Plain, "U", new Rect(16f, 15f, 14f, 10f), "shard") { Pair = "PV", Rows = new[] { ".G.Go..", "...oo..", "..ooo..", ".oo ...", ".oo ..." }, Stones = new[] { new Vector2Int(5, 1), new Vector2Int(5, 3), new Vector2Int(6, 2), new Vector2Int(5, 2) } },
+                    new Board("cD", BoardKind.Mix, OrbTheme.Desert, "U", new Rect(16f, 15f, 14f, 10f), "shard") { Pair = "DV", Rows = new[] { "       ", "o      ", "oo     ", "  o    ", "       " }, Links = new[] { 0, 2, 2, 1, 2, 10, 2, 2, 11, 3, 2, 10, 4, 2, 10, 5, 2, 11, 6, 2, 8, 2, 3, 15, 2, 4, 4, 5, 3, 12, 4, 3, 10, 3, 3, 10, 1, 3, 2 }, Carts = new[] { new Vector2Int(3, 3), new Vector2Int(3, 2), new Vector2Int(5, 2), new Vector2Int(2, 4), new Vector2Int(2, 2) }, Goal = new Vector2Int(6, 2) },
+                    new Board("cR", BoardKind.Mix, OrbTheme.River, "U", new Rect(16f, 15f, 14f, 10f), "shard") { Pair = "RV", Rows = new[] { "ab...b.", "b.a.bEb", ".a  .b.", "    ...", "    ..." }, Cells = new[] { 0, 3, 2, 0, 1, 3, 10, 0, 2, 3, 11, 1, 2, 2, 6, 1, 3, 2, 9, 0, 3, 3, 5, 0, 3, 4, 4, 0, 2, 4, 9, 1, 1, 4, 5, 1, 0, 4, 2, 0 }, Spots = new[] { new Vector2Int(3, 4), new Vector2Int(0, 4) }, Regions = "ab" },
+                    new Board("cI", BoardKind.Mix, OrbTheme.Ice, "U", new Rect(16f, 15f, 14f, 10f), "s") { Pair = "IV", Rows = new[] { "iiiiiii", "    iii", "GGa iii", "##aiiii", ".iiiiii" }, Stones = new[] { new Vector2Int(0, 4), new Vector2Int(2, 0) }, Cells = new[] { 0, 1, 2, 0, 1, 1, 10, 0, 2, 1, 5, 1, 3, 1, 3, 1, 3, 2, 4, 0 }, Spots = new[] { new Vector2Int(3, 2) }, Regions = "a" },
+                    new Board("cV", BoardKind.Slabs, OrbTheme.Volcano, "U", new Rect(16f, 15f, 14f, 10f), "shard") { Rows = new[] { "oo     ", "oooo oo", "oooooo ", "ooooooo", " oo   o" }, Start = new Vector2Int(7, 4), Goal = new Vector2Int(7, 1) }
                 },
                 Trails = new[]
                 {
-                    new[] { V(5f, -31f), V(5f, -24f), V(3f, -22.4f) },
-                    new[] { V(55.28f, -32.33f), V(46f, -31f), V(41f, -26f), V(6f, -25f), V(3f, -22.4f) },
-                    new[] { V(3f, -22.4f), V(-11f, -22f), V(-18f, -18f), V(-18f, -11f), V(-16f, -10f), V(-17f, -8f), V(-16f, -1f), V(-18f, 1f) },
-                    new[] { V(-28f, 1f), V(-30f, 3f), V(-30f, 9f), V(-33f, 11.5f) },
-                    new[] { V(3f, -22.4f), V(6f, -25f), V(24f, -25f), V(24f, -5f), V(28f, -1f), V(33f, 0f), V(38f, 5f) },
-                    new[] { V(38f, 14.6f), V(38f, 24f), V(33f, 29f) },
-                    new[] { V(3f, -22.4f), V(-11f, -22f), V(-18f, -18f), V(-26f, -18f), V(-28.5f, -20f) },
-                    new[] { V(38f, 14.6f), V(38f, 24f), V(41f, 25f), V(43f, 24f) },
-                    new[] { V(23f, 29f), V(15f, 29f), V(8f, 22f) },
-                    new[] { V(3f, -22.4f), V(-11f, -22f), V(-13f, -20f), V(-16f, -20f), V(-18f, -18f), V(-18f, -11f), V(-19f, -11f) },
-                    new[] { V(-28f, 1f), V(-30f, -1f), V(-30f, -4f), V(-28f, -6f) },
-                    new[] { V(-33f, 21f), V(-31f, 23f), V(-28f, 23f), V(-25f, 26f) },
-                    new[] { V(49.6f, 15f), V(52f, 13f), V(55f, 13f), V(57f, 10.2f) },
-                    new[] { V(-43f, -21f), V(-46f, -21f), V(-56f, -31f), V(-56f, -36f), V(-59.92f, -40.05f) },
-                    new[] { V(3f, -22.4f), V(-4f, -22f), V(-4.5f, -18.5f) },
-                    new[] { V(-28f, 1f), V(-30f, 3f), V(-37.5f, 1.5f) },
-                    new[] { V(3f, -22.4f), V(6f, -25f), V(23f, -25f), V(24f, -24f), V(24f, -11f), V(16.5f, -10.5f) },
-                    new[] { V(38f, 14.6f), V(38f, 23f), V(42f, 25f), V(44f, 28f), V(46f, 27f), V(50.5f, 19f) },
-                    new[] { V(23f, 29f), V(15f, 29f), V(10f, 24f), V(4.5f, 28.5f) },
-                    new[] { V(38f, 14.6f), V(38f, 23f), V(43.5f, 28f) },
-                    new[] { V(49.6f, 15f), V(52f, 13f), V(49.5f, 9.5f) },
-                    new[] { V(3f, -22.4f), V(6f, -25f), V(21.5f, -25f) },
-                    new[] { V(3f, -22.4f), V(-1f, -22f), V(-1.5f, -23.5f) }
+                    new[] { V(6f, -22f), V(2f, -20f), V(-4f, -14f), V(-3f, -11f), V(-4f, -2f), V(1f, -1.4f) },
+                    new[] { V(39.6f, -22.96f), V(34f, -23f), V(28f, -17f), V(24f, -17f), V(20f, -15f), V(11f, -19f), V(2f, -20f), V(-4f, -14f), V(-3f, -11f), V(-4f, -2f), V(1f, -1.4f) },
+                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -6f), V(-5f, -8f) },
+                    new[] { V(1f, -1.4f), V(6f, -0.4f) },
+                    new[] { V(-14f, -8f), V(-22f, -8f), V(-25f, -5f), V(-28f, -7f) },
+                    new[] { V(1f, -1.4f), V(-4f, -2f), V(-3f, -5f), V(-4f, -14f), V(2f, -20f), V(11f, -19f), V(21f, -15f), V(33.4f, -2f) },
+                    new[] { V(6f, 12.4f), V(8f, 14f), V(32f, 13f), V(33.4f, 11.5f) },
+                    new[] { V(-14f, -8f), V(-19f, -8f), V(-18.6f, 0.6f) },
+                    new[] { V(6f, 12.4f), V(8f, 14f), V(32f, 13f), V(33f, 12f), V(37f, 15.6f) },
+                    new[] { V(-28f, -16.4f), V(-32f, -18f), V(-38.07f, -23.73f) },
+                    new[] { V(1f, -1.4f), V(-5.4f, -1.6f) },
+                    new[] { V(-14f, -8f), V(-22f, -8f), V(-25f, -5f), V(-28f, -7f), V(-31f, -5f), V(-34f, -9f), V(-36f, -9f), V(-38.6f, -6f) },
+                    new[] { V(6f, 12.4f), V(8f, 14f), V(12f, 14f), V(11.6f, 17.6f) },
+                    new[] { V(-14f, -8f), V(-18f, -8f), V(-20.5f, -5.5f) },
+                    new[] { V(6f, 12.4f), V(8f, 14f), V(15f, 13f), V(32f, 13f), V(31.5f, 13.5f) }
                 },
-                Brooks = new[] { new Brook(1.8f, V(3f, 45f), V(11f, 42f), V(18f, 41f), V(22f, 46f), V(25f, 56f), V(27f, 68f)) },
+                Drops = new Vector2[][] { new[] { V(14f, 11.6f), V(14f, 6.4f) }, new[] { V(-15.6f, -2f), V(-10.4f, -2f) } },
+                Brooks = new[] { new Brook(1.5f, V(-2f, 31f), V(-9f, 31f), V(-15f, 29f), V(-22f, 30f), V(-31f, 33f)) },
                 Ponds = new Vector3[0]
             },
         };

@@ -22,13 +22,15 @@ namespace PAP.Orbs.EditorTools
         private const float Underwater = 4.4f;
         // 물결에 잠긴 바깥 가장자리까지 살필 거리
         private const float Reach = 9f;
+        // Decorate에 적은 풀과 나무의 수가 어울리는 넓이
+        private const float WideArea = 2400f;
 
         public readonly Transform Root;
         /// <summary>빠진 자리마다 하나씩, 따로 떠올라 맞물리는 덩이. 차례는 plan.Sockets와 같다</summary>
         public readonly Transform[] Pieces;
         public OrbTheme Theme => theme;
         /// <summary>바깥 조각마다 큰 풍경이 선 자리. 섬 기준이다</summary>
-        public IEnumerable<Vector2> Marks => landmarks.Select(at => at + center);
+        public IEnumerable<Vector2> Marks => landmarks.Select(at => (Vector2)at + center);
         public float Radius => radius;
         /// <summary>펼쳐진 땅의 한가운데. 구슬에 담을 때 기준이 된다</summary>
         public Vector3 Center => Root.TransformPoint(new Vector3(area.center.x, PlainIsle.Ground, area.center.y));
@@ -37,8 +39,9 @@ namespace PAP.Orbs.EditorTools
         private readonly Vector2 center;
         private readonly float radius;
         private readonly Rect area; // 조각들을 모두 담는 넓이. 섬 기준
-        private readonly Vector2[] landmarks;
+        private readonly Vector3[] landmarks; // z는 둘레에 남은 너비
         private Vector2 landmark; // 지금 큰 풍경을 세우는 자리
+        private float bulk = 1f; // 그 자리에 맞춰 풍경을 줄이는 정도
         private readonly Func<Vector2, float> relief; // 잘린 자리 가운데 기준
         private readonly System.Random random;
         private readonly List<Vector2> stands = new List<Vector2>();
@@ -47,7 +50,7 @@ namespace PAP.Orbs.EditorTools
         private readonly int seed;
         private readonly Func<Vector2, float> clear; // 퍼즐 판에서 떨어진 거리
 
-        private OrbWorlds(IslandSite site, OrbTheme theme, int seed, Vector2[] landmarks, Func<Vector2, float> clear, Func<Vector2, float> relief)
+        private OrbWorlds(IslandSite site, OrbTheme theme, int seed, Vector3[] landmarks, Func<Vector2, float> clear, Func<Vector2, float> relief)
         {
             (this.site, plan, this.theme, this.seed, this.landmarks, this.clear, this.relief) = (site, site.Plan, theme, seed, landmarks, clear, relief);
             center = new Vector2(plan.Hole.x, plan.Hole.y);
@@ -68,7 +71,7 @@ namespace PAP.Orbs.EditorTools
         {
             IslandPlan plan = site.Plan;
             var middle = new Vector2(plan.Hole.x, plan.Hole.y);
-            Vector2[] landmarks = Sockets.Landmarks(plan);
+            Vector3[] landmarks = Sockets.Landmarks(plan);
             float Clear(Vector2 p)
             {
                 // 비탈과 길은 어느 구슬을 꽂아도 비어 있고, 다른 구슬의 판은 섬에 남은 조각만 비킨다
@@ -204,7 +207,7 @@ namespace PAP.Orbs.EditorTools
         private GameObject Put(string name, Vector2 at, float yaw, Action<LowPolyMesh> build, float lift = 0f, float scale = 1f)
         {
             GameObject thing = BuildKit.Model(Root, name, site.MeshName(name), On(at, lift), yaw, build);
-            thing.transform.localScale = Vector3.one * scale;
+            thing.transform.localScale = Vector3.one * (scale * bulk);
             return thing;
         }
 
@@ -277,7 +280,7 @@ namespace PAP.Orbs.EditorTools
         public bool CanSet(Vector2 spot, float half)
         {
             Vector2 at = spot - center;
-            return plan.SocketInside(spot) > half && clear(at) > half + 0.5f && landmarks.All(mark => Vector2.Distance(mark, at) > half + 3.4f);
+            return plan.SocketInside(spot) > half && clear(at) > half + 0.5f && landmarks.All(mark => Vector2.Distance(mark, at) > half + 3.4f * BulkOf(mark));
         }
 
         /// <summary>이미 선 것들과 길까지 비켜서 세울 수 있는지</summary>
@@ -310,22 +313,27 @@ namespace PAP.Orbs.EditorTools
             BuildKit.NoShadow(path);
         }
 
+        // 큰 풍경은 둘레에 6미터쯤 빈 자리가 있어야 제 크기로 선다
+        private static float BulkOf(Vector3 mark) => Mathf.Clamp(mark.z / 6f, 0.5f, 1f);
+
         /// <summary>남은 자리를 구슬의 풍경으로 채운다. 섬 파일이 세운 것들을 비켜 간다.</summary>
         public void Decorate()
         {
-            bool IsFree(Vector2 p) => clear(p) > 0.7f && paths.All(line => IslandPlan.LineDistance(p, line) > 1.2f) && landmarks.All(at => Vector2.Distance(p, at) > 3.4f);
-            bool IsWide(Vector2 p) => clear(p) > 1.8f && paths.All(line => IslandPlan.LineDistance(p, line) > 2f) && landmarks.All(at => Vector2.Distance(p, at) > 4.4f);
+            bool IsFree(Vector2 p) => clear(p) > 0.7f && paths.All(line => IslandPlan.LineDistance(p, line) > 1.2f) && landmarks.All(at => Vector2.Distance(p, at) > 3.4f * BulkOf(at));
+            bool IsWide(Vector2 p) => clear(p) > 1.8f && paths.All(line => IslandPlan.LineDistance(p, line) > 2f) && landmarks.All(at => Vector2.Distance(p, at) > 4.4f * BulkOf(at));
             void Raise(Action build)
             {
-                foreach (Vector2 at in landmarks)
+                foreach (Vector3 at in landmarks)
                 {
-                    landmark = at;
+                    (landmark, bulk) = (at, BulkOf(at));
                     build();
                 }
+
+                bulk = 1f;
             }
 
-            // 바깥 조각이 늘어난 만큼 풀과 나무도 늘린다
-            float more = Mathf.Clamp(landmarks.Length / 3f, 1f, 1.9f);
+            // 조각이 넓은 만큼 풀과 나무도 는다
+            float more = Mathf.Clamp(plan.Sockets.Sum(socket => socket.Box.width * socket.Box.height) / WideArea, 0.4f, 1.9f);
             int Many(int count) => Mathf.RoundToInt(count * more);
             switch (theme)
             {

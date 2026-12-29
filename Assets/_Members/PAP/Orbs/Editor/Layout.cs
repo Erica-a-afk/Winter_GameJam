@@ -7,26 +7,42 @@ using static PAP.EditorTools.IslandPlan;
 
 namespace PAP.Orbs.EditorTools
 {
-    /// <summary>판의 생김새. 선돌, 미끄러지는 얼음덩이, 물에 뜬 통나무, 수레, 물길, 용암 길, 얼음판, 용암판</summary>
-    public enum BoardKind { Stones, Blocks, Logs, Rails, Water, Lava, Ice, Slabs }
+    /// <summary>판의 생김새. 선돌, 수레, 물길, 용암 길, 얼음판, 용암판, 두 섬의 장치가 섞인 판</summary>
+    public enum BoardKind { Stones, Rails, Water, Lava, Ice, Slabs, Mix }
 
-    /// <summary>퍼즐 판 하나. 이름이 같은 비탈의 문을 연다. h2만은 심장을 깨운다.</summary>
+    /// <summary>
+    /// 퍼즐 판 하나. 이름은 이음매(a, b, c)와 구슬이고, 한 이음매의 판 다섯은 같은 자리를 번갈아 쓴다.
+    /// 섬과 구슬이 같으면 그 장치만의 판, 다르면 두 장치가 섞인 복합 판이다.
+    /// </summary>
     public class Board
     {
         private const float WideCell = 2f, IceCell = 1.6f, SlabCell = 1.9f;
 
-        public readonly string Name, Level;
+        /// <summary>Opens는 풀면 열리는 것. 비탈의 이름이거나, 새 구슬의 우리(orb)거나, 심장 조각의 우리(shard)다</summary>
+        public readonly string Name, Level, Opens;
         public readonly BoardKind Kind;
         public readonly OrbTheme Orb;
         public readonly Rect Area;
-        /// <summary>선돌류는 위에서 아래로, 얼음판과 용암판은 아래에서 위로 한 줄씩</summary>
+        /// <summary>선돌류는 위에서 아래로, 얼음판과 용암판과 복합 판은 아래에서 위로 한 줄씩</summary>
         public string[] Rows;
         public int[] Cells;
         /// <summary>수레의 처음 칸이나 물이 닿아야 하는 칸</summary>
         public Vector2Int[] Spots;
-        public Vector2Int Start, Goal;
+        public Vector2Int Start;
+        /// <summary>복합 판에서는 바위 수레가 들이받을 누름쇠이고, 없으면 음수다</summary>
+        public Vector2Int Goal = -Vector2Int.one;
+        /// <summary>복합 판에서 섞인 두 장치의 첫 글자. P 선돌, D 수레, R 물길, I 얼음, V 용암</summary>
+        public string Pair;
+        /// <summary>복합 판의 선로. 칸마다 x, y, 이어진 방향</summary>
+        public int[] Links = new int[0];
+        public Vector2Int[] Stones = new Vector2Int[0], Carts = new Vector2Int[0];
+        /// <summary>Spots마다 물이나 용암이 닿으면 바뀌는 자리의 글자</summary>
+        public string Regions = "";
 
-        public Board(string name, BoardKind kind, OrbTheme orb, string level, Rect area) => (Name, Kind, Orb, Level, Area) = (name, kind, orb, level, area);
+        public Board(string name, BoardKind kind, OrbTheme orb, string level, Rect area, string opens) => (Name, Kind, Orb, Level, Area, Opens) = (name, kind, orb, level, area, opens);
+
+        /// <summary>이음매의 차례. a, b, c가 0, 1, 2다</summary>
+        public int Seam => Name[0] - 'a';
 
         public float Cell => Kind == BoardKind.Ice ? IceCell : Kind == BoardKind.Slabs ? SlabCell : WideCell;
         /// <summary>남서쪽 구석 칸의 가운데. 섬 기준이다</summary>
@@ -44,15 +60,17 @@ namespace PAP.Orbs.EditorTools
         public Level(string name, float height, params Vector2[] corners) => (Name, Height, Corners) = (name, height, corners);
     }
 
-    /// <summary>아래층에서 위층으로 오르는 비탈. 한가운데에 돌문이 있다.</summary>
+    /// <summary>아래층에서 위층으로 오르는 비탈. 중간에 쇠창살 문이 있다.</summary>
     public class Step
     {
         public readonly string Name, From, To;
         public readonly Vector2 Foot, Head;
+        /// <summary>비탈의 어디쯤에 문이 섰는지. 문을 여는 판에 가까운 쪽이다</summary>
+        private readonly float gate;
 
-        public Step(string name, string from, string to, Vector2 foot, Vector2 head) => (Name, From, To, Foot, Head) = (name, from, to, foot, head);
+        public Step(string name, string from, string to, Vector2 foot, Vector2 head, float gate) => (Name, From, To, Foot, Head, this.gate) = (name, from, to, foot, head, gate);
 
-        public Vector2 Middle => (Foot + Head) * 0.5f;
+        public Vector2 Gate => Vector2.Lerp(Foot, Head, gate);
         public float Yaw => Mathf.Atan2(Head.x - Foot.x, Head.y - Foot.y) * Mathf.Rad2Deg;
     }
 
@@ -69,16 +87,22 @@ namespace PAP.Orbs.EditorTools
     public class IsleLayout
     {
         public const float BrookDepth = 0.4f, LavaBed = 0.7f;
-        private const float RampHalf = 2f, PondDepth = 1.4f;
+        private const float RampHalf = 2f, PondDepth = 1.4f, HoleRadius = 5f, DropHalf = 1.4f;
+        // 비탈 화면. 문과 비탈 양 끝이 들어올 만큼만 넓다
+        private const float StepHalfX = 9.6f, StepHalfZ = 7.4f;
         private const string Low = "F";
 
         public Vector2 Seat, Heart;
         public Vector2? Treasure;
+        /// <summary>이음매마다 하나씩, 심장 조각을 가둔 우리</summary>
+        public Vector2[] Shards;
         public Vector3[] Land;
         public Level[] Levels;
         public Step[] Steps;
         public Board[] Boards;
         public Vector2[][] Trails;
+        /// <summary>위층에서 바닷가로 뛰어내리는 지름길. 위와 아래의 자리이고, 벼랑이라 거꾸로 오를 수는 없다</summary>
+        public Vector2[][] Drops;
         public Brook[] Brooks;
         /// <summary>깊어서 들어갈 수 없는 못. x, z, 반지름</summary>
         public Vector3[] Ponds;
@@ -90,7 +114,9 @@ namespace PAP.Orbs.EditorTools
         /// <summary>층, 해협의 곶, 물길, 비탈을 차례로 새기고 판이 놓일 땅을 고른다. 섬 파일은 바탕 땅과 색만 정하고 이것을 부른다. peaks는 층 위에 솟는 봉우리다.</summary>
         public void Shape(IslandPlan plan, bool isLava = false, Action peaks = null)
         {
-            plan.Land = plan.Land.Concat(Land).ToArray();
+            plan.Land = Land;
+            Vector2 heartOfHole = Boards.First(board => board.Seam == 0).Area.center;
+            plan.Hole = new Vector3(heartOfHole.x, heartOfHole.y, HoleRadius);
             foreach (Level level in Levels) plan.Raise(level.Corners, level.Height);
             peaks?.Invoke();
             Straits.Shape(plan, this);
@@ -112,7 +138,14 @@ namespace PAP.Orbs.EditorTools
             foreach (Step step in Steps)
             {
                 plan.AddRamp(step.Foot, HeightOf(step.From), step.Head, HeightOf(step.To), RampHalf);
-                plan.AddRoom("Step_" + step.Name, step.Middle.x, step.Middle.y, 11f, 9.4f, (HeightOf(step.From) + HeightOf(step.To)) * 0.5f, 52f);
+                plan.AddRoom("Step_" + step.Name, (step.Foot.x + step.Head.x) * 0.5f, (step.Foot.y + step.Head.y) * 0.5f, StepHalfX, StepHalfZ, (HeightOf(step.From) + HeightOf(step.To)) * 0.5f, 52f);
+            }
+
+            foreach (Vector2[] drop in Drops)
+            {
+                plan.AddPassage(drop[0], drop[1], DropHalf);
+                plan.Flats.Add(new Vector3(drop[0].x, drop[0].y, 1.8f));
+                plan.Flats.Add(new Vector3(drop[1].x, drop[1].y, 2.6f));
             }
 
             Sockets.Shape(plan, this);
@@ -126,7 +159,11 @@ namespace PAP.Orbs.EditorTools
             yield return new Vector3(Seat.x, Seat.y, 3.2f);
             yield return new Vector3(Heart.x, Heart.y, 4.2f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 3.2f);
+            foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);
         }
+
+        /// <summary>받침, 심장, 우리처럼 비워 둔 자리까지의 거리. 그 안이면 음수</summary>
+        public float SpotDistance(Vector2 at) => Spots().Min(spot => Vector2.Distance(at, V(spot.x, spot.y)) - spot.z);
 
         /// <summary>그 자리에서 가장 가까운 판까지의 거리. 판 안이면 0</summary>
         public float BoardDistance(Vector2 at) => Boards.Min(board => OrbBoards.Distance(board.Area, at));
@@ -135,7 +172,7 @@ namespace PAP.Orbs.EditorTools
         public bool IsOpen(IslandPlan plan, Vector2 at, float half)
         {
             if (plan.SocketInside(at) > -half - 0.9f || plan.Inland(at) < half + 1f || plan.InWaterway(at) || plan.InRamp(at)) return false;
-            if (BoardDistance(at) < half + 1f || plan.TrailDistance(at) < half + 0.4f || plan.BeachWeight(at, out _) > 0.2f) return false;
+            if (BoardDistance(at) < half + 2.2f || plan.TrailDistance(at) < half + 0.4f || plan.BeachWeight(at, out _) > 0.2f) return false;
             if (Spots().Any(spot => Vector2.Distance(at, V(spot.x, spot.y)) < spot.z + half) || Steps.Any(step => LineDistance(at, new[] { step.Foot, step.Head }) < half + 3.2f)) return false;
             if (plan.Bare.Any(spot => Vector2.Distance(at, V(spot.x, spot.y)) < spot.z + half) || plan.Closed.Any(spot => Vector2.Distance(at, V(spot.x, spot.y)) < spot.z + half)) return false;
             if (plan.IsBlocked(at, half + 0.9f)) return false;

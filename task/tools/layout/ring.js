@@ -1,3 +1,3 @@
-// Walk.cs가 읽을, 풀이 계산이 거북이가 설 수 있다고 본 판 둘레 칸들
-const {L}=require('./draw.js'),{ground,Cs}=require('./gen.js');const fs=require('fs');
-for(const n in L){const d=L[n],o=[];for(const b in d.bd){const[t,orb,x,y,w,h,lv]=d.bd[b],s=Cs[t],g=ground(n,d,lv),W=Math.floor(w/s+.01),H=Math.floor(h/s+.01);const p=JSON.parse(fs.readFileSync(__dirname+'/p_'+n+'.json'))[b];let c=[];if(t=='I')c=[p.entry];else if(t=='L')c=[p.start,p.goal];else for(let i=-1;i<=W;i++)for(let j=-1;j<=H;j++)if(i<0||j<0||i==W||j==H)c.push([i,j]);for(const[i,j]of c){const X=x+(i+.5)*s,Y=y+(j+.5)*s;if(g(X,Y))o.push([b,i,j,X.toFixed(2),Y.toFixed(2)].join(';'))}}fs.writeFileSync(__dirname+'/ring_'+n+'.txt',o.join('\n'));console.log(n,o.length)}
+// 판을 풀 때 거북이가 서야 하는 판 둘레의 칸을 이음매마다 적는다. Walk.cs가 읽는다. node ring.js → ring_섬.txt (이음매;칸x;칸y;x;z)
+const {L}=require('./draw.js'),{ground}=require('./gen.js'),fs=require('fs');
+for(const n in L){const o=[];for(const k in L[n].seam){const{at:[X,Y],lv}=L[n].seam[k],g=ground(n,L[n],lv,1.6);for(let x=-1;x<8;x++)for(let y=-1;y<6;y++){if(x>=0&&y>=0&&x<7&&y<5)continue;const a=X+x*2+1,b=Y+y*2+1;if(g(a,b))o.push([k,x,y,a.toFixed(2),b.toFixed(2)].join(';'))}}fs.writeFileSync(__dirname+'/ring_'+n+'.txt',o.join('\n')+'\n');console.log(n,o.length)}

@@ -14,7 +14,7 @@ namespace PAP.Orbs
         private const float DryLevel = -0.24f;
         private const float EdgeReach = 1.05f;
 
-        [SerializeField] private ChannelYard yard;
+        [SerializeField] private GridYard yard;
         [SerializeField] private Vector2Int cell;
         [Tooltip("이어진 방향. 북 1, 동 2, 남 4, 서 8")]
         [SerializeField] private int links;

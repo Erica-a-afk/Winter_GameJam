@@ -1,39 +1,39 @@
-// 섬 하나의 층과 비탈과 판을 위에서 본 그림(ppm)과 길 점검: node draw.js Plain
-const fs=require('fs');const M=require('./shape.js');const L=require('./lay.js');const raw=M.raw;
-for(const n in L){const d=L[n];let v=raw[n].map(p=>({o:p.o,v:p.v.map(q=>[...q])}));for(const i in d.sock)for(const k in d.sock[i]){const[a,b]=k.split(',').map(Number),t=d.sock[i][k].split(',').map(Number);let best=v[i].v.reduce((m,q)=>Math.hypot(q[0]-a,q[1]-b)<Math.hypot(m[0]-a,m[1]-b)?q:m);[best[0],best[1]]=t}
- for(const i in d.reshape||{})v[i].v=d.reshape[i].split(' ').map(q=>q.split(',').map(Number));
- v=v.filter((_,i)=>!(d.drop||[]).includes(i));d.pieces=v;d.S=v.map(p=>({o:p.o,L:M.smooth(p.v)}));d.P={};for(const k in d.lv)d.P[k]={h:d.lv[k][0],v:d.lv[k][1].split(' ').map(q=>q.split(',').map(Number)),};for(const k in d.P)d.P[k].L=M.smooth(d.P[k].v);if(d.land)M.S[n].land.push(...d.land)}
+// 섬 모양 계산과 위에서 본 그림: node draw.js Plain. 땅과 이음매 계산은 IslandPlan.Inland, Socket.Inside와 같다
+const fs=require('fs'),L=require('./lay.js'),B=require('./base.json'),R=Object.keys(L);
+function line2(L,x,y){let d=1e9;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],e=[b[0]-a[0],b[1]-a[1]],t=Math.max(0,Math.min(1,((x-a[0])*e[0]+(y-a[1])*e[1])/(e[0]**2+e[1]**2||1)));d=Math.min(d,Math.hypot(x-a[0]-t*e[0],y-a[1]-t*e[1]))}return d}
+function smooth(v){const r=[],n=v.length;for(let i=0;i<n;i++){const a=v[(i+n-1)%n],b=v[i],c=v[(i+1)%n],d=v[(i+2)%n];for(let k=0;k<5;k++){const t=k/5,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);r.push([f(0),f(1)])}}return r}
+const ins=(L,x,y)=>{let c=false;for(let i=0,j=L.length-1;i<L.length;j=i++){const a=L[i],b=L[j];if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}const d=line2([...L,L[0]],x,y);return c?d:-d};
 const box=l=>{let a=1e9,b=1e9,c=-1e9,e=-1e9;for(const[x,y]of l){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);e=Math.max(e,y)}return[a,b,c,e]};
-for(const n in L){for(const s of L[n].S)s.b=box(s.L);for(const k in L[n].P)L[n].P[k].b=box(L[n].P[k].L)}
-const si=(n,x,y)=>{let k=-50;for(const p of L[n].S){const b=p.b,a=Math.hypot(Math.max(0,b[0]-x,x-b[2]),Math.max(0,b[1]-y,y-b[3]));if(-a<=k)continue;k=Math.max(k,a>10?-a:M.ins(p.L,x,y))}return k};
-const inl=(n,x,y)=>Math.max(M.inl(n,x,y),...L[n].S.filter(s=>s.o).map(s=>{const b=s.b,a=Math.hypot(Math.max(0,b[0]-x,x-b[2]),Math.max(0,b[1]-y,y-b[3]));return a>4?-9:M.ins(s.L,x,y)}));
-const reg=(n,x,y)=>{let r='F';for(const k in L[n].P){const p=L[n].P[k],b=p.b;if(x<b[0]||y<b[1]||x>b[2]||y>b[3])continue;if(M.ins(p.L,x,y)>0)r=k}return r};
-// 해협: 던지는 곶은 층 C/R, 받는 곶은 F
-const st=(n)=>M.X.flatMap(([a,p,b,q])=>[[a,p,b,q,1],[b,q,a,p,-1]]).filter(t=>t[0]==n).map(([a,p,b,q,s])=>{const A=[M.P[a][0]+p[0],M.P[a][1]+p[1]],B=[M.P[b][0]+q[0],M.P[b][1]+q[1]],m=[(A[0]+B[0])/2-M.P[n][0],(A[1]+B[1])/2-M.P[n][1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),w=[(B[0]-A[0])/l,(B[1]-A[1])/l];return{up:s>0,root:p,to:b,stand:[m[0]-w[0]*6.3,m[1]-w[1]*6.3],tip:[m[0]-w[0]*8.3,m[1]-w[1]*8.3]}});
-module.exports={L,M,si,inl,reg,st};
-if(require.main===module){const which=process.argv.slice(2);for(const n of which){const s=5,x0=-98,y1=80,W=196*s,H=146*s,buf=Buffer.alloc(W*H*3),d=L[n],G=1,NX=196*2,NZ=146*2;
- // 걷기: 반칸 0.5m. 층 경계는 막히고 비탈만 잇는다
- const X=i=>x0+i/2,Y=j=>y1-j/2,id=(i,j)=>j*NX+i;const R=new Array(NX*NZ),S=new Float32Array(NX*NZ),I=new Float32Array(NX*NZ);const cape=st(n);
- const ramps=Object.entries(d.ramp).map(([k,r])=>({k,a:r[0],b:r[1],p:[r[2],r[3]],q:[r[4],r[5]]}));
- const on=(r,x,y,w)=>{const e=[r.q[0]-r.p[0],r.q[1]-r.p[1]],l=Math.hypot(...e),t=((x-r.p[0])*e[0]+(y-r.p[1])*e[1])/l,c=Math.abs((x-r.p[0])*e[1]-(y-r.p[1])*e[0])/l;return t>-.4&&t<l+.4&&c<w?t/l:-1};
- for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X(i),y=Y(j),k=id(i,j);R[k]=reg(n,x,y);S[k]=si(n,x,y);I[k]=inl(n,x,y);for(const c of cape){const dd=M.line2([c.root,c.tip],x,y);if(dd<(c.up?7:6)&&!(c.up&&0))R[k]=c.up?(d.capeOf?.[c.to]||(n=='Plain'&&c.to=='Desert'?'R':'C')):'F'}}
- const edge=(k)=>{for(const o of[-2,2,-2*NX,2*NX])if(R[k+o]!==undefined&&R[k+o]!=R[k])return true;return false};
- const walk=(cut,open)=>{const seen=new Uint8Array(NX*NZ);const ok=k=>{const i=k%NX,j=(k/NX)|0;if(I[k]<1)return false;if(cut&&S[k]>-.9)return false;const x=X(i),y=Y(j);for(const r of ramps){const t=on(r,x,y,2);if(t>=0){if(!open.includes(r.k)&&t>.35&&t<.65)return false;return true}}for(const r of ramps){const t=on(r,x,y,3.1);if(t>.1&&t<.9)return false}return!edge(k)};
-  const q=[id(Math.round((d.seat[0]+2.5-x0)*2),Math.round((y1-d.seat[1]+2)*2))];seen[q[0]]=1;while(q.length){const k=q.pop();for(const o of[-1,1,-NX,NX]){const m=k+o;if(m<0||m>=NX*NZ||seen[m]||!ok(m))continue;seen[m]=1;q.push(m)}}return seen};
- const near=(sn,[x,y],r=2.5)=>{for(let a=-r;a<=r;a+=.5)for(let b=-r;b<=r;b+=.5){const k=id(Math.round((x+a-x0)*2),Math.round((y1-y-b)*2));if(sn[k])return true}return false};
- const all=Object.keys(d.ramp),msg=[];const pts={...(d.treasure?{보물:d.treasure}:{}),심장:d.heart,해변:M.S[n].b[0]};for(const c of cape)pts[(c.up?'던짐':'받음')+c.to]=c.stand;for(const r of ramps){pts[r.k+'아래']=r.p;pts[r.k+'위']=r.q}
- const w0=walk(true,[]),w1=walk(true,all),w2=walk(false,all);msg.push('문 닫음/줄기 닿음: '+Object.keys(pts).filter(p=>near(w0,pts[p])).join(' '));msg.push('문 다 열어도 줄기에서 못 감: '+Object.keys(pts).filter(p=>!near(w1,pts[p])).join(' '));
- for(const r of ramps){const w=walk(false,all.filter(k=>k!=r.k)),z=Object.keys(pts).filter(p=>near(w2,pts[p])&&!near(w,pts[p]));msg.push(r.k+' 닫으면 막힘: '+z.join(' '))}
- for(const b in d.bd){const[t,o,x,y,w,h,lv]=d.bd[b];let bad=0,land=0,tot=0,sea=0;for(let u=0;u<=w;u+=.5)for(let v=0;v<=h;v+=.5){tot++;const k=id(Math.round((x+u-x0)*2),Math.round((y1-y-v)*2));if(R[k]!=lv||edge(k))bad++;if(I[k]<1.4)sea++;if(S[k]<0)land++;}const f=land/tot;if(bad||sea||f<.15||f>.75)msg.push(`판 ${b}: 층 어긋남 ${bad} 바다 ${sea} 섬쪽 ${(f*100)|0}%`);
-  for(const r of ramps)for(let u=0;u<=w;u+=1)for(let v=0;v<=h;v+=1)if(on(r,x+u,y+v,2.6)>=0){msg.push(`판 ${b}이 비탈 ${r.k}에 겹침`);u=99;break}
-  for(const c in d.bd)if(c>b&&d.bd[c][1]!=o){const q=d.bd[c];let n2=0;for(let u=Math.max(x,q[2]);u<=Math.min(x+w,q[2]+q[4]);u++)for(let v=Math.max(y,q[3]);v<=Math.min(y+h,q[3]+q[5]);v++)if(si(n,u,v)<0)n2++;if(n2)msg.push(`판 ${b},${c} 섬쪽 겹침 ${n2}`)}}
+const far=(b,x,y)=>Math.hypot(Math.max(0,b[0]-x,x-b[2]),Math.max(0,b[1]-y,y-b[3])),pts=t=>t.split(' ').map(q=>q.split(',').map(Number));
+// 섬 다섯을 가운데 바다를 두른 원에 놓는다. 마주 보는 두 곶의 뿌리 사이가 Gap에 가깝고, 가운데에서 Ring만큼 떨어지게 맞춘다
+const Gap=27,Ring=[104,86],Turn=[162,234,306,18,90];const P={};
+{const at=R.map((n,i)=>[Math.cos(Turn[i]*Math.PI/180)*Ring[0],Math.sin(Turn[i]*Math.PI/180)*Ring[1]]),mid=R.map(n=>{const b=box(L[n].land.map(q=>[q[0],q[1]]));return[(b[0]+b[2])/2,(b[1]+b[3])/2]}),p=at.map((a,i)=>[a[0]-mid[i][0],a[1]-mid[i][1]]);
+ for(let z=0;z<4000;z++)for(let i=0;i<5;i++){const j=(i+1)%5,a=L[R[i]].launch,b=L[R[j]].nest,w=[p[j][0]+b[0]-p[i][0]-a[0],p[j][1]+b[1]-p[i][1]-a[1]],l=Math.hypot(...w)||1,e=(l-Gap)*.12;for(const k of[0,1]){p[i][k]+=w[k]/l*e;p[j][k]-=w[k]/l*e;const c=at[i][k]-mid[i][k];p[i][k]+=(c-p[i][k])*.01}}
+ const c=[0,1].map(k=>p[0][k]);R.forEach((n,i)=>P[n]=[+(p[i][0]-c[0]).toFixed(1),+(p[i][1]-c[1]).toFixed(1)])}
+const X=R.map((n,i)=>[n,L[n].launch,R[(i+1)%5],L[R[(i+1)%5]].nest]);
+const st=n=>X.flatMap(([a,p,b,q])=>[[a,p,b,q,1],[b,q,a,p,-1]]).filter(t=>t[0]==n).map(([a,p,b,q,s])=>{const A=[P[a][0]+p[0],P[a][1]+p[1]],C=[P[b][0]+q[0],P[b][1]+q[1]],m=[(A[0]+C[0])/2-P[n][0],(A[1]+C[1])/2-P[n][1]],l=Math.hypot(C[0]-A[0],C[1]-A[1]),w=[(C[0]-A[0])/l,(C[1]-A[1])/l];return{up:s>0,root:p,to:b,gap:l,mid:m,stand:[m[0]-w[0]*6.3,m[1]-w[1]*6.3],tip:[m[0]-w[0]*8.3,m[1]-w[1]*8.3]}});
+const W=14,H=10,G=2.7;
+for(const n in L){const d=L[n];d.b=d.beach||B.beach[n];
+ d.pieces=Object.entries(d.seam).map(([k,q],z)=>{const[x,y]=q.at,[u,v,o]=q.cut,l=Math.hypot(u,v),own=(a,b)=>{const dx=Math.max(0,x-a,a-x-W),dy=Math.max(0,y-b,b-y-H),t=((a-x-W/2)*u+(b-y-H/2)*v)/l;return Math.hypot(dx,dy)<G+Math.sin(a*.55+z*2)*.5+Math.cos(b*.5+z)*.5&&t>o+Math.sin((a*v-b*u)/l*.8+z*3)*.9};
+  let cx=0,cy=0,c=0;for(let a=x-4;a<x+W+4;a+=.5)for(let b=y-4;b<y+H+4;b+=.5)if(own(a,b)){cx+=a;cy+=b;c++}cx/=c;cy/=c;const ring=[];for(let i=0;i<16;i++){const t=i/8*Math.PI;let r=.5;while(r<14&&own(cx+Math.cos(t)*r,cy+Math.sin(t)*r))r+=.25;ring.push([+(cx+Math.cos(t)*r).toFixed(1),+(cy+Math.sin(t)*r).toFixed(1)])}return{o:k!='a',v:ring,k}});
+ d.S=d.pieces.map(p=>{const l=smooth(p.v);return{o:p.o,L:l,b:box(l)}});d.P={};for(const k in d.lv){const v=pts(d.lv[k][1]),l=smooth(v);d.P[k]={h:d.lv[k][0],v,L:l,b:box(l)}}
+ d.bd={};for(const k in d.seam)for(const o of'PDRIV')d.bd[k+o]=[null,o,...d.seam[k].at,W,H,d.seam[k].lv];
+ d.cape=st(n);d.all=[...d.land];for(const c of d.cape){const m=Math.max(1,Math.ceil(Math.hypot(c.tip[0]-c.root[0],c.tip[1]-c.root[1])/3.5));for(let i=0;i<=m;i++)d.all.push([c.root[0]+(c.tip[0]-c.root[0])*i/m,c.root[1]+(c.tip[1]-c.root[1])*i/m,i==m?6.6:6])}}
+const si=(n,x,y)=>{let k=-50;for(const p of L[n].S){const a=far(p.b,x,y);if(-a<=k)continue;k=Math.max(k,a>10?-a:ins(p.L,x,y))}return k};
+const base=(n,x,y)=>{let v=-1e9;for(const b of L[n].all){const d=b[2]-Math.hypot(x-b[0],y-b[1]);if(v<-1e8){v=d;continue}const h=Math.max(4-Math.abs(v-d),0)/4;v=Math.max(v,d)+h*h}return v};
+const inl=(n,x,y)=>Math.max(base(n,x,y),...L[n].S.filter(s=>s.o).map(s=>far(s.b,x,y)>4?-9:ins(s.L,x,y)));
+const reg=(n,x,y)=>{let r='F';for(const k in L[n].P){const p=L[n].P[k],b=p.b;if(x<b[0]||y<b[1]||x>b[2]||y>b[3])continue;if(ins(p.L,x,y)>0)r=k}for(const q of L[n].cape)if(line2([q.root,q.tip],x,y)<(q.up?7:6))r=q.up?'C':'F';return r};
+module.exports={L,P,X,R,si,inl,base,reg,line2,ins,smooth,W,H};
+if(require.main===module)for(const n of process.argv.slice(2)){const s=4,x0=-80,y1=62,w=160*s,h=130*s,buf=Buffer.alloc(w*h*3),d=L[n],NX=321,NZ=261,X=i=>x0+i/2,Y=j=>y1-j/2,id=(x,y)=>Math.round((y1-y)*2)*NX+Math.round((x-x0)*2);
+ const Rg=new Array(NX*NZ),S=new Float32Array(NX*NZ),I=new Float32Array(NX*NZ);const ramps=Object.entries(d.ramp).map(([k,r])=>({k,p:[r[2],r[3]],q:[r[4],r[5]],g:r[6]})),on=(r,x,y,w)=>{const e=[r.q[0]-r.p[0],r.q[1]-r.p[1]],l=Math.hypot(...e),t=((x-r.p[0])*e[0]+(y-r.p[1])*e[1])/l,c=Math.abs((x-r.p[0])*e[1]-(y-r.p[1])*e[0])/l;return t>-.4&&t<l+.4&&c<w?t/l:-1};
+ let area=0;for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i;Rg[k]=reg(n,X(i),Y(j));S[k]=si(n,X(i),Y(j));I[k]=inl(n,X(i),Y(j));if(I[k]>1)area+=.25}
+ const edge=k=>[-2,2,-2*NX,2*NX].some(o=>Rg[k+o]!==undefined&&Rg[k+o]!=Rg[k]);
+ const walk=(cut,open)=>{const seen=new Uint8Array(NX*NZ),ok=k=>{if(I[k]<1.2||cut&&S[k]>-.9)return false;const x=X(k%NX),y=Y(k/NX|0);for(const r of ramps){const t=on(r,x,y,2);if(t>=0)return open.includes(r.k)||Math.abs(t-r.g)>.1}for(const r of ramps){const t=on(r,x,y,3.1);if(t>.1&&t<.9)return false}for(const[a,b,r]of d.ponds)if(Math.hypot(x-a,y-b)<r)return false;return!edge(k)},q=[id(d.seat[0]+2.5,d.seat[1]-2)];seen[q[0]]=1;while(q.length){const k=q.pop();for(const o of[-1,1,-NX,NX]){const m=k+o;if(m<0||m>=NX*NZ||seen[m]||!ok(m))continue;seen[m]=1;q.push(m)}}return seen},near=(sn,[x,y],r=2.2)=>{for(let a=-r;a<=r;a+=.5)for(let b=-r;b<=r;b+=.5)if(sn[id(x+a,y+b)])return true;return false};
+ const msg=[],spots={심장:d.heart,해변:d.b[0],...(d.treasure?{보물:d.treasure}:{})};for(const k in d.shard)spots['조각'+k]=d.shard[k];for(const c of d.cape)spots[(c.up?'던짐':'받음')+c.to]=c.stand;for(const r of ramps){spots[r.k+'아래']=r.p;spots[r.k+'위']=r.q}
+ const all=ramps.map(r=>r.k),w0=walk(true,[]),w1=walk(true,all),w2=walk(false,all);msg.push('넓이 '+area.toFixed(0)+' 해협 '+d.cape.map(c=>c.to+' '+c.gap.toFixed(0)).join(' '));msg.push('문 닫고: '+Object.keys(spots).filter(p=>near(w0,spots[p])).join(' '));msg.push('다 열어도 구슬 없이 못 감: '+Object.keys(spots).filter(p=>!near(w1,spots[p])).join(' ')+' / 꽂고 못 감: '+Object.keys(spots).filter(p=>!near(w2,spots[p])).join(' '));
+ for(const k in d.seam){const[x,y]=d.seam[k].at,lv=d.seam[k].lv;let bad=0,sea=0,land=0,tot=0,ring=0,rt=0;for(let u=-1.5;u<=W+1.5;u+=.5)for(let v=-1.5;v<=H+1.5;v+=.5){const m=id(x+u,y+v),out=u<0||v<0||u>W||v>H;if(out){rt++;if(w2[m])ring++;continue}tot++;if(Rg[m]!=lv||edge(m))bad++;if(I[m]<1.4)sea++;if(S[m]<0)land++}let hit='';for(const r of ramps)for(let u=-1;u<=W+1;u+=1)for(let v=-1;v<=H+1;v+=1)if(on(r,x+u,y+v,2.3)>=0)hit=' 비탈 '+r.k+' 겹침';msg.push(`이음매 ${k}: 층 어긋남 ${bad} 바다 ${sea} 섬쪽 ${(land/tot*100)|0}% 둘레 걷기 ${(ring/rt*100)|0}%${hit}`)}
  console.log('== '+n+'\n'+msg.join('\n'));
- const HC={F:[125,155,95]};const T={S:[255,238,85],R:[230,120,255],C:[85,187,255],I:[255,255,255],L:[255,85,34],B:[160,255,240],G:[150,110,60],V:[255,150,0]};
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=x0+i/s,y=y1-j/s,k=id(Math.min(NX-1,Math.round(i/s*2)),Math.min(NZ-1,Math.round(j/s*2)));let c=[70,110,135];const sk=S[k];if(I[k]>0){const h=R[k]=='F'?2.4:d.P[R[k]].h,q=(h-2.4)/9;c=[125+q*110,155-q*20,95-q*30];if(edge(k))c=[70,50,40]}
-  if(sk>0)c=[c[0]*.6+30,c[1]*.6+40,c[2]*.6+90];if(Math.abs(sk)<.3)c=[60,110,255];if(I[k]>0&&!w1[k]&&sk<0)c=c.map(v=>v*.8);
-  for(const r of ramps){const t=on(r,x,y,2.2);if(t>=0)c=t>.42&&t<.58?[255,0,255]:[255,170,60]}
-  for(const b in d.bd){const[t,o,a,z,w,h]=d.bd[b];const u=x-a,v=y-z;if(u>=0&&v>=0&&u<=w&&v<=h&&(u<.4||v<.4||u>w-.5||v>h-.5||('tdhs'.indexOf(b[0])*2+ +b[1]>0&&u<1.6*+b[1]&&v>h-1.4&&u%1.6<1)))c=T[t]}
-  for(const[p,q]of[[d.seat,[255,215,0]],[d.heart,[255,60,120]],[d.treasure,[90,255,255]]])if(p&&Math.hypot(x-p[0],y-p[1])<1.6)c=q;for(const q of cape)if(Math.hypot(x-q.stand[0],y-q.stand[1])<1.6)c=q.up?[255,120,0]:[0,60,160];
-  {const B=M.S[n].b;if(M.line2(B,x,y)<8&&I[k]<4&&sk<0)c=[235,220,165]}
-  if(Math.abs(x%10)<.12||Math.abs(y%10)<.12)c=c.map(v=>v*.85);for(let z=0;z<3;z++)buf[(j*W+i)*3+z]=Math.max(0,Math.min(255,c[z]))}
- fs.writeFileSync(__dirname+'/'+n+'.ppm',Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`),buf]));}}
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i/s,y=y1-j/s,k=id(x,y);let c=[70,110,135];const sk=S[k];if(I[k]>0){const q=Rg[k]=='F'?0:(d.P[Rg[k]].h-2.4)/8;c=[125+q*110,155-q*20,95-q*30];if(edge(k))c=[70,50,40]}if(sk>0)c=[c[0]*.6+30,c[1]*.6+40,c[2]*.6+90];if(I[k]>0&&!w2[k])c=c.map(v=>v*.8);
+  for(const r of ramps){const t=on(r,x,y,2.2);if(t>=0)c=Math.abs(t-r.g)<.08?[255,0,255]:[255,170,60]}for(const b in d.seam){const[a,z]=d.seam[b].at,u=x-a,v=y-z;if(u>=0&&v>=0&&u<=W&&v<=H&&(u<.3||v<.3||u>W-.3||v>H-.3))c=[255,255,255]}
+  for(const[p,q,z]of[[d.seat,[255,215,0],1.4],[d.heart,[255,60,120],3],[d.treasure,[90,255,255],1.6],...Object.values(d.shard).map(p=>[p,[255,150,190],1.4]),...d.cape.map(c=>[c.stand,c.up?[255,120,0]:[0,60,160],1.4]),...d.ponds.map(p=>[p,[60,140,220],p[2]])])if(p&&Math.hypot(x-p[0],y-p[1])<z)c=q;for(const[ww,l]of d.brooks)if(line2(pts(l),x,y)<ww)c=[60,140,220];if(line2(d.b,x,y)<8.5&&I[k]<4&&sk<0)c=[235,220,165];for(let z=0;z<3;z++)buf[(j*w+i)*3+z]=Math.max(0,Math.min(255,c[z]))}
+ fs.writeFileSync(__dirname+'/'+n+'.ppm',Buffer.concat([Buffer.from(`P6 ${w} ${h} 255\n`),buf]))}

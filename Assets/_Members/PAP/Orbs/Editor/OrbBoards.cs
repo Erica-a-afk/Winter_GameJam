@@ -11,15 +11,19 @@ using Object = UnityEngine.Object;
 namespace PAP.Orbs.EditorTools
 {
     /// <summary>
-    /// 섬 하나에 판 아홉을 심는다. 판은 빠진 자리의 테두리에 걸쳐 있다.
-    /// 바깥쪽 칸은 부서진 채 섬에 흩어져 처음부터 보이고, 안쪽 칸은 구슬 속 땅에 딸려 솟아 하나로 맞물린다.
-    /// 구슬 하나를 꽂으면 그 구슬의 판이 모두 한꺼번에 온전해진다. 자리와 칸은 Layouts에서 정한다.
+    /// 섬 하나의 이음매 셋에 판을 다섯씩, 열다섯 심는다. 판은 뜯긴 자리의 테두리에 걸쳐 있다.
+    /// 섬 쪽 칸은 부서져 흩어진 조각이고, 뜯긴 자리 위의 칸은 구슬 속 땅에 딸려 솟아 하나로 맞물린다.
+    /// 구슬이 없을 때는 섬 장치만의 판이 부서진 채 보이고, 다른 구슬을 꽂으면 그 판이 물러나고 두 장치가 섞인 판이 나온다. 자리와 칸은 Layouts에서 정한다.
     /// </summary>
     public class OrbBoards
     {
         // 판의 윗면. 판이 걸치는 땅은 그 층의 높이로 평평하다
         private const float BoardLift = 0.14f;
-        private const float StoneCell = 2f, ChannelCell = 2f, IceCell = 1.6f, LavaCell = 1.9f;
+        private const float StoneCell = 2f, ChannelCell = 2f, IceCell = 1.6f, LavaCell = 1.9f, MixCell = 2f;
+        // 복합 판의 선로가 땅에서 뜬 높이. 판석과 얼음 위로 침목이 보인다
+        private const float RailLift = 0.1f;
+        // 판 둘레에서 비워 두는 너비
+        private const float Apron = 1.3f;
 
         private static readonly Color Gold = Hex("D2A24A");
 
@@ -47,12 +51,17 @@ namespace PAP.Orbs.EditorTools
             stoneTone = Color.Lerp(Hex("8E8A80"), site.Plan.Colors.RockLight, 0.45f);
         }
 
-        /// <summary>구슬 다섯의 땅과 판 아홉을 모두 짓는다. resultsOf는 판을 풀면 벌어지는 일이다.</summary>
+        /// <summary>구슬 다섯의 땅과 판 열다섯을 모두 짓는다. resultsOf는 판을 풀면 벌어지는 일이다.</summary>
         public static void Build(IslandSite site, IsleParts parts, IsleLayout layout, int seed, Func<Board, YardResult[]> resultsOf)
         {
             var boards = new OrbBoards(site, parts, layout, seed);
-            foreach (Board board in layout.Boards)
-                if (HasReset(board)) boards.resets[board] = boards.Beside(board);
+            // 한 이음매의 판들은 자리가 같으니 되돌리는 발판도 같은 곳에 둔다
+            foreach (IGrouping<int, Board> seam in layout.Boards.GroupBy(board => board.Seam))
+            {
+                Vector2 beside = boards.Beside(seam.First());
+                foreach (Board board in seam.Where(HasReset)) boards.resets[board] = beside;
+            }
+
             foreach (IGrouping<OrbTheme, Board> group in layout.Boards.GroupBy(board => board.Orb))
             {
                 Board[] own = group.ToArray();
@@ -62,13 +71,13 @@ namespace PAP.Orbs.EditorTools
             foreach (Board board in layout.Boards) boards.Raise(board, resultsOf(board));
         }
 
-        private static bool HasReset(Board board) => board.Kind is BoardKind.Stones or BoardKind.Blocks or BoardKind.Logs or BoardKind.Rails;
+        private static bool HasReset(Board board) => board.Kind is BoardKind.Stones or BoardKind.Rails or BoardKind.Mix;
 
         // 구멍 가운데 기준인 자리 p가 그 판에 딸린 것들에서 떨어진 거리
         private float Room(Board board, Vector2 p)
         {
             Vector2 at = center + p;
-            float room = Distance(board.Area, at);
+            float room = Distance(board.Area, at) - Apron;
             if (resets.TryGetValue(board, out Vector2 reset)) room = Mathf.Min(room, Vector2.Distance(at, reset + V(0f, 0.8f)) - 1.8f);
             if (board.Kind is BoardKind.Ice or BoardKind.Slabs) room = Mathf.Min(room, Vector2.Distance(at, board.At(board.Start)) - 1.4f);
             if (board.Kind == BoardKind.Slabs) room = Mathf.Min(room, Vector2.Distance(at, board.At(board.Goal)) - 1.4f);
@@ -85,6 +94,7 @@ namespace PAP.Orbs.EditorTools
                 case BoardKind.Lava: Channel(board.Cells, board.Spots, results); break;
                 case BoardKind.Ice: Ice(board.Rows, board.Start, results); break;
                 case BoardKind.Slabs: Lava(board.Rows, board.Start, board.Goal, results); break;
+                case BoardKind.Mix: Mix(results); break;
                 default: Stones(board.Rows, results); break;
             }
         }
@@ -104,6 +114,7 @@ namespace PAP.Orbs.EditorTools
             (shards, places, turns) = (new List<Transform>(), new List<Vector3>(), new List<Quaternion>());
             var puzzle = root.gameObject.AddComponent<T>();
             BuildKit.SetChoice(puzzle, "theme", (int)board.Orb);
+            BuildKit.SetFlag(puzzle, "isResident", board.Kind != BoardKind.Mix);
             parts.Puzzles.Add(puzzle);
             return puzzle;
         }
@@ -190,7 +201,7 @@ namespace PAP.Orbs.EditorTools
             IslandPlan plan = site.Plan;
             float height = layout.HeightOf(board.Level);
             bool IsFree(Vector2 at) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 1.7f) - height) < 0.35f)
-                && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > 1.9f) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f)
+                && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > 1.9f) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
                 && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
             foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })
                 for (int i = 0; i < 32 * 24; i++)
@@ -229,11 +240,24 @@ namespace PAP.Orbs.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // ---------------------------------------------------------------- 밀어서 앉히는 판: 선돌, 얼음덩이, 통나무
+        private static void SetText(Object target, string name, params string[] lines)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty field = serialized.FindProperty(name);
+            if (!field.isArray || field.propertyType == SerializedPropertyType.String) field.stringValue = lines[0];
+            else
+            {
+                field.arraySize = lines.Length;
+                for (int i = 0; i < lines.Length; i++) field.GetArrayElementAtIndex(i).stringValue = lines[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---------------------------------------------------------------- 평야: 밀어서 앉히는 선돌
 
         /// <summary>
         /// 위에서 아래로 한 줄씩, '.'는 바닥, 'S'와 'T'는 미는 것, 'G'와 'H'는 저마다 짝이 맞는 받침, 'P'는 서 있는 돌기둥, 빈칸은 땅이다.
-        /// 얼음덩이와 통나무는 막힐 때까지 미끄러진다.
         /// </summary>
         private void Stones(string[] rows, YardResult[] results)
         {
@@ -243,7 +267,6 @@ namespace PAP.Orbs.EditorTools
             var floor = new List<Vector2Int>();
             var goals = new List<Vector2Int>();
             var stones = new List<Object>();
-            var pool = new LowPolyMesh();
             for (int x = 0; x < width; x++)
                 for (int y = 0; y < height; y++)
                 {
@@ -256,7 +279,7 @@ namespace PAP.Orbs.EditorTools
                         BuildFloor(m, look);
                         // 땅과 만나는 쪽에만 낮은 턱을 둘러 어디까지 밀리는지 보인다
                         foreach (Vector2Int side in RailTrack.Ways)
-                            if (At(cx + side.x, cy + side.y) == ' ') m.Slab(new Vector3(side.x, 0f, side.y) * 1.04f + Vector3.down * 0.03f, new Vector3(2.04f, 0.2f, 0.2f), side.x != 0 ? 90f : 0f, board.Kind == BoardKind.Logs ? Shade(Structures.Wood, 0.9f) : Shade(stoneTone, 1.08f), look + side.x * 3 + side.y * 5, 0.05f, 0.03f);
+                            if (At(cx + side.x, cy + side.y) == ' ') m.Slab(new Vector3(side.x, 0f, side.y) * 1.04f + Vector3.down * 0.03f, new Vector3(2.04f, 0.2f, 0.2f), side.x != 0 ? 90f : 0f, Shade(stoneTone, 1.08f), look + side.x * 3 + side.y * 5, 0.05f, 0.03f);
                         if (mark is 'G' or 'H') BuildGoal(m, mark == 'H');
                     });
                     if (mark == 'P')
@@ -270,22 +293,9 @@ namespace PAP.Orbs.EditorTools
                     floor.Add(cell);
                     if (mark is 'G' or 'H') goals.Add(cell);
                     if (mark is 'S' or 'T') stones.Add(AddStone(yard, cell, local, seed + stones.Count, mark == 'T' ? 1 : 0));
-                    if (board.Kind != BoardKind.Logs) continue;
-                    Vector2 a = V(x - 0.5f, y - 0.5f) * StoneCell, b = V(x + 0.5f, y + 0.5f) * StoneCell;
-                    pool.FlowQuad(new Vector3(a.x, 0f, a.y), new Vector3(a.x, 0f, b.y), new Vector3(b.x, 0f, b.y), new Vector3(b.x, 0f, a.y), a * 0.3f, V(a.x, b.y) * 0.3f, b * 0.3f, V(b.x, a.y) * 0.3f);
                 }
 
-            if (board.Kind == BoardKind.Logs)
-            {
-                // 구슬을 꽂아야 얕은 물이 차서 통나무가 뜬다
-                GameObject water = BuildKit.Part(root, "LogPool", BuildKit.SaveMesh(site.MeshName("LogPool"), pool.ToMesh(true)), BuildKit.Puddle);
-                water.transform.localPosition = Vector3.up * 0.07f;
-                BuildKit.NoShadow(water);
-                water.transform.SetParent(world.Root, true);
-            }
-
             BuildKit.SetNumber(yard, "cellSize", StoneCell);
-            BuildKit.SetFlag(yard, "slides", board.Kind != BoardKind.Stones);
             BuildKit.SetFields(yard, ("reset", Reset()));
             BuildKit.SetArray(yard, "stones", stones);
             SetCells(yard, "floor", floor);
@@ -294,25 +304,20 @@ namespace PAP.Orbs.EditorTools
             Finish(yard, results);
         }
 
-        private void BuildFloor(LowPolyMesh m, int look)
+        // 큰 판석 하나를 네 조각으로 맞춘 칸
+        private void BuildFloor(LowPolyMesh m, int look) => BuildFloor(m, look, stoneTone);
+
+        private static void BuildFloor(LowPolyMesh m, int look, Color tone)
         {
-            switch (board.Kind)
-            {
-                case BoardKind.Blocks:
-                    m.Slab(Vector3.down * 0.07f, new Vector3(1.99f, 0.18f, 1.99f), 0f, Color.Lerp(Hex("8FBFD9"), Hex("B9DCEC"), look % 5 / 5f), look, 0.012f, 0f);
-                    for (int k = 0; k < 2; k++) m.Slab(new Vector3(((look + k * 3) % 5 - 2) * 0.24f, 0.022f, ((look * 3 + k) % 5 - 2) * 0.24f), new Vector3(0.035f, 0.006f, 1.1f), look * 37f + k * 80f, Hex("DDF0F8"), look + k, 0f, 0f);
-                    break;
-                case BoardKind.Logs:
-                    // 물에 젖어 어두운 바닥돌
-                    for (int k = 0; k < 4; k++)
-                        m.Slab(new Vector3(k % 2 - 0.5f, -0.09f, k / 2 - 0.5f), new Vector3(0.95f, 0.16f, 0.95f), 0f, Shade(Hex("4F5A52"), 0.8f + (look * 7 + k * 5) % 6 * 0.05f), look * 4 + k, 0.045f, 0.03f);
-                    break;
-                default:
-                    // 큰 판석 하나를 네 조각으로 맞춘 칸
-                    for (int k = 0; k < 4; k++)
-                        m.Slab(new Vector3(k % 2 - 0.5f, -0.07f, k / 2 - 0.5f), new Vector3(0.95f, 0.16f, 0.95f), 0f, Shade(stoneTone, 0.78f + (look * 7 + k * 5) % 6 * 0.035f), look * 4 + k, 0.045f, 0.03f);
-                    break;
-            }
+            for (int k = 0; k < 4; k++)
+                m.Slab(new Vector3(k % 2 - 0.5f, -0.07f, k / 2 - 0.5f), new Vector3(0.95f, 0.16f, 0.95f), 0f, Shade(tone, 0.78f + (look * 7 + k * 5) % 6 * 0.035f), look * 4 + k, 0.045f, 0.03f);
+        }
+
+        // 속에서 얼어붙은 금이 비치는 얼음 한 칸
+        private static void BuildIce(LowPolyMesh m, int look, float size)
+        {
+            m.Slab(Vector3.down * 0.07f, new Vector3(size * 1.004f, 0.18f, size * 1.004f), 0f, Color.Lerp(Hex("8FBFD9"), Hex("B9DCEC"), look % 5 / 5f), look, 0.012f, 0f);
+            for (int k = 0; k < 2; k++) m.Slab(new Vector3(((look + k * 3) % 5 - 2) * 0.125f, 0.022f, ((look * 3 + k) % 5 - 2) * 0.125f) * size, new Vector3(0.03f, 0.006f, size * 0.56f), look * 37f + k * 80f, Hex("DDF0F8"), look + k, 0f, 0f);
         }
 
         // 둥근 받침과 네모난 받침. 밑동이 같은 모양인 것만 앉는다
@@ -331,7 +336,7 @@ namespace PAP.Orbs.EditorTools
         }
 
         // 거북이보다 키가 큰, 밀 수 있는 것. 밑동에 받침과 짝이 맞는 금빛 테가 있다
-        private PushStone AddStone(StoneYard yard, Vector2Int cell, Vector3 at, int look, int kind)
+        private PushStone AddStone(GridYard yard, Vector2Int cell, Vector3 at, int look, int kind, bool isIce = false)
         {
             Transform stone = BuildKit.Child(root, "PushStone", at);
             var box = stone.gameObject.AddComponent<BoxCollider>();
@@ -340,12 +345,8 @@ namespace PAP.Orbs.EditorTools
             stone.gameObject.AddComponent<Rigidbody>().isKinematic = true;
             GameObject model = BuildKit.Model(stone, "Model", site.MeshName("PushStone"), Vector3.zero, 0f, m =>
             {
-                switch (board.Kind)
-                {
-                    case BoardKind.Blocks: BuildIceBlock(m, look); break;
-                    case BoardKind.Logs: BuildLogs(m, look); break;
-                    default: BuildMenhir(m, look, kind); break;
-                }
+                if (isIce) BuildIceBlock(m, look);
+                else BuildMenhir(m, look, kind);
             });
             var push = stone.gameObject.AddComponent<PushStone>();
             BuildKit.SetFields(push, ("yard", yard), ("model", model.transform), ("dust", site.Dust(stone, Vector3.up * 0.1f, 1.2f)));
@@ -381,22 +382,6 @@ namespace PAP.Orbs.EditorTools
             m.Blob(new Vector3(0.05f, 1.72f, 0f), new Vector3(0.62f, 0.13f, 0.58f), Hex("DCE8EF"), Hex("F2F7FA"), look, 0.16f, 3);
         }
 
-        // 밧줄로 묶은 통나무 단
-        private static void BuildLogs(LowPolyMesh m, int look)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                var foot = new Vector3((i < 3 ? i - 1 : i - 3.5f) * 0.5f, i < 3 ? 0.28f : 0.7f, 0f);
-                m.Tube(foot + Vector3.back * (0.72f + i % 2 * 0.08f), foot + Vector3.forward * (0.74f + (i + look) % 2 * 0.06f), 0.25f, 0.23f, 10, Shade(Hex("6B4E35"), 0.85f + (i + look) % 3 * 0.1f), Hex("B99768"));
-            }
-
-            for (int s = -1; s <= 1; s += 2)
-            {
-                m.Slab(new Vector3(0f, 0.97f, s * 0.42f), new Vector3(1f, 0.06f, 0.12f), 0f, Gold, s + 3, 0.02f, 0f);
-                for (int e = -1; e <= 1; e += 2) m.Slab(new Vector3(e * 0.7f, 0.5f, s * 0.42f), new Vector3(0.06f, 0.9f, 0.12f), 0f, Gold, s + e + 6, 0.02f, 0f, Quaternion.Euler(0f, 0f, e * 24f));
-            }
-        }
-
         // ---------------------------------------------------------------- 사막: 선로와 수레
 
         /// <summary>첫 수레가 바위를 실었다. 그것이 동쪽 끝의 누름쇠에 닿으면 풀린다.</summary>
@@ -414,14 +399,16 @@ namespace PAP.Orbs.EditorTools
             }
 
             ResultPlug plug = Plug(track, board.Goal, ground, results);
-            if (IsInside(track, board.Goal)) plug.transform.SetParent(world.Root, true);
             rails.Join(plug, board.Goal.x, board.Goal.y);
             rails.Finish(resets[board], track.Links.Keys.Where(cell => !IsInside(track, cell)).ToArray());
             rails.Yard.enabled = false;
+            plug.transform.SetParent(IsInside(track, board.Goal) ? world.Root : root, true);
 
-            // 섬에 남은 선로. 끊긴 자리에 가까운 칸은 휘고 튀어 올라 있다
+            // 섬에 남은 선로. 끊긴 자리에 가까운 칸은 휘고 튀어 올라 있다. 다른 구슬의 판이 나올 때 함께 물러난다
             bool IsBent(Vector2Int cell) => site.Plan.SocketInside(track.At(cell.x, cell.y)) > -4.6f;
-            rails.LayTrack(site.Root, cell => !IsInside(track, cell) && !IsBent(cell)).name = "OldRails";
+            Transform old = rails.LayTrack(site.Root, cell => !IsInside(track, cell) && !IsBent(cell)).transform;
+            old.name = "OldRails";
+            old.SetParent(root, true);
             foreach (Vector2Int bent in track.Links.Keys.Where(cell => !IsInside(track, cell) && IsBent(cell)))
             {
                 Transform piece = rails.LayTrack(site.Root, cell => cell == bent).transform;
@@ -441,6 +428,13 @@ namespace PAP.Orbs.EditorTools
         // 선로 끝의 돌 누름쇠. 바위를 실은 수레가 닿으면 눌린다
         private ResultPlug Plug(RailTrack track, Vector2Int cell, float ground, YardResult[] results)
         {
+            var stop = BuildPlug(track, cell, ground).AddComponent<ResultPlug>();
+            BuildKit.SetArray(stop, "results", results);
+            return stop;
+        }
+
+        private GameObject BuildPlug(RailTrack track, Vector2Int cell, float ground)
+        {
             Vector2 at = track.At(cell.x, cell.y);
             GameObject plug = BuildKit.Model(site.Root, "RailPlug", site.MeshName("RailPlug"), new Vector3(at.x, ground, at.y), 0f, m =>
             {
@@ -450,9 +444,7 @@ namespace PAP.Orbs.EditorTools
                 m.Tube(new Vector3(0f, 0.6f, 0f), new Vector3(-0.12f, 0.6f, 0f), 0.56f, 0.5f, 14, Gold, Shade(Gold, 1.1f));
             });
             site.Block(plug, new Vector3(0.6f, 0.8f, 0f), new Vector3(1.4f, 1.6f, 2.4f));
-            var stop = plug.AddComponent<ResultPlug>();
-            BuildKit.SetArray(stop, "results", results);
-            return stop;
+            return plug;
         }
 
         // ---------------------------------------------------------------- 강과 화산: 돌려서 잇는 물길과 용암 길
@@ -463,7 +455,7 @@ namespace PAP.Orbs.EditorTools
             var spots = Enumerable.Range(0, cells.Length / 4).Select(i => (Cell: new Vector2Int(cells[i * 4], cells[i * 4 + 1]), Links: cells[i * 4 + 2], IsTurning: cells[i * 4 + 3] == 1)).ToList();
             var yard = Begin<ChannelYard>();
             var tiles = new List<ChannelTile>();
-            for (int i = 0; i < spots.Count; i++) tiles.Add(AddTile(yard, spots[i].Cell, spots[i].Links, spots[i].IsTurning, i == 0 ? 1 : sinks.Contains(spots[i].Cell) ? 2 : 0));
+            for (int i = 0; i < spots.Count; i++) tiles.Add(AddTile(yard, spots[i].Cell, spots[i].Links, spots[i].IsTurning, i == 0 ? 1 : sinks.Contains(spots[i].Cell) ? 2 : 0, board.Kind == BoardKind.Lava));
             BuildKit.SetFields(yard, ("source", tiles[0]));
             BuildKit.SetArray(yard, "tiles", tiles);
             BuildKit.SetArray(yard, "sinks", tiles.Where(tile => sinks.Contains(tile.Cell)).ToList());
@@ -471,12 +463,11 @@ namespace PAP.Orbs.EditorTools
         }
 
         // kind 0 물길, 1 샘, 2 물이 나가는 돌그릇
-        private ChannelTile AddTile(ChannelYard yard, Vector2Int cell, int links, bool isTurning, int kind)
+        private ChannelTile AddTile(GridYard yard, Vector2Int cell, int links, bool isTurning, int kind, bool isLava)
         {
             Vector3 at = new Vector3(cell.x, 0f, cell.y) * ChannelCell;
             Transform holder = BuildKit.Child(root, isTurning ? "TurnTile" : kind == 1 ? "SpringTile" : kind == 2 ? "SinkTile" : "ChannelTile", at);
             int look = cell.x * 7 + cell.y * 13 + 60;
-            bool isLava = board.Kind == BoardKind.Lava;
             Color stone = isLava ? Hex(isTurning ? "6E6064" : "3F383D") : Hex(isTurning ? "A79E8C" : "77787A");
             bool Opens(int way) => (links & (1 << way)) != 0;
             Vector3 Way(int way) => new Vector3(RailTrack.Ways[way].x, 0f, RailTrack.Ways[way].y);
@@ -537,6 +528,197 @@ namespace PAP.Orbs.EditorTools
             return tile;
         }
 
+        // ---------------------------------------------------------------- 두 섬의 장치가 섞인 판
+
+        /// <summary>
+        /// 아래에서 위로 한 줄씩, '.'는 판석, 'i'는 얼음, 'o'는 용암 구덩이, '#'은 바위, 'G'는 금빛 받침, 'E'는 거북이가 닿을 발판,
+        /// 'a'와 'b'는 물이나 용암이 닿으면 바뀌는 자리, 빈칸은 땅이다. 규칙은 MixYard에 있다.
+        /// </summary>
+        private void Mix(YardResult[] results)
+        {
+            string[] rows = board.Rows;
+            var yard = Begin<MixYard>();
+            bool Has(char kind) => board.Pair.Contains(kind);
+            var tiles = new List<ChannelTile>();
+            for (int i = 0; i < (board.Cells?.Length ?? 0); i += 4)
+            {
+                var cell = new Vector2Int(board.Cells[i], board.Cells[i + 1]);
+                tiles.Add(AddTile(yard, cell, board.Cells[i + 2], board.Cells[i + 3] == 1, i == 0 ? 1 : board.Spots.Contains(cell) ? 2 : 0, !Has('R')));
+            }
+
+            var spots = new List<Object>();
+            var pits = new List<Vector2Int>();
+            BoxCollider exit = null;
+            Transform exitPlate = null;
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                {
+                    char mark = rows[y][x];
+                    var cell = new Vector2Int(x, y);
+                    if (mark == ' ' || tiles.Any(tile => tile.Cell == cell)) continue;
+                    Vector3 local = new Vector3(x, 0f, y) * MixCell;
+                    int look = x * 31 + y * 17 + seed;
+                    switch (mark)
+                    {
+                        case 'i': Piece("MixIce", local, m => BuildIce(m, look, MixCell)); break;
+                        case '#':
+                            Piece("MixRock", local, m => m.Rock(Vector3.up * 0.45f, new Vector3(0.98f, 1f, 0.96f), stoneTone, look, 15, look * 40f));
+                            Wall(local + Vector3.up * 0.9f, new Vector3(1.9f, 1.8f, 1.9f));
+                            break;
+                        case 'o':
+                        case 'a':
+                        case 'b':
+                            bool isPit = mark == 'o' || (Has('R') && Has('V'));
+                            if (isPit) pits.Add(cell);
+                            spots.Add(AddSpot(cell, local, look, isPit ? null : Has('V') ? m => BuildIceWall(m, look) : m => BuildBasin(m, look), isPit ? m => BuildFloor(m, look, Hex("4A4148")) : m => BuildIce(m, look, MixCell)));
+                            break;
+                        case 'E':
+                            Piece("MixTile", local, m => BuildFloor(m, look));
+                            Transform holder = BuildKit.Child(root, "ExitPlate", local);
+                            exitPlate = BuildKit.Model(holder, "Plate", site.MeshName("ExitPlate"), Vector3.up * 0.04f, 0f, BuildPlate).transform;
+                            exit = Area(local + Vector3.up, new Vector3(1.3f, 2.4f, 1.3f));
+                            Settle(holder);
+                            break;
+                        default:
+                            Piece("MixTile", local, m =>
+                            {
+                                BuildFloor(m, look);
+                                if (mark == 'G') BuildGoal(m, false);
+                            });
+                            break;
+                    }
+                }
+
+            if (pits.Count > 0) LavaSheet(pits);
+            List<Object> stones = board.Stones.Select((cell, i) => (Object)AddStone(yard, cell, new Vector3(cell.x, 0f, cell.y) * MixCell, seed + i, 0, !Has('P'))).ToList();
+            BuildKit.SetNumber(yard, "cellSize", MixCell);
+            SetText(yard, "rows", rows);
+            SetText(yard, "zones", board.Regions);
+            BuildKit.SetFlag(yard, "turnsToIce", Has('I'));
+            BuildKit.SetFlag(yard, "hasPlug", board.Goal.x >= 0);
+            SetCell(yard, "plug", board.Goal);
+            BuildKit.SetArray(yard, "stones", stones);
+            BuildKit.SetArray(yard, "carts", MixRails(yard));
+            BuildKit.SetArray(yard, "tiles", tiles);
+            BuildKit.SetArray(yard, "sinks", (board.Spots ?? Array.Empty<Vector2Int>()).Select(spot => (Object)tiles.First(tile => tile.Cell == spot)).ToList());
+            BuildKit.SetArray(yard, "spots", spots);
+            BuildKit.SetFields(yard, ("exit", exit), ("exitPlate", exitPlate), ("reset", Reset()));
+            Finish(yard, results);
+        }
+
+        // 복합 판의 선로와 수레. 첫 수레가 바위를 실었다
+        private List<Object> MixRails(MixYard yard)
+        {
+            var carts = new List<Object>();
+            var track = new RailTrack(board.Corner);
+            for (int i = 0; i < board.Links.Length; i += 3) track.Links[new Vector2Int(board.Links[i], board.Links[i + 1])] = board.Links[i + 2];
+            SetCells(yard, "railCells", track.Links.Keys.ToList());
+            SetNumbers(yard, "railLinks", track.Links.Values.ToArray());
+            if (board.Carts.Length == 0) return carts;
+
+            float ground = layout.HeightOf(board.Level);
+            var rails = new RailSet(site, "MixRails", track, world.Root, null, ground + RailLift);
+            var link = yard.gameObject.AddComponent<MixCarts>();
+            BuildKit.SetFields(link, ("yard", yard));
+            for (int i = 0; i < board.Carts.Length; i++)
+            {
+                Cart cart = rails.AddCart(board.Carts[i].x, board.Carts[i].y, i == 0);
+                BuildKit.SetFields(cart, ("yard", link));
+                cart.transform.SetParent(IsInside(track, board.Carts[i]) ? world.Root : root, true);
+                carts.Add(cart);
+            }
+
+            rails.LayTrack(world.Root, cell => IsInside(track, cell));
+            foreach (Vector2Int cell in track.Links.Keys.Where(cell => !IsInside(track, cell)))
+            {
+                Transform piece = rails.LayTrack(site.Root, other => other == cell).transform;
+                piece.name = "BentRail";
+                piece.SetParent(root, true);
+                Break(piece, piece.localPosition + RailSet.Local(cell.x, cell.y), 0.8f);
+            }
+
+            Object.DestroyImmediate(rails.Root.gameObject);
+            if (board.Goal.x < 0) return carts;
+            Transform plug = BuildPlug(track, board.Goal, ground).transform;
+            plug.SetParent(IsInside(track, board.Goal) ? world.Root : root, true);
+            return carts;
+        }
+
+        // 모습이 바뀌는 칸. 바뀌기 전의 것은 가라앉고 새 바닥이 떠오른다
+        private MixSpot AddSpot(Vector2Int cell, Vector3 local, int look, Action<LowPolyMesh> closed, Action<LowPolyMesh> opened)
+        {
+            Transform holder = BuildKit.Child(root, "MixSpot", local);
+            Transform Part(string name, Action<LowPolyMesh> build)
+            {
+                if (build == null) return null;
+                Transform part = BuildKit.Child(holder, name, Vector3.zero);
+                BuildKit.Model(part, "Model", site.MeshName("MixSpot" + name), Vector3.zero, 0f, build);
+                return part;
+            }
+
+            Transform before = Part("Closed", closed), after = Part("Opened", opened);
+            after.gameObject.SetActive(false);
+            var spot = holder.gameObject.AddComponent<MixSpot>();
+            BuildKit.SetFields(spot, ("closed", before), ("opened", after), ("blocker", Wall(local + Vector3.up * 0.9f, new Vector3(1.86f, 1.8f, 1.86f))));
+            SetCell(spot, "cell", cell);
+            Settle(holder, 0.5f);
+            return spot;
+        }
+
+        // 물이 빠져 바닥이 드러난 웅덩이
+        private void BuildBasin(LowPolyMesh m, int look)
+        {
+            m.Slab(Vector3.down * 0.13f, new Vector3(1.98f, 0.1f, 1.98f), 0f, Shade(Hex("3C444A"), 0.9f + look % 4 * 0.05f), look, 0.02f, 0.02f);
+            for (int i = 0; i < 9; i++)
+                m.Rock(new Vector3((i % 3 - 1) * 0.58f, -0.02f, (i / 3 - 1) * 0.58f), Vector3.one * (0.2f + (look + i * 5) % 4 * 0.05f), Shade(Hex("5E686E"), 0.8f + (look + i) % 5 * 0.08f), look + i, 9, i * 50f, 2);
+        }
+
+        // 길을 막은 얼음벽
+        private static void BuildIceWall(LowPolyMesh m, int look)
+        {
+            BuildIce(m, look, MixCell);
+            for (int i = 0; i < 4; i++)
+                m.Slab(new Vector3((i % 2 - 0.5f) * 0.92f, 0.62f + (look + i * 3) % 4 * 0.12f, (i / 2 - 0.5f) * 0.92f), new Vector3(1.02f, 1.5f + (look + i * 3) % 4 * 0.24f, 1f), (look + i * 5) % 9 - 4f, Color.Lerp(Hex("8DBBD6"), Hex("CBE6F1"), (look + i) % 4 / 4f), look + i, 0.16f, 0.1f);
+        }
+
+        // 거북이가 닿을 금테 두른 발판
+        private static void BuildPlate(LowPolyMesh m)
+        {
+            m.Turned(Vector3.zero, Vector3.up, Hex("6A6672"), 24, new Vector2(0.78f, -0.1f), new Vector2(0.78f, 0.07f), new Vector2(0.68f, 0.09f), new Vector2(0f, 0.09f));
+            m.Turned(Vector3.up * 0.08f, Vector3.up, Gold, 24, new Vector2(0.6f, 0f), new Vector2(0.58f, 0.03f), new Vector2(0.44f, 0.03f), new Vector2(0.42f, 0f));
+        }
+
+        // 구덩이마다 고인 용암. 구슬 속 땅에 딸려 올라온다
+        private void LavaSheet(List<Vector2Int> cells)
+        {
+            var sheet = new LowPolyMesh();
+            foreach (Vector2Int cell in cells)
+                for (int i = 0; i < 9; i++)
+                {
+                    Vector2 P(int u, int v) => ((Vector2)cell + V(u, v) / 3f - Vector2.one * 0.5f) * MixCell;
+                    Vector3 L(Vector2 p) => new Vector3(p.x, 0f, p.y);
+                    Vector2 a = P(i % 3, i / 3), b = P(i % 3, i / 3 + 1), c = P(i % 3 + 1, i / 3 + 1), d = P(i % 3 + 1, i / 3);
+                    sheet.FlowQuad(L(a), L(b), L(c), L(d), a * 0.3f, b * 0.3f, c * 0.3f, d * 0.3f);
+                }
+
+            GameObject lava = BuildKit.Part(root, "PitLava", BuildKit.SaveMesh(site.MeshName("PitLava"), sheet.ToMesh(true)), BuildKit.LavaLake);
+            lava.transform.localPosition = Vector3.down * 0.03f;
+            BuildKit.NoShadow(lava);
+            lava.transform.SetParent(world.Root, true);
+            // 구덩이를 두른 검은 돌. 판석이나 다른 구덩이와 맞닿은 쪽은 비운다
+            Piece("PitRim", Vector3.zero, m =>
+            {
+                foreach (Vector2Int cell in cells)
+                    foreach (Vector2Int side in RailTrack.Ways)
+                    {
+                        Vector2Int next = cell + side;
+                        if (next.y >= 0 && next.y < board.Rows.Length && next.x >= 0 && next.x < board.Rows[0].Length && board.Rows[next.y][next.x] != ' ') continue;
+                        Vector3 along = side.x != 0 ? Vector3.forward : Vector3.right;
+                        for (int k = 0; k < 4; k++) m.Rock((new Vector3(cell.x, 0f, cell.y) + new Vector3(side.x, 0f, side.y) * 0.5f) * MixCell + along * ((k - 1.5f) * 0.5f), new Vector3(0.3f, 0.16f, 0.3f), Shade(Hex("3A3238"), 0.85f + k % 3 * 0.12f), cell.x * 9 + cell.y * 5 + k, 9, k * 70f, 2);
+                    }
+            }, null, 0f);
+        }
+
         // ---------------------------------------------------------------- 얼음: 미끄러지는 판
 
         /// <summary>rows는 아래에서 위로 한 줄씩. '.' 얼음, '#' 바위, 'G' 멈춰 설 눈밭. entry는 판 바깥의 들어오는 칸이다.</summary>
@@ -569,12 +751,7 @@ namespace PAP.Orbs.EditorTools
                         continue;
                     }
 
-                    Piece("IceTile", local, m =>
-                    {
-                        m.Slab(Vector3.down * 0.07f, new Vector3(IceCell * 1.004f, 0.18f, IceCell * 1.004f), 0f, Color.Lerp(Hex("8FBFD9"), Hex("B9DCEC"), look % 5 / 5f), look, 0.012f, 0f);
-                        // 속에서 얼어붙은 금
-                        for (int k = 0; k < 2; k++) m.Slab(new Vector3(((look + k * 3) % 5 - 2) * 0.2f, 0.022f, ((look * 3 + k) % 5 - 2) * 0.2f), new Vector3(0.03f, 0.006f, 0.9f), look * 37f + k * 80f, Hex("DDF0F8"), look + k, 0f, 0f);
-                    });
+                    Piece("IceTile", local, m => BuildIce(m, look, IceCell));
                     if (kind == '.')
                     {
                         ice.Add(cell);

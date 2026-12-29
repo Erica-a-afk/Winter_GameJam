@@ -10,7 +10,7 @@ namespace PAP
     /// 칸으로 나뉜 레일 한 벌. 민 수레는 레일이 끝나거나 다른 수레에 막힐 때까지 쭉 굴러간다.
     /// 갈 데가 하나뿐인 굽은 칸에서는 레일을 따라 돌고, 끊긴 곳이나 막힌 벽에서는 RailStop이 일을 정한다.
     /// </summary>
-    public class RailYard : MonoBehaviour
+    public class RailYard : CartYard
     {
         // 북, 동, 남, 서. links의 비트 순서와 같다
         private static readonly Vector2Int[] Ways = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
@@ -62,7 +62,7 @@ namespace PAP
         public Vector3 PlaceOf(Vector2Int cell) => transform.TransformPoint(new Vector3(cell.x * cellSize, heights.TryGetValue(cell, out float height) ? height : 0f, cell.y * cellSize));
 
         /// <summary>월드 방향 way에 가장 가까운 레일 방향으로 수레를 민다.</summary>
-        public void Push(Cart cart, Vector3 way)
+        public override void Push(Cart cart, Vector3 way)
         {
             // 구슬이 없어 레일이 끊긴 동안에는 꿈쩍도 하지 않는다
             if (isMoving || !isActiveAndEnabled) return;

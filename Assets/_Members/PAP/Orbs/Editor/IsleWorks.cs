@@ -14,26 +14,37 @@ namespace PAP.Orbs.EditorTools
     {
         // 비탈 가운데의 문. 기둥은 비탈 옆으로 꺼진 땅까지 내려간다
         private const float GateWidth = 4.2f, GateDeep = 3.4f;
-        private const float HeartLift = 0f, HeartDistance = 34f;
+        // 새 구슬의 우리와 심장 조각의 우리. 조각 우리의 빗장은 둘이라 그 이음매의 판 둘을 풀면 열린다
+        private const float OrbCage = 3.4f, ShardCage = 2.4f;
+        private const int ShardBolts = 2;
         // 물은 둑보다 이만큼 낮게 흐른다
         private const float Freeboard = 0.16f;
 
         /// <summary>자리가 없어 세우지 못한 것. 섬을 다 지은 뒤 치운다</summary>
         private const string Skipped = "Skipped";
 
-        /// <summary>문 여덟, 판 아홉, 받침, 심장, 구슬, 던지고 받는 곳을 Layouts에 적힌 자리에 놓는다.</summary>
+        /// <summary>문, 판 열다섯, 받침, 심장과 그 조각을 가둔 우리, 구슬, 던지고 받는 곳을 Layouts에 적힌 자리에 놓는다.</summary>
         public static IsleParts Connect(IslandSite site, IsleRecipe recipe)
         {
             IslandPlan plan = site.Plan;
             IsleLayout layout = IsleLayout.Of(plan);
             var parts = new IsleParts();
-            Dictionary<string, OrbGate> gates = layout.Steps.ToDictionary(step => step.Name, step => OrbKit.Gate(site, step.Middle, step.Yaw, GateWidth, recipe.Stone, GateDeep));
-            parts.Heart = OrbKit.Heart(site, layout.Heart, layout.Boards.First(board => board.Name == "h2").Orb, 0f, HeartDistance, HeartLift);
-            OrbBoards.Build(site, parts, layout, plan.Seed, board => new[] { gates.TryGetValue(board.Name, out OrbGate gate) ? OrbKit.Opens(site, gate) : (YardResult)parts.Heart });
+            Dictionary<string, OrbGate> gates = layout.Steps.ToDictionary(step => step.Name, step => OrbKit.Gate(site, step.Gate, step.Yaw, GateWidth, recipe.Stone, GateDeep));
+            if (layout.Treasure is { } treasure)
+            {
+                parts.Treasure = Dais(site, treasure, Shade(recipe.Stone, 1.08f));
+                parts.Cage = OrbKit.Cage(site, treasure, OrbCage, recipe.Stone, 0, out _);
+            }
+
+            parts.Heart = OrbKit.Heart(site, layout.Heart, recipe.Orb, Enumerable.Range(0, 6).Select(i => plan.OnGround(layout.Shards[i % 3] + V(i / 3 * 0.7f - 0.35f, i / 3 * 0.3f - 0.15f), 1.1f + i / 3 * 0.35f)).ToArray());
+            ShardResult[] shards = layout.Shards.Select((at, part) => Shard(site, at, part, recipe.Stone, parts.Heart, layout.Boards.First(board => board.Seam == part).Area.center)).ToArray();
+            OrbBoards.Build(site, parts, layout, plan.Seed, board => new[]
+            {
+                board.Opens == "shard" ? shards[board.Seam] : (YardResult)OrbKit.Opens(site, board.Opens == "orb" ? parts.Cage : gates[board.Opens], board.Area.center)
+            });
 
             parts.Seat = OrbKit.Seat(site, layout.Seat, V(plan.Hole.x, plan.Hole.y));
             parts.Refuge = BuildKit.Child(site.Root, "Refuge", plan.OnGround(FindRefuge(plan, layout.Seat)));
-            if (layout.Treasure is { } treasure) parts.Treasure = Dais(site, treasure, Shade(recipe.Stone, 1.08f));
             foreach (Straits.Strait strait in Straits.All)
             {
                 if (strait.From == recipe.Name) parts.Launches.Add((OrbKit.Launch(site, strait.To, recipe.Stone), strait.To));
@@ -41,6 +52,20 @@ namespace PAP.Orbs.EditorTools
             }
 
             return parts;
+        }
+
+        // 심장 조각 둘이 놓인 돌단과 그것을 가둔 우리
+        private static ShardResult Shard(IslandSite site, Vector2 at, int part, Color stone, HeartResult heart, Vector2 board)
+        {
+            site.Place("ShardStand", at.x, at.y, 0f, m => m.Turned(Vector3.zero, Vector3.up, Shade(stone, 1.08f), 22, new Vector2(0.85f, -0.1f), new Vector2(0.8f, 0.42f), new Vector2(0.7f, 0.5f), new Vector2(0f, 0.5f)));
+            OrbGate gate = OrbKit.Cage(site, at, ShardCage, stone, ShardBolts, out List<Object> bolts);
+            var cage = gate.gameObject.AddComponent<ShardCage>();
+            BuildKit.SetFields(cage, ("gate", gate), ("heart", heart));
+            BuildKit.SetArray(cage, "bolts", bolts);
+            BuildKit.SetChoice(cage, "part", part);
+            var result = gate.gameObject.AddComponent<ShardResult>();
+            BuildKit.SetFields(result, ("cage", cage), ("scene", OrbKit.Reveal(site, gate.transform.localPosition, 0f, board)));
+            return result;
         }
 
         // 조각이 가라앉을 때 거북이가 물러나 설 섬 땅
@@ -217,8 +242,8 @@ namespace PAP.Orbs.EditorTools
             {
                 bool isArch = placed.Count % 6 == 4;
                 float radius = isArch ? 6.4f : Range(random, 1.8f, 4f), angle = Range(random, 0f, 360f);
-                Vector2 way = V(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)), at = middle + way * Range(random, 46f, 104f);
-                if (plan.Inland(at) > -radius - 3f || plan.Inland(at) < -22f || plan.SocketInside(at) > -radius - 3.4f || plan.Calm.Any(strait => Vector2.Distance(strait, at) < 20f)) continue;
+                Vector2 way = V(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)), at = middle + way * Range(random, 30f, 80f);
+                if (plan.Inland(at) > -radius - 3f || plan.Inland(at) < -22f || plan.SocketInside(at) > -radius - 3.4f || plan.Calm.Any(strait => Vector2.Distance(strait, at) < 20f) || !Straits.IsOwnSea(plan, at, radius)) continue;
                 if (LineDistance(at, new[] { plan.BeachIn, plan.BeachOut, plan.BeachOut * 2f - plan.BeachIn }) < 15f || placed.Any(other => Vector2.Distance(other, at) < 13f)) continue;
                 if (isArch) SeaRocks.Arch(site.Root, site.MeshName("SeaArch"), at, angle, 4.8f, 6.4f, plan.Colors);
                 else SeaRocks.Stack(site.Root, site.MeshName("SeaStack"), at, radius, radius * 2.2f, plan.Colors, plan.Seed + placed.Count);

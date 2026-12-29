@@ -67,6 +67,10 @@ namespace PAP.EditorTools
             public Vector2 Center, Half;
             public float Height, Pitch;
             public bool IsIndoor;
+            /// <summary>이 화면을 붙들고 있을 구역의 반쪽 크기. 비워 두면 비추는 넓이와 같다</summary>
+            public Vector2? Zone;
+            /// <summary>그 구역의 가운데가 화면 가운데에서 비켜난 정도</summary>
+            public Vector2 ZoneOffset;
             /// <summary>화면에 두는 여유와, 구역 가운데에서 남쪽으로 내려 비추는 거리</summary>
             public float Margin = 1.08f, Lower;
         }

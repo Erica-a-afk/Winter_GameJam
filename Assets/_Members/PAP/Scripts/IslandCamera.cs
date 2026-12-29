@@ -13,6 +13,8 @@ namespace PAP
         private const float TravelBlend = 1.3f;
         private const float AreaBlend = 0.8f;
         private const float EndingBlend = 7f;
+        // 기둥 뒤를 스쳐 갈 때마다 화면이 바뀌지 않게, 이만큼 계속 가려야 바꾼다
+        private const float HiddenPatience = 0.35f;
 
         // 탑뷰는 아주 높이 있어서 그림자 거리를 늘려야 섬 그림자가 보인다
         private const float OverviewShadowDistance = 420f;
@@ -27,6 +29,7 @@ namespace PAP
         private Island island;
         private Transform target;
         private CameraArea area;
+        private float hiddenTime;
 
         public Camera View => view;
         /// <summary>섬 안을 비추는 중인지. 전체 지도나 마지막 장면에서는 false.</summary>
@@ -44,7 +47,9 @@ namespace PAP
 
         private void LateUpdate()
         {
-            if (island != null) UseArea(island.FindView(target.position, area, view.aspect));
+            if (island == null) return;
+            hiddenTime = area != null && !brain.IsBlending && !area.Sees(target.position) ? hiddenTime + Time.deltaTime : 0f;
+            UseArea(island.FindView(target.position, area, view.aspect, hiddenTime > HiddenPatience));
         }
 
         public IEnumerator ShowOverview()

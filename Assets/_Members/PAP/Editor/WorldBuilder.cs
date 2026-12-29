@@ -24,7 +24,7 @@ namespace PAP.EditorTools
         private const float EndingPitch = 48f;
         private const float EndingFov = 35f;
         private const float FarPlane = 1400f;
-        private const float ViewAspect = 16f / 9f;
+        internal const float ViewAspect = 16f / 9f;
 
         // 거북이가 떠 있는, 다섯 섬으로 둘러싸인 한가운데 바다
         private static readonly Vector3 HubPoint = new Vector3(0f, 0f, -15f);
@@ -135,30 +135,42 @@ namespace PAP.EditorTools
             holder.gameObject.layer = BuildKit.TurtleLayer;
             var box = holder.gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.center = center;
-            box.size = new Vector3(room.Half.x * 2f, 0.5f, room.Half.y * 2f);
+            box.center = center + new Vector3(room.ZoneOffset.x, 0f, room.ZoneOffset.y);
+            Vector2 zone = room.Zone ?? room.Half;
+            box.size = new Vector3(zone.x * 2f, 0.5f, zone.y * 2f);
             var area = holder.gameObject.AddComponent<CameraArea>();
             BuildKit.SetFields(area, ("area", box), ("shot", BuildKit.CreateShot(holder, "CM " + room.Name, center + Vector3.back * room.Lower, RoomDistance(room), room.Pitch, 0)));
             BuildKit.SetFlag(area, "isIndoor", room.IsIndoor);
             return area;
         }
 
-        private static float RoomDistance(IslandPlan.Room room)
+        private static float RoomDistance(IslandPlan.Room room) => RoomDistance(room, room.Pitch);
+
+        /// <summary>그 각도로 기울였을 때 카메라가 놓이는 자리.</summary>
+        internal static Vector3 EyeOf(IslandPlan.Room room, float pitch) =>
+            new Vector3(room.Center.x, room.Height, room.Center.y - room.Lower) - Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward * RoomDistance(room, pitch);
+
+        private static float RoomDistance(IslandPlan.Room room, float pitch)
         {
             float half = Mathf.Tan(BuildKit.AreaFov * 0.5f * Mathf.Deg2Rad);
-            return Mathf.Max(room.Half.x / (half * ViewAspect), room.Half.y * Mathf.Sin(room.Pitch * Mathf.Deg2Rad) / half * room.Margin);
+            return Mathf.Max(room.Half.x / (half * ViewAspect), room.Half.y * Mathf.Sin(pitch * Mathf.Deg2Rad) / half * room.Margin);
         }
 
         private static float RoomMargin(IslandPlan.Room room, Vector3 point)
         {
-            if (room.IsIndoor) return Mathf.Abs(point.x - room.Center.x) < room.Half.x && Mathf.Abs(point.z - room.Center.y) < room.Half.y ? 1f : -1f;
+            if (room.IsIndoor)
+            {
+                Vector2 zone = room.Zone ?? room.Half;
+                return Mathf.Abs(point.x - room.Center.x - room.ZoneOffset.x) < zone.x && Mathf.Abs(point.z - room.Center.y - room.ZoneOffset.y) < zone.y ? 1f : -1f;
+            }
+
             Quaternion look = Quaternion.Euler(room.Pitch, 0f, 0f);
             Vector3 eye = new Vector3(room.Center.x, room.Height, room.Center.y) - look * Vector3.forward * RoomDistance(room);
             return CameraArea.GetMargin(eye, look, BuildKit.AreaFov, point, ViewAspect);
         }
 
         // 거북이가 갈 수 있는데 어느 화면에도 넉넉히 잡히지 않는 땅이 없어질 때까지, 가장 많이 메우는 자리에 카메라를 더한다
-        internal static void CoverGaps(IslandPlan plan, List<Vector3> walkPoints)
+        internal static void CoverGaps(IslandPlan plan, List<Vector3> walkPoints, float halfX = 14f, float halfZ = 10f)
         {
             // 화면을 넘기는 기준(Island.EdgeMargin)보다 여유 있게 잡는다
             const float enough = 0.28f;
@@ -179,7 +191,7 @@ namespace PAP.EditorTools
                 int bestCovered = 0;
                 for (int i = 0; i < gaps.Count; i += 3)
                 {
-                    var room = new IslandPlan.Room { Name = "Extra" + count, Center = new Vector2(gaps[i].x, gaps[i].z), Half = new Vector2(14f, 10f), Height = gaps[i].y, Pitch = 52f };
+                    var room = new IslandPlan.Room { Name = "Extra" + count, Center = new Vector2(gaps[i].x, gaps[i].z), Half = new Vector2(halfX, halfZ), Height = gaps[i].y, Pitch = 52f };
                     int covered = gaps.Count(point => RoomMargin(room, point) >= enough);
                     if (covered <= bestCovered) continue;
                     (best, bestCovered) = (room, covered);

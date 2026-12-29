@@ -34,6 +34,13 @@ namespace PAP.Orbs
         private const float BounceHeight = 0.7f;
         private const float BounceTime = 0.35f;
 
+        // 우리에 갇힌 동안에는 창살 너머로 잘 보이게 크게 떠 있다가, 열리면 돌단으로 내려앉는다
+        private const float CagedScale = 1.8f;
+        private const float CagedHeight = 0.85f;
+        private const float CagedBob = 0.12f;
+        private const float CagedBobTime = 1.8f;
+        private const float FreeTime = 0.9f;
+
         private const float DriftTime = 4.2f;
         private const float DriftBob = 0.16f;
         private const int DriftWaves = 5;
@@ -46,6 +53,8 @@ namespace PAP.Orbs
         [SerializeField] private ParticleSystem dust;
         [Tooltip("전체 지도에서 구슬이 있는 자리를 알리는 반짝임")]
         [SerializeField] private ParticleSystem glint;
+        [Tooltip("구슬이 갇혀 있는 우리. 처음부터 나와 있으면 비워 둔다")]
+        [SerializeField] private OrbGate cage;
 
         private bool isTravelling;
 
@@ -54,10 +63,26 @@ namespace PAP.Orbs
         public MergeSite Seat { get; private set; }
         /// <summary>어디에도 꽂히지 않고 땅에 놓여 있는지</summary>
         public bool IsLoose => !IsHeld && Seat == null && !isTravelling;
-        public override bool CanPickUp => base.CanPickUp && !isTravelling && (Seat == null || !Seat.IsBusy);
+        public override bool CanPickUp => base.CanPickUp && !isTravelling && (cage == null || cage.IsOpen) && (Seat == null || !Seat.IsBusy);
 
         private void OnEnable() => Orbs.Add(this);
         private void OnDisable() => Orbs.Remove(this);
+
+        private IEnumerator Start()
+        {
+            if (cage == null || cage.IsOpen) yield break;
+            Vector3 rest = transform.position;
+            transform.localScale = Vector3.one * CagedScale;
+            transform.position = rest + Vector3.up * CagedHeight;
+            transform.DOMoveY(transform.position.y + CagedBob, CagedBobTime).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+            yield return new WaitUntil(() => cage.IsOpen);
+            isTravelling = true;
+            transform.DOKill();
+            transform.DOScale(1f, FreeTime).SetEase(Ease.InOutSine).SetLink(gameObject);
+            yield return transform.DOMove(rest, FreeTime).SetEase(Ease.InOutSine).SetLink(gameObject).WaitForCompletion();
+            dust.Play();
+            isTravelling = false;
+        }
 
         public void ShowGlint(bool isShown)
         {

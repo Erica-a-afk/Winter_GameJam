@@ -10,7 +10,7 @@ namespace PAP
     public class TurtleBody : MonoBehaviour
     {
         // 최고 속도로 달릴 때 걷기 동작을 돌리는 빠르기와, 헤엄칠 때의 빠르기
-        private const float WalkPace = 2.3f;
+        private const float WalkPace = 3f;
         private const float SpeedDamping = 0.08f;
         private const float ActionFade = 0.08f;
         // 동작은 몸통과 다리 두 층에서 함께 튼다. 걷고 있으면 다리 층을 꺼서 발은 계속 걷게 한다

@@ -1,5 +1,5 @@
 // 구슬 빛깔이 해협에서 끊기도록 OrbMood.cs의 Centers 값을 구하고 확인한다. 저장소 맨 위에서: node task/tools/mood.js [write]
-// Straits.cs의 섬 자리나 Sockets.cs의 조각을 바꾸면 다시 돌린다. write를 붙이면 OrbMood.cs에 바로 적는다.
+// Straits.cs의 섬 자리나 Layouts.cs의 땅, Sockets.cs의 조각을 바꾸면 다시 돌린다. write를 붙이면 OrbMood.cs에 바로 적는다.
 //
 // 셰이더는 |p - 기준점|² - 무게가 가장 작은 기준점의 섬 빛깔을 쓴다. 섬마다 기준점이 셋이라 경계가 꺾일 수 있고,
 // 섬 밖으로 뻗은 조각까지 제 섬의 빛깔에 들어간다. 섬과 조각을 덮는 점들을 뿌려 두고, 제 섬으로 잡히도록 조금씩 옮겨 가며 맞춘다.
@@ -16,11 +16,7 @@ const inside = (l, x, z) => { let on = false; for (let i = 0, j = l.length - 1; 
 // 섬마다 땅과 곶과 바깥 조각을 2m 간격의 점으로 덮는다
 const dots = [];
 names.forEach((name, isle) => {
-  const source = fs.readFileSync(Dir + "Editor/" + name + "Isle.cs", "utf8"), start = source.indexOf("Land = new[]");
-  const land = [...source.slice(start, source.indexOf("BeachIn", start)).matchAll(/new Vector3\((-?[\d.]+)f, (-?[\d.]+)f, ([\d.]+)f\)/g)].map(m => [+m[1], +m[2], +m[3]]);
-  // 판과 층을 받치려고 Layouts.cs에서 더한 땅
-  const more = layouts.slice(layouts.indexOf(`["${name}"]`)).split("\n").find(l => l.trim().startsWith("Land ="));
-  land.push(...[...more.matchAll(/new Vector3\((-?[\d.]+)f, (-?[\d.]+)f, ([\d.]+)f\)/g)].map(m => [+m[1], +m[2], +m[3]]));
+  const land = [...layouts.slice(layouts.indexOf(`["${name}"]`)).split("\n").find(l => l.trim().startsWith("Land =")).matchAll(/new Vector3\((-?[\d.]+)f, (-?[\d.]+)f, ([\d.]+)f\)/g)].map(m => [+m[1], +m[2], +m[3]]);
   for (const s of straits) {
     if (s.a !== name && s.b !== name) continue;
     const root = s.a === name ? s.from : s.to, other = s.a === name ? s.to : s.from, long = Math.hypot(other[0] - root[0], other[1] - root[1]);

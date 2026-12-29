@@ -23,14 +23,12 @@ namespace PAP.Orbs.EditorTools
 
     /// <summary>
     /// 첫 섬. 낮은 마을과 호수를 북쪽의 계단 고원이 두르고, 맨 위에 무너진 신전이 서 있다. 신전 앞에서 물이 떨어진다.
-    /// 서쪽 곶은 평야 구슬로 열어 사막으로, 동남쪽의 높은 곶은 사막 구슬로 열어 강으로 던진다.
+    /// 평야 구슬로 남쪽의 높은 곶을 열어 사막으로 던진다. 북쪽 고원의 심장에는 다른 섬의 구슬로 닿는다.
     /// </summary>
     public static class PlainIsle
     {
         /// <summary>바닷가 낮은 땅의 높이. 다섯 섬이 모두 같다</summary>
         public const float Ground = 2.4f;
-        private const float HoleRadius = 11.6f;
-
         private static readonly Color Stone = Structures.Stone, Marble = Hex("BDB5A6");
         private static readonly Vector2 Square = V(41f, -10f);
 
@@ -40,18 +38,7 @@ namespace PAP.Orbs.EditorTools
             var plan = new IslandPlan
             {
                 Name = "Orb_Plain", Theme = "Island_Plains", Density = 2.6f, Seed = 8, BaseHeight = Ground, CoastNoise = 2.6f,
-                Land = new[]
-                {
-                    // 남쪽은 두 곶 사이로 강어귀가 파이고, 동남쪽으로 등대 곶이 길게 뻗는다
-                    new Vector3(-50f, -18f, 13f), new Vector3(-59f, -25f, 8f), new Vector3(-36f, -26f, 14f), new Vector3(-26f, -25f, 13f), new Vector3(-17f, -28f, 11f), new Vector3(3f, -21f, 11f), new Vector3(24f, -29f, 12f), new Vector3(42f, -24f, 15f), new Vector3(57f, -14f, 12f),
-                    new Vector3(66f, -24f, 7.5f), new Vector3(75f, -29f, 6.4f), new Vector3(-64f, 9f, 7f), new Vector3(62f, 12f, 7f), new Vector3(8f, 47f, 11f),
-                    new Vector3(-54f, 2f, 14f), new Vector3(-34f, -4f, 18f), new Vector3(-12f, -4f, 18f), new Vector3(10f, -4f, 18f), new Vector3(30f, -4f, 18f), new Vector3(50f, 2f, 16f),
-                    new Vector3(-46f, 20f, 15f), new Vector3(-28f, 20f, 17f), new Vector3(-8f, 22f, 17f), new Vector3(12f, 24f, 18f), new Vector3(32f, 22f, 17f), new Vector3(50f, 18f, 13f),
-                    new Vector3(-34f, 36f, 11f), new Vector3(-10f, 37f, 12f), new Vector3(10f, 40f, 13f), new Vector3(30f, 36f, 12f),
-                    // 해안선의 흔들림이 섬 안쪽까지 구덩이를 파지 않게 속을 메운다
-                    new Vector3(1f, 9f, 8f), new Vector3(21f, 10f, 8f), new Vector3(-60f, -13f, 7f)
-                },
-                BeachIn = V(-27f, -34f), BeachOut = V(-26f, -51f), BeachHalfWidth = 8.6f, BeachFlare = 3.4f,
+                BeachIn = V(-24f, -25f), BeachOut = V(-23.4f, -35f), BeachHalfWidth = 8.6f, BeachFlare = 3.4f,
                 Colors = new Palette
                 {
                     SandDry = Hex("CDB78C"), SandWet = Hex("94795A"), Rock = Hex("55565C"), RockLight = Hex("8E8A82"),
@@ -59,7 +46,6 @@ namespace PAP.Orbs.EditorTools
                 }
             };
 
-            plan.Hole = new Vector3(-36f, 2f, HoleRadius);
             IsleLayout.Of(plan).Shape(plan);
             plan.Finish();
             return plan;
