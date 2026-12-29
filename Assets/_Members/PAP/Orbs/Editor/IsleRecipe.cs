@@ -6,7 +6,7 @@ namespace PAP.Orbs.EditorTools
 {
     /// <summary>
     /// 큰 섬 하나를 짓는 방법. 이 클래스를 물려받은 파일을 새로 넣기만 하면 OrbWorldBuilder가 찾아서 씬에 짓는다.
-    /// 섬은 원점에 짓고, 다 지은 뒤 Place로 옮긴다.
+    /// 섬은 원점에 짓고, 다 지은 뒤 Straits가 정한 자리로 옮긴다. Place는 옛 자리라 쓰지 않는다.
     /// </summary>
     public abstract class IsleRecipe
     {

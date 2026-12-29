@@ -54,6 +54,7 @@ namespace PAP.Orbs.EditorTools
         /// <summary>판이 걸치는 땅을 평평하게 두고 소품을 비운다.</summary>
         public static void Prepare(IslandPlan plan)
         {
+            Straits.Shape(plan);
             plan.Flats.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 6.9f));
             plan.Bare.Add(new Vector3(plan.Hole.x, plan.Hole.y, plan.Hole.z + 6.4f));
         }
