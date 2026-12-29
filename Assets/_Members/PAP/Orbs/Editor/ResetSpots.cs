@@ -50,16 +50,16 @@ namespace PAP.Orbs.EditorTools
             },
             ["River"] = new Dictionary<string, Vector2>
             {
-                ["aP"] = new Vector2(-9.4f, -8.6f),
+                ["aP"] = new Vector2(9f, -16.2f),
                 ["bP"] = new Vector2(23f, -11.8f),
                 ["cP"] = new Vector2(-27.4f, 14.6f),
                 ["aD"] = new Vector2(7f, -12.2f),
                 ["bD"] = new Vector2(23f, -11.8f),
                 ["cD"] = new Vector2(-23.8f, 22.6f),
-                ["aI"] = new Vector2(-9.4f, -7f),
+                ["aI"] = new Vector2(-9f, -15f),
                 ["bI"] = new Vector2(23f, -11.8f),
                 ["cI"] = new Vector2(-27.4f, 14.6f),
-                ["aV"] = new Vector2(-9.4f, -7.4f),
+                ["aV"] = new Vector2(-9f, -15f),
                 ["bV"] = new Vector2(40.6f, -0.2f),
                 ["cV"] = new Vector2(-11f, 15f)
             },
