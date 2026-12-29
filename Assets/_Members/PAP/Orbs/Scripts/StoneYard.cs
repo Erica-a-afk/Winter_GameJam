@@ -5,7 +5,10 @@ using UnityEngine;
 
 namespace PAP.Orbs
 {
-    /// <summary>평야 구슬의 퍼즐. 선돌은 판석 위로만 밀리고, 모든 받침에 돌이 앉으면 풀린다.</summary>
+    /// <summary>
+    /// 밀어서 받침에 앉히는 퍼즐. 선돌은 한 칸씩 밀리고, 얼음덩이와 물에 뜬 통나무는 막힐 때까지 미끄러진다.
+    /// 제 짝인 받침에 멈춘 것만 내려앉고, 모두 앉으면 풀린다.
+    /// </summary>
     public class StoneYard : MergePuzzle
     {
         private const float ResetTime = 0.7f;
@@ -14,6 +17,10 @@ namespace PAP.Orbs
         [Tooltip("판석이 깔린 칸. 돌은 이 칸으로만 밀린다")]
         [SerializeField, HideInInspector] private Vector2Int[] floor;
         [SerializeField, HideInInspector] private Vector2Int[] goals;
+        [Tooltip("받침마다 맞는 돌의 종류")]
+        [SerializeField, HideInInspector] private int[] goalKinds;
+        [Tooltip("막힐 때까지 미끄러지는지")]
+        [SerializeField] private bool slides;
         [SerializeField] private PushStone[] stones;
         [SerializeField] private ResetPlate reset;
 
@@ -46,16 +53,27 @@ namespace PAP.Orbs
             if (isMoving || IsSolved) return;
             Vector3 local = transform.InverseTransformDirection(way);
             Vector2Int step = Mathf.Abs(local.x) > Mathf.Abs(local.z) ? new Vector2Int((int)Mathf.Sign(local.x), 0) : new Vector2Int(0, (int)Mathf.Sign(local.z));
-            Vector2Int next = stone.Cell + step;
-            if (IsMerged && floor.Contains(next) && stones.All(other => other.Cell != next)) StartCoroutine(Slide(stone, next));
+            Vector2Int next = stone.Cell;
+            int count = 0;
+            while (IsFree(next + step))
+            {
+                next += step;
+                count++;
+                if (!slides) break;
+            }
+
+            if (IsMerged && count > 0) StartCoroutine(Slide(stone, next, count));
             else stone.Nudge(way);
         }
 
-        private IEnumerator Slide(PushStone stone, Vector2Int next)
+        private bool IsFree(Vector2Int cell) => floor.Contains(cell) && stones.All(other => other.Cell != cell);
+
+        private IEnumerator Slide(PushStone stone, Vector2Int next, int count)
         {
             isMoving = true;
-            yield return stone.SlideTo(next).WaitForCompletion();
-            if (goals.Contains(next)) yield return stone.Settle().WaitForCompletion();
+            yield return stone.SlideTo(next, count).WaitForCompletion();
+            int goal = System.Array.IndexOf(goals, next);
+            if (goal >= 0 && goalKinds[goal] == stone.Kind) yield return stone.Settle().WaitForCompletion();
             isMoving = false;
             if (stones.All(other => other.IsSettled)) Solve();
         }

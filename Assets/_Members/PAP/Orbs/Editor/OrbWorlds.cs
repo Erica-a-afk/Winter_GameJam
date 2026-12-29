@@ -24,6 +24,11 @@ namespace PAP.Orbs.EditorTools
         private const float Reach = 9f;
 
         public readonly Transform Root;
+        /// <summary>빠진 자리마다 하나씩, 따로 떠올라 맞물리는 덩이. 차례는 plan.Sockets와 같다</summary>
+        public readonly Transform[] Pieces;
+        public OrbTheme Theme => theme;
+        /// <summary>바깥 조각마다 큰 풍경이 선 자리. 섬 기준이다</summary>
+        public IEnumerable<Vector2> Marks => landmarks.Select(at => at + center);
         public float Radius => radius;
         /// <summary>펼쳐진 땅의 한가운데. 구슬에 담을 때 기준이 된다</summary>
         public Vector3 Center => Root.TransformPoint(new Vector3(area.center.x, PlainIsle.Ground, area.center.y));
@@ -52,18 +57,26 @@ namespace PAP.Orbs.EditorTools
             radius = box.size.magnitude * 0.5f;
             random = new System.Random(seed);
             Root = BuildKit.Child(site.Root, "OrbWorld_" + theme, Vector3.zero);
+            Pieces = plan.Sockets.Select((_, i) => BuildKit.Child(Root, "Piece_" + i, Vector3.zero)).ToArray();
         }
 
         /// <summary>
-        /// 구슬 속 땅 하나. isBoard는 그 땅의 퍼즐이 차지한 자리에서 떨어진 거리(잘린 자리 가운데 기준)이고,
+        /// 구슬 속 땅 하나. board는 그 땅의 퍼즐들이 차지한 자리에서 떨어진 거리(잘린 자리 가운데 기준)이고,
         /// 섬 쪽에 흩어진 다른 구슬의 조각 위에는 아무것도 놓지 않는다.
         /// </summary>
-        public static OrbWorlds Create(IslandSite site, OrbTheme theme, int seed, Func<Vector2, float> board)
+        public static OrbWorlds Create(IslandSite site, IsleLayout layout, OrbTheme theme, int seed, Func<Vector2, float> board)
         {
             IslandPlan plan = site.Plan;
             var middle = new Vector2(plan.Hole.x, plan.Hole.y);
             Vector2[] landmarks = Sockets.Landmarks(plan);
-            float Clear(Vector2 p) => Mathf.Min(board(p), plan.SocketInside(middle + p) < 1.4f ? Sockets.SlotDistance(plan, p) : 9f);
+            float Clear(Vector2 p)
+            {
+                // 비탈과 길은 어느 구슬을 꽂아도 비어 있고, 다른 구슬의 판은 섬에 남은 조각만 비킨다
+                Vector2 at = middle + p;
+                float room = Mathf.Min(board(p), layout.Steps.Min(step => LineDistance(at, new[] { step.Foot, step.Head })) - 3.2f, plan.TrailDistance(at) - 0.8f);
+                return plan.SocketInside(at) < 1.4f ? Mathf.Min(room, layout.BoardDistance(at)) : room;
+            }
+
             float Hills(Vector2 p) => landmarks.Sum(at => Bump(p, at.x, at.y, 6f, theme == OrbTheme.Plain ? 1.6f : 0.8f)) + 0.1f * Mathf.Sin(p.x * 1.1f + p.y * 0.6f + seed) + 0.5f * Mathf.PerlinNoise(p.x * 0.09f + seed, p.y * 0.09f);
             var world = new OrbWorlds(site, theme, seed, landmarks, Clear, p => Mathf.Clamp01((Clear(p) - 0.8f) / 1.6f) * Hills(p) - 0.16f);
             float Grain(Vector2 p) => Mathf.PerlinNoise(p.x * 0.32f + 4f + seed, p.y * 0.32f);
@@ -112,7 +125,7 @@ namespace PAP.Orbs.EditorTools
                     points[x, z] = plan.SocketInside(center + p) < -Reach ? new Vector3(center.x + p.x, -9f, center.y + p.y) : On(p);
                 }
 
-            var mesh = new LowPolyMesh();
+            LowPolyMesh[] meshes = Pieces.Select(_ => new LowPolyMesh()).ToArray();
             for (int x = 0; x < countX; x++)
                 for (int z = 0; z < countZ; z++)
                 {
@@ -120,9 +133,12 @@ namespace PAP.Orbs.EditorTools
                     Face(x, z, x + 1, z + 1, x + 1, z);
                 }
 
-            GameObject ground = BuildKit.Part(Root, "Ground", BuildKit.SaveMesh(site.MeshName(Root.name + "_Ground"), mesh.ToMesh(true)), GroundOf(site.Plan.Theme));
-            ground.name = "OrbBridge"; // 길을 살필 때 걸어 다니는 바닥으로 친다
-            ground.AddComponent<MeshCollider>();
+            for (int i = 0; i < meshes.Length; i++)
+            {
+                // 길을 살필 때 걸어 다니는 바닥으로 치는 이름이다
+                GameObject ground = BuildKit.Part(Pieces[i], "OrbBridge", BuildKit.SaveMesh(site.MeshName(Root.name + "_Ground"), meshes[i].ToMesh(true)), GroundOf(site.Plan.Theme));
+                ground.AddComponent<MeshCollider>();
+            }
 
             Vector3 NormalAt(int x, int z)
             {
@@ -153,10 +169,36 @@ namespace PAP.Orbs.EditorTools
                     greens[i] = Mathf.Lerp(green, sand > 0.5f ? 0f : 1f, blend);
                 }
 
-                mesh.GroundTri(points[ax, az], points[bx, bz], points[cx, cz], NormalAt(ax, az), NormalAt(bx, bz), NormalAt(cx, cz), colors[0], colors[1], colors[2], greens[0], greens[1], greens[2], covers[0], covers[1], covers[2]);
+                meshes[PieceAt(center + Local(ax, az))].GroundTri(points[ax, az], points[bx, bz], points[cx, cz], NormalAt(ax, az), NormalAt(bx, bz), NormalAt(cx, cz), colors[0], colors[1], colors[2], greens[0], greens[1], greens[2], covers[0], covers[1], covers[2]);
             }
 
             Vector2 Local(int x, int z) => V(area.xMin + x * Step, area.yMin + z * Step) - center;
+        }
+
+        /// <summary>그 자리를 품은 덩이의 차례. at은 섬 기준이다</summary>
+        public int PieceAt(Vector2 at)
+        {
+            int best = 0;
+            float inside = float.MinValue;
+            for (int i = 0; i < plan.Sockets.Count; i++)
+            {
+                float d = -plan.Sockets[i].Away(at);
+                if (d < inside || (d = plan.Sockets[i].Inside(at)) <= inside) continue;
+                (best, inside) = (i, d);
+            }
+
+            return best;
+        }
+
+        /// <summary>땅 위에 선 것들을 저마다 제 덩이에 붙인다.</summary>
+        private void Divide()
+        {
+            foreach (Transform thing in Root.Cast<Transform>().Where(child => !Pieces.Contains(child)).ToArray())
+            {
+                Renderer shape = thing.GetComponentInChildren<Renderer>();
+                Vector3 middle = site.Root.InverseTransformPoint(shape == null ? thing.position : shape.bounds.center);
+                thing.SetParent(Pieces[PieceAt(V(middle.x, middle.z))], true);
+            }
         }
 
         private GameObject Put(string name, Vector2 at, float yaw, Action<LowPolyMesh> build, float lift = 0f, float scale = 1f)
@@ -224,11 +266,30 @@ namespace PAP.Orbs.EditorTools
         public GameObject Set(string name, float x, float z, float yaw, Vector3 size, Action<LowPolyMesh> build, float lift = 0f, float scale = 1f)
         {
             Vector2 at = V(x, z) - center;
-            if (plan.SocketInside(V(x, z)) < 0.5f || clear(at) < 1f || landmarks.Any(mark => Vector2.Distance(mark, at) < 4f)) Debug.LogWarning($"{Root.parent.name}/{Root.name}: {name} ({x}, {z})가 조각 밖이거나 퍼즐이나 큰 풍경에 겹칩니다");
+            if (!CanSet(V(x, z), 0.5f)) Debug.LogWarning($"{Root.parent.name}/{Root.name}: {name} ({x}, {z})가 조각 밖이거나 퍼즐이나 큰 풍경에 겹칩니다");
             GameObject thing = Put(name, at, yaw, build, lift, scale);
             if (size != Vector3.zero) Block(thing, Vector3.up * (size.y * 0.5f), size);
             stands.Add(at);
             return thing;
+        }
+
+        /// <summary>그 자리에 반폭 half짜리 구조물을 세울 수 있는지. 섬 기준이다</summary>
+        public bool CanSet(Vector2 spot, float half)
+        {
+            Vector2 at = spot - center;
+            return plan.SocketInside(spot) > half && clear(at) > half + 0.5f && landmarks.All(mark => Vector2.Distance(mark, at) > half + 3.4f);
+        }
+
+        /// <summary>이미 선 것들과 길까지 비켜서 세울 수 있는지</summary>
+        public bool HasRoom(Vector2 spot, float half)
+        {
+            Vector2 at = spot - center;
+            if (!CanSet(spot, half) || plan.Inland(spot) < half + 1.2f || plan.InWaterway(spot)) return false;
+            if (stands.Any(other => Vector2.Distance(other, at) < half + 2f) || paths.Any(line => LineDistance(at, line) < half + 1.1f)) return false;
+            float ground = plan.Height(spot);
+            for (int i = 0; i < 8; i++)
+                if (Mathf.Abs(plan.Height(spot + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * half) - ground) > 0.5f) return false;
+            return ground > 1.8f;
         }
 
         /// <summary>조각 위를 지나는 닳은 디딤돌 길. 밟는 데 걸리지 않게 땅에 묻혀 있고, 그 위에는 아무것도 나지 않는다.</summary>
@@ -263,41 +324,46 @@ namespace PAP.Orbs.EditorTools
                 }
             }
 
+            // 바깥 조각이 늘어난 만큼 풀과 나무도 늘린다
+            float more = Mathf.Clamp(landmarks.Length / 3f, 1f, 1.9f);
+            int Many(int count) => Mathf.RoundToInt(count * more);
             switch (theme)
             {
                 case OrbTheme.Plain:
                     Raise(BuildDolmen);
-                    Stand("Menhir", 15, seed, IsWide, (m, i) => Structures.Menhir(m, 1.5f + i % 3 * 0.4f, 70 + i), new Vector3(0.9f, 1.8f, 0.7f));
-                    Scatter(new[] { "Tree_A", "Tree_B", "Tree_Autumn" }, 15, IsWide, true);
-                    Scatter(new[] { "Flower_White", "Flower_Violet", "TallGrass", "Grass", "Fern" }, 371, IsFree);
+                    Stand("Menhir", Many(15), seed, IsWide, (m, i) => Structures.Menhir(m, 1.5f + i % 3 * 0.4f, 70 + i), new Vector3(0.9f, 1.8f, 0.7f));
+                    Scatter(new[] { "Tree_A", "Tree_B", "Tree_Autumn" }, Many(15), IsWide, true);
+                    Scatter(new[] { "Flower_White", "Flower_Violet", "TallGrass", "Grass", "Fern" }, Many(371), IsFree);
                     break;
                 case OrbTheme.Desert:
                     Raise(BuildMine);
-                    Stand("Pillar", 9, seed, IsWide, (m, i) => Structures.Pillar(m, 1.6f + i * 0.8f, 0.42f, Structures.Sandstone, true, i + 30), new Vector3(1.1f, 2f, 1.1f));
-                    Scatter(new[] { "Palm" }, 22, IsWide, true);
-                    Scatter(new[] { "Cactus_A", "Cactus_B", "Agave" }, 68, IsWide);
-                    Scatter(new[] { "DryShrub", "DryGrass", "DryGrass", "Bones" }, 117, IsFree);
+                    Stand("Pillar", Many(9), seed, IsWide, (m, i) => Structures.Pillar(m, 1.6f + i * 0.8f, 0.42f, Structures.Sandstone, true, i + 30), new Vector3(1.1f, 2f, 1.1f));
+                    Scatter(new[] { "Palm" }, Many(22), IsWide, true);
+                    Scatter(new[] { "Cactus_A", "Cactus_B", "Agave" }, Many(68), IsWide);
+                    Scatter(new[] { "DryShrub", "DryGrass", "DryGrass", "Bones" }, Many(117), IsFree);
                     break;
                 case OrbTheme.River:
                     Raise(BuildSpring);
-                    Stand("Trilithon", 3, seed, IsWide, (m, i) => Structures.Menhir(m, 1.9f, 80 + i), new Vector3(0.9f, 1.8f, 0.7f));
-                    Scatter(new[] { "Tree_B", "Sapling" }, 22, IsWide, true);
-                    Scatter(new[] { "Reed", "Fern", "TallGrass", "Fern", "Mushroom" }, 351, IsFree);
-                    Scatter(new[] { "Boulder_Slate" }, 31, IsWide, true);
+                    Stand("Trilithon", Many(3), seed, IsWide, (m, i) => Structures.Menhir(m, 1.9f, 80 + i), new Vector3(0.9f, 1.8f, 0.7f));
+                    Scatter(new[] { "Tree_B", "Sapling" }, Many(22), IsWide, true);
+                    Scatter(new[] { "Reed", "Fern", "TallGrass", "Fern", "Mushroom" }, Many(351), IsFree);
+                    Scatter(new[] { "Boulder_Slate" }, Many(31), IsWide, true);
                     break;
                 case OrbTheme.Ice:
                     Raise(BuildGlacier);
-                    Stand("IcePillar", 12, seed, IsWide, (m, i) => Structures.IcePillar(m, 1.8f + i % 3 * 0.7f, 90 + i), new Vector3(1.5f, 2f, 1.5f));
-                    Scatter(new[] { "Pine_Snow", "Pine_Small" }, 31, IsWide, true);
-                    Scatter(new[] { "IceShard", "SnowDrift", "FrostBush", "SnowDrift" }, 132, IsFree);
+                    Stand("IcePillar", Many(12), seed, IsWide, (m, i) => Structures.IcePillar(m, 1.8f + i % 3 * 0.7f, 90 + i), new Vector3(1.5f, 2f, 1.5f));
+                    Scatter(new[] { "Pine_Snow", "Pine_Small" }, Many(31), IsWide, true);
+                    Scatter(new[] { "IceShard", "SnowDrift", "FrostBush", "SnowDrift" }, Many(132), IsFree);
                     break;
                 default:
                     Raise(BuildVent);
-                    Stand("BasaltSpire", 12, seed, IsWide, (m, i) => Structures.BasaltSpire(m, 1.6f + i % 3 * 0.8f, 95 + i), new Vector3(1.8f, 2f, 1.8f));
-                    Scatter(new[] { "DeadTree", "CharredLog" }, 31, IsWide, true);
-                    Scatter(new[] { "Obsidian", "AshMound", "Ember_Rock", "AshMound" }, 117, IsFree);
+                    Stand("BasaltSpire", Many(12), seed, IsWide, (m, i) => Structures.BasaltSpire(m, 1.6f + i % 3 * 0.8f, 95 + i), new Vector3(1.8f, 2f, 1.8f));
+                    Scatter(new[] { "DeadTree", "CharredLog" }, Many(31), IsWide, true);
+                    Scatter(new[] { "Obsidian", "AshMound", "Ember_Rock", "AshMound" }, Many(117), IsFree);
                     break;
             }
+
+            Divide();
         }
 
         // 둘레에 띄엄띄엄 선 큰 것들. 거북이가 뚫고 지나가지 못한다
