@@ -29,6 +29,7 @@ namespace PAP
         [Tooltip("밟으면 남은 수레가 모두 처음 자리로 돌아가는 발판")]
         [SerializeField] private BoxCollider resetSensor;
         [SerializeField] private Transform resetPlate;
+        [SerializeField] private ResetBell resetBell;
 
         private readonly Dictionary<Vector2Int, int> map = new Dictionary<Vector2Int, int>();
         private readonly Dictionary<Vector2Int, float> heights = new Dictionary<Vector2Int, float>();
@@ -56,7 +57,9 @@ namespace PAP
             isResetPressed = pressed;
             resetPlate.DOKill();
             resetPlate.DOLocalMoveY(pressed ? -PressDepth : 0f, PressTime).SetLink(gameObject);
-            if (pressed && !isMoving) StartCoroutine(ResetCarts());
+            if (!pressed || isMoving) return;
+            resetBell.Ring();
+            StartCoroutine(ResetCarts());
         }
 
         public Vector3 PlaceOf(Vector2Int cell) => transform.TransformPoint(new Vector3(cell.x * cellSize, heights.TryGetValue(cell, out float height) ? height : 0f, cell.y * cellSize));

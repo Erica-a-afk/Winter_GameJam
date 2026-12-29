@@ -119,6 +119,7 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetArray(progress, "hearts", isles.Select(isle => (Object)isle.Parts.Heart).ToList());
             BuildKit.SetArray(progress, "orbs", orbs.Select(orb => (Object)orb).ToList());
             BuildKit.SetArray(progress, "puzzles", isles.SelectMany(isle => isle.Parts.Puzzles).Select(puzzle => (Object)puzzle).ToList());
+            BuildKit.SetArray(progress, "latches", isles.SelectMany(isle => isle.Site.Root.GetComponentsInChildren<GateLatch>(true)).Select(latch => (Object)latch).ToList());
             SetNames(progress, "ids", isles.SelectMany(isle => isle.Parts.Puzzles.Select(puzzle => isle.Recipe.Name + "/" + puzzle.name)).ToArray());
             BuildKit.SetFields(game, ("progress", progress), ("ending", Object.FindFirstObjectByType<Ending>()), ("fade", WorldBuilder.CreateFade()));
             KeepLeaves();
@@ -305,7 +306,7 @@ namespace PAP.Orbs.EditorTools
             Rect whole = plan.Bounds;
             var merge = holder.gameObject.AddComponent<MergeSite>();
             BuildKit.SetFields(merge, ("island", island), ("seat", parts.Seat), ("holeWall", collider), ("scene", site.Scene(site.Root, new Vector3(whole.center.x, PlainIsle.Ground, whole.center.y - 4f), Mathf.Max(whole.width, whole.height * ScreenShape) * WholePerWidth, 60f)), ("refuge", parts.Refuge));
-            BuildKit.SetFields(merge, ("terrain", site.Root.Find("Terrain").GetComponent<Collider>()));
+            BuildKit.SetFields(merge, ("terrain", site.Root.Find("Terrain").GetComponent<Collider>()), ("dust", site.Dust(holder, Vector3.zero, 1.5f)));
             BuildKit.SetArray(merge, "worlds", parts.Worlds.Select(orb => orb == null ? null : (Object)orb.Root).ToList());
             BuildKit.SetArray(merge, "splashes", splashes);
             var serialized = new SerializedObject(merge);

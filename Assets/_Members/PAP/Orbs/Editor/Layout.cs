@@ -113,8 +113,10 @@ namespace PAP.Orbs.EditorTools
         /// <summary>깊어서 들어갈 수 없는 못. x, z, 반지름</summary>
         public Vector3[] Ponds;
 
-        /// <summary>거북이 굴의 입구. 둘씩 짝이고 앞은 받침 곁, 뒤는 던지는 곳 곁이다. 땅을 고를 때 Burrows가 빈자리를 찾아 채운다</summary>
+        /// <summary>거북이 굴의 입구. 둘씩 짝이고 앞은 받침 곁, 뒤는 던지는 곳 곁이다. 땅을 고를 때 채운다</summary>
         public BurrowSite[] Burrows = Array.Empty<BurrowSite>();
+        /// <summary>지름길 계단(g3, s)의 문이 안쪽에서 다가가면 열리는지. 아니면 판을 풀어야만 열린다</summary>
+        public bool HasLatches = true;
 
         public static IsleLayout Of(IslandPlan plan) => Layouts.All[plan.Name.Replace("Orb_", "")];
 
@@ -167,7 +169,7 @@ namespace PAP.Orbs.EditorTools
 
             Sockets.Shape(plan, this);
             Burrows = Array.Empty<BurrowSite>();
-            Burrows = BurrowSite.Find(plan, this);
+            Burrows = BurrowSite.Of(plan);
             plan.AddRoom("Seat", Seat.x, Seat.y, SeatHalfX, SeatHalfZ, HeightOf(Low), 54f, true);
             plan.Rooms[^1].Zone = V(SeatZoneX, SeatZoneZ);
             // 받침 앞뒤에 서도 옆 판의 화면에 밀리지 않게 맨 앞에 둔다. 판 둘레까지는 넘보지 않는다

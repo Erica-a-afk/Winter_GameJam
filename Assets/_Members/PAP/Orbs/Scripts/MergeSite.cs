@@ -10,6 +10,7 @@ namespace PAP.Orbs
     /// <summary>
     /// 섬의 잘린 자리들과 그 옆의 받침. 구슬을 꽂으면 구슬 속 땅의 덩이들이 받침 가까이부터 섬 끝까지 차례로 솟아,
     /// 바깥에서 밀려와 뜯긴 자리에 맞물린다. 빼면 먼 덩이부터 떨어져 나간다.
+    /// 날아오는 것은 땅뿐이다. 그 위의 기믹과 구조물과 풀은 땅이 다 맞물린 다음에 제자리에서 하나씩 솟고, 뺄 때는 먼저 땅속으로 들어간다.
     /// 푼 결과는 섬 쪽에 남으므로 여기서는 합쳐진 땅과 섬의 변화만 다룬다.
     /// </summary>
     public class MergeSite : MonoBehaviour
@@ -18,10 +19,18 @@ namespace PAP.Orbs
         private const float SeatFacing = 0.2f;
         private const float SinkDepth = 16f;
         // 덩이 하나가 떠올라 맞물리는 시간과, 다음 덩이까지의 사이. 모두 붙는 데 걸리는 시간은 덩이 수와 상관없이 비슷하다
-        private const float RiseTime = 1.7f, SpreadTime = 1.3f;
+        private const float RiseTime = 1.5f, SpreadTime = 1f;
         private const float SinkTime = 1.3f, SinkSpread = 0.8f;
         // 바깥 덩이가 떨어져 있던 거리와, 맞물리며 눌렸다 돌아오는 깊이
         private const float Drift = 13f, Dip = 0.3f, DipTime = 0.4f;
+        // 땅 위의 것들이 솟는 시간과, 받침에서 먼 것까지 다 솟기 시작하는 데 걸리는 시간. 높은 것은 바닥이 깔린 다음에 솟는다
+        private const float GrowTime = 0.6f, GrowSpread = 0.9f, TallDelay = 0.35f, LowHeight = 0.6f;
+        private const float DropTime = 0.4f, DropSpread = 0.35f;
+        // 제 키보다 이만큼 더 깊은 데서 솟는다. 너무 큰 것은 다 묻지 않는다
+        private const float BuryMargin = 0.25f, MostBury = 5f;
+        // 이만큼 솟을 때마다 돌 맞물리는 소리를 내고, 키 큰 것 둘레에는 흙먼지가 인다
+        private const int GrowSoundStep = 7, GrowDust = 5;
+        private const float GrowVolume = 0.55f;
         // 이보다 낮은 땅에 놓인 구슬은 물이 다시 차기 전에 옮긴다
         private const float WetHeight = 2f;
 
@@ -48,6 +57,8 @@ namespace PAP.Orbs
         [SerializeField] private ParticleSystem[] splashes;
         [Tooltip("덩이 차례대로, 떨어져 나가는 쪽. 섬 안의 구멍은 0이라 곧게 솟는다")]
         [SerializeField] private Vector3[] ways;
+        [Tooltip("땅에서 물건이 솟을 때 이는 흙먼지")]
+        [SerializeField] private ParticleSystem dust;
         [Tooltip("땅이 가라앉을 때 그 위의 구슬을 옮겨 놓는 자리")]
         [SerializeField] private Transform refuge;
 
@@ -163,6 +174,8 @@ namespace PAP.Orbs
             risen = world;
             // 부품들이 제자리를 기억한 다음에 덩이를 떼어 놓는다
             world.gameObject.SetActive(true);
+            List<Thing> things = FindThings(world);
+            foreach (Thing thing in things) thing.Show(false);
             int[] order = Nearest();
             float gap = SpreadTime / order.Length;
             Sequence joining = DOTween.Sequence().SetLink(gameObject);
@@ -183,6 +196,102 @@ namespace PAP.Orbs
 
             yield return joining.WaitForCompletion();
             holeWall.enabled = false;
+            yield return Grow(things);
+        }
+
+        // ---------------------------------------------------------------- 땅 위의 것들
+
+        /// <summary>구슬 속 땅에 놓인 것 하나. 땅과 따로 솟고 가라앉는다.</summary>
+        private class Thing
+        {
+            private readonly Transform part;
+            private readonly Renderer[] looks;
+            private readonly Vector3 place;
+
+            /// <summary>땅속에 다 숨으려면 내려가야 하는 깊이</summary>
+            public readonly float Depth;
+            public readonly bool IsTall;
+            public Vector3 Foot => part.position;
+
+            public Thing(Transform part, Renderer[] looks)
+            {
+                (this.part, this.looks, place) = (part, looks, part.localPosition);
+                float height = looks.OfType<MeshRenderer>().Select(look => look.bounds.size.y).DefaultIfEmpty(0f).Max();
+                Depth = Mathf.Min(height + BuryMargin, MostBury);
+                IsTall = height > LowHeight;
+            }
+
+            // 물건을 끄면 그 안의 장치가 멈추므로 그리는 것만 끈다
+            public void Show(bool isShown)
+            {
+                foreach (Renderer look in looks) look.forceRenderingOff = !isShown;
+            }
+
+            public Tween Rise()
+            {
+                part.localPosition = place + Vector3.down * Depth;
+                return part.DOLocalMove(place, GrowTime).SetEase(Ease.OutBack, 1.1f);
+            }
+
+            public Tween Bury() => part.DOLocalMove(place + Vector3.down * Depth, DropTime).SetEase(Ease.InCubic);
+
+            public void Restore()
+            {
+                part.localPosition = place;
+                Show(true);
+            }
+        }
+
+        // 땅과 투명 벽을 뺀 모든 것. 받침에서 가까운 것부터 센다
+        private List<Thing> FindThings(Transform world)
+        {
+            var things = new List<Thing>();
+            foreach (Transform piece in world)
+                foreach (Transform part in piece)
+                {
+                    if (part.TryGetComponent(out IsleGround _)) continue;
+                    Renderer[] looks = part.GetComponentsInChildren<Renderer>(true);
+                    if (looks.Length > 0) things.Add(new Thing(part, looks));
+                }
+
+            return things.OrderBy(thing => (thing.Foot - seat.position).sqrMagnitude).ToList();
+        }
+
+        private IEnumerator Grow(List<Thing> things)
+        {
+            Sequence growing = DOTween.Sequence().SetLink(gameObject);
+            for (int i = 0; i < things.Count; i++)
+            {
+                Thing thing = things[i];
+                bool isHeard = i % GrowSoundStep == 0;
+                growing.InsertCallback(GrowSpread * i / things.Count + (thing.IsTall ? TallDelay : 0f), () =>
+                {
+                    thing.Rise().SetLink(gameObject);
+                    thing.Show(true);
+                    if (isHeard) SoundPlayer.Play(Sound.ShardJoin, thing.Foot, GrowVolume);
+                    if (!thing.IsTall) return;
+                    dust.transform.position = thing.Foot + Vector3.up * thing.Depth;
+                    dust.Emit(GrowDust);
+                });
+            }
+
+            yield return growing.WaitForCompletion();
+            yield return new WaitForSeconds(GrowTime);
+        }
+
+        // 먼 것부터 땅속으로 들어간다
+        private IEnumerator Bury(List<Thing> things)
+        {
+            Sequence burying = DOTween.Sequence().SetLink(gameObject);
+            for (int i = 0; i < things.Count; i++)
+            {
+                Thing thing = things[things.Count - 1 - i];
+                float start = DropSpread * i / things.Count;
+                burying.Insert(start, thing.Bury());
+                burying.InsertCallback(start + DropTime, () => thing.Show(false));
+            }
+
+            yield return burying.WaitForCompletion();
         }
 
         private IEnumerator Sink()
@@ -190,6 +299,8 @@ namespace PAP.Orbs
             if (risen == null) yield break;
             holeWall.enabled = true;
             SoundPlayer.Play(Sound.IsleSink, seat.position);
+            List<Thing> things = FindThings(risen);
+            yield return Bury(things);
             int[] order = Nearest();
             float gap = SinkSpread / order.Length;
             Sequence parting = DOTween.Sequence().SetLink(gameObject);
@@ -204,6 +315,7 @@ namespace PAP.Orbs
             yield return parting.WaitForCompletion();
             // 꺼지며 처음 자리를 되찾는 부품들이 제 높이로 가게 한다
             foreach (Transform piece in risen) piece.localPosition = Vector3.zero;
+            foreach (Thing thing in things) thing.Restore();
             risen.gameObject.SetActive(false);
             risen = null;
         }

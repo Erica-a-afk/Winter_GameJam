@@ -24,9 +24,6 @@ namespace PAP.Orbs.EditorTools
         private const float RailLift = 0.1f, BedLift = 0.07f;
         // 판 둘레에서 비워 두는 너비
         private const float Apron = 1.3f;
-        // 되돌리는 장치가 판과 한 화면에 드는 거리
-        private const float MostAway = 5f;
-
         private static readonly Color Gold = Hex("D2A24A");
 
         private readonly IslandSite site;
@@ -76,12 +73,12 @@ namespace PAP.Orbs.EditorTools
         public static void Build(IslandSite site, IsleParts parts, IsleLayout layout, int seed, Func<Board, YardResult[]> resultsOf)
         {
             var boards = new OrbBoards(site, parts, layout, seed);
-            // 한 이음매의 판들은 자리가 같으니 되돌리는 발판도 같은 곳에 둔다
-            foreach (IGrouping<int, Board> seam in layout.Boards.GroupBy(board => board.Seam))
+            foreach (Board board in layout.Boards.Where(HasReset))
             {
-                Vector2 beside = boards.Beside(seam.First());
-                foreach (Board board in seam.Where(HasReset)) boards.resets[board] = beside;
-                if (seam.Any(HasReset)) site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 1.6f));
+                Vector2 beside = boards.resets[board] = ResetSpots.All[Straits.NameOf(site.Plan)][board.Name];
+                // 벼랑에서 떨어진 돌이나 풀이 발판과 종 밑에서 삐져나오지 않게 넉넉히 비운다
+                site.Plan.Paved.Add(new Vector3(beside.x, beside.y, 2.3f));
+                site.Plan.Paved.Add(new Vector3(beside.x, beside.y + 1.6f, 1.7f));
             }
 
             foreach (IGrouping<OrbTheme, Board> group in layout.Boards.GroupBy(board => board.Orb))
@@ -233,32 +230,8 @@ namespace PAP.Orbs.EditorTools
         {
             Transform plate = RailSet.ResetPlate(site, world.Root, ResetSpot(), out BoxCollider sensor);
             var reset = plate.parent.gameObject.AddComponent<ResetPlate>();
-            BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate));
+            BuildKit.SetFields(reset, ("sensor", sensor), ("plate", plate), ("bell", plate.parent.GetComponent<ResetBell>()));
             return reset;
-        }
-
-        // 판 바로 옆의 빈자리. 되도록 구슬 속 땅 위에서 찾고, 없으면 섬 쪽에 둔다
-        private Vector2 Beside(Board board)
-        {
-            IslandPlan plan = site.Plan;
-            float height = layout.HeightOf(board.Level);
-            bool IsFree(Vector2 at, float gap, float edge) => plan.Inland(at) > 2.6f && Enumerable.Range(0, 8).All(i => Mathf.Abs(plan.Height(at + V(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * edge) - height) < 0.35f)
-                && layout.Boards.All(other => Distance(other.Area, at + V(0f, 0.8f)) > gap) && layout.Steps.All(step => LineDistance(at, new[] { step.Foot, step.Head }) > 4f) && layout.SpotDistance(at) > 1.8f
-                && resets.Values.All(other => Vector2.Distance(other, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
-            // 판 뒤(북쪽)에 서면 화면에서 선로 위에 얹힌 듯 보인다. 양옆과 앞을 먼저 살피고, 판에서도 넉넉히 뗀다
-            // 벼랑 바위의 윗면은 땅 안쪽으로 1m 넘게 걸쳐 있어서 벼랑에서도 뗀다
-            foreach ((float gap, bool isAside, float edge, float most) in new[] { (2.9f, true, 2.8f, MostAway), (2.3f, true, 2.8f, MostAway), (2.9f, false, 2.8f, MostAway), (2.3f, true, 2.3f, MostAway), (1.9f, false, 2.3f, MostAway), (1.9f, false, 1.7f, MostAway), (1.9f, false, 1.7f, 99f) })
-                foreach (float room in new[] { 2.4f, 1.7f, 1f, -99f })
-                    for (int i = 0; i < 32 * 24; i++)
-                    {
-                        float angle = i % 32 * Mathf.PI / 16f, away = 2.2f + i / 32 * 0.4f;
-                        Rect area = board.Area;
-                        if (away > most || (isAside && Mathf.Sin(angle) > 0.4f)) continue;
-                        Vector2 at = area.center + V(Mathf.Cos(angle) * (area.width * 0.5f + away), Mathf.Sin(angle) * (area.height * 0.5f + away));
-                        if (plan.SocketInside(at) > room && IsFree(at, gap, edge)) return at;
-                    }
-
-            throw new InvalidOperationException($"{plan.Name} {board.Name}: 되돌리는 발판을 놓을 자리가 판 옆에 없습니다");
         }
 
         private static void SetCells(Object target, string name, IReadOnlyList<Vector2Int> cells)

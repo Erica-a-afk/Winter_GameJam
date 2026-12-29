@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PAP.Orbs
 {
-    /// <summary>저장되는 진행. 열린 문과 풀린 빗장은 적지 않고, 푼 판에서 다시 이끌어 낸다.</summary>
+    /// <summary>저장되는 진행. 판을 풀어 열린 문은 적지 않고 푼 판에서 다시 이끌어 낸다.</summary>
     [Serializable]
     public class SaveData
     {
@@ -16,6 +16,8 @@ namespace PAP.Orbs
         public Quaternion facing;
         public List<PuzzleNote> puzzles = new List<PuzzleNote>();
         public List<OrbNote> orbs = new List<OrbNote>();
+        [Tooltip("안쪽에서 연 지름길 문의 차례")]
+        public List<int> latches = new List<int>();
     }
 
     [Serializable]

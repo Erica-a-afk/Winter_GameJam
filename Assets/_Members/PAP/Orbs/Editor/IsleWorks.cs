@@ -32,6 +32,8 @@ namespace PAP.Orbs.EditorTools
             IsleLayout layout = IsleLayout.Of(plan);
             var parts = new IsleParts();
             Dictionary<string, OrbGate> gates = layout.Steps.ToDictionary(step => step.Name, step => OrbKit.Gate(site, step.Gate, step.Yaw, GateWidth, recipe.Stone, GateDeep));
+            if (layout.HasLatches)
+                foreach (string shortcut in new[] { "g3", "s" }) OrbKit.Latch(gates[shortcut]);
             if (layout.Treasure is { } treasure)
             {
                 parts.Treasure = Dais(site, treasure, Shade(recipe.Stone, 1.08f));
@@ -188,6 +190,7 @@ namespace PAP.Orbs.EditorTools
                     spray.transform.localPosition = points[i] + Vector3.up * 0.1f;
                     ParticleSystem.MainModule main = spray.main;
                     main.playOnAwake = true;
+                    SoundBuilder.Near(site.Root, spray.transform.position, "Loop_Fall", 0.8f, 20f);
                 }
             }
         }

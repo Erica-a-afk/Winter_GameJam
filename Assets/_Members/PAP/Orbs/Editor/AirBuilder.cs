@@ -48,6 +48,7 @@ namespace PAP.Orbs.EditorTools
             sheet.bounds = new Bounds(Vector3.zero, Vector3.one * 10000f);
             GameObject fog = BuildKit.Part(root, "Fog", sheet, BuildKit.GetMaterial("Orb_Air", "PAP/Air"));
             BuildKit.NoShadow(fog);
+            BuildKit.NoShadow(BuildKit.Part(root, "Heat", sheet, BuildKit.GetMaterial("Orb_Heat", "PAP/Heat")));
 
             string[] names = Enum.GetNames(typeof(OrbTheme));
             BuildKit.SetArray(air, "grades", names.Select((name, i) => (Object)CreateGrade(root, name, Grades[i])).ToList());

@@ -18,6 +18,7 @@ namespace PAP.Orbs
         [SerializeField] private HeartResult[] hearts;
         [SerializeField] private WorldOrb[] orbs;
         [SerializeField] private MergePuzzle[] puzzles;
+        [SerializeField] private GateLatch[] latches;
         [Tooltip("판마다 하나뿐인 이름. 섬과 이음매와 구슬로 짓는다")]
         [SerializeField, HideInInspector] private string[] ids;
 
@@ -40,7 +41,7 @@ namespace PAP.Orbs
             SaveFile.Write(new SaveData
             {
                 isle = Array.IndexOf(isles, isle), place = turtle.DryPosition, facing = turtle.DryRotation, puzzles = notes.Values.ToList(),
-                orbs = orbs.Select(orb => orb.Note(sites, hearts, turtle)).ToList()
+                orbs = orbs.Select(orb => orb.Note(sites, hearts, turtle)).ToList(), latches = Enumerable.Range(0, latches.Length).Where(i => latches[i].IsOpen).ToList()
             });
         }
 
@@ -55,6 +56,7 @@ namespace PAP.Orbs
                 puzzles[index].Restore(note.isSolved, note.pieces);
             }
 
+            foreach (int latch in data.latches.Where(i => i < latches.Length)) latches[latch].OpenNow();
             for (int i = 0; i < orbs.Length && i < data.orbs.Count; i++) orbs[i].Restore(data.orbs[i], sites, hearts);
         }
 

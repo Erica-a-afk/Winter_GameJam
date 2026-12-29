@@ -9,7 +9,7 @@ namespace PAP.Orbs
     {
         [SerializeField] private Burrow other;
         [SerializeField] private OrbGate gate;
-        [Tooltip("몸이 어둠에 묻히는 안쪽")]
+        [Tooltip("땅 밑으로 사라지는 안쪽. 땅 높이다")]
         [SerializeField] private Transform inside;
         [Tooltip("나와서 서는 자리. 밖을 바라본다")]
         [SerializeField] private Transform exit;

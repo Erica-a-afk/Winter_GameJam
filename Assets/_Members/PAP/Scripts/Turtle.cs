@@ -90,8 +90,10 @@ namespace PAP
         private const float SlideTurnTime = 0.15f;
         private const float HopHeight = 2.4f;
         private const float HopTime = 0.75f;
-        // 굴에 드나드는 시간과, 땅속을 지나는 시간. 굴 안쪽에서는 어둠에 묻히게 몸을 줄인다
-        private const float CrawlTime = 0.3f, BurrowTime = 0.55f, BurrowScale = 0.35f;
+        // 굴에 드나드는 시간과, 땅속을 지나는 시간. 고개를 숙이고 비탈진 굴을 따라 땅 밑까지 걸어 내려간다
+        private const float CrawlTime = 0.75f, CrawlTurnTime = 0.15f, BurrowTime = 0.35f;
+        // 몸이 다 묻히는 깊이. 업은 구슬의 높이만큼 더 내려간다
+        private const float CrawlDepth = 1.7f, CrawlPitch = 30f;
 
         // 발소리 하나마다 걷는 거리. 이보다 오래 떠 있다가 닿으면 착지 소리를 낸다
         private const float StepLength = 2.1f, LandTime = 0.3f;
@@ -178,22 +180,35 @@ namespace PAP
             controller.enabled = false;
             velocity = Vector3.zero;
             SoundPlayer.Play(Sound.Burrow, inside);
-            yield return Crawl(inside, BurrowScale, Ease.InSine);
-            transform.SetPositionAndRotation(from, facing);
+            Vector3 depth = Vector3.down * (CrawlDepth + StackHeight());
+            // 어귀에서는 앞으로 나아가고, 안으로 들수록 가파르게 내려간다
+            yield return Crawl(inside + depth, Quaternion.LookRotation(Flat(inside - transform.position)), Ease.InQuad, CrawlPitch, Ease.OutQuad);
+            transform.SetPositionAndRotation(from + depth, facing);
+            body.DivePitch = -CrawlPitch;
             // 화면이 건너편에 거의 닿았을 때 머리를 내민다
             yield return new WaitForSeconds(BurrowTime);
             SoundPlayer.Play(Sound.Burrow, from);
-            yield return Crawl(exit, 1f, Ease.OutSine);
+            yield return Crawl(exit, facing, Ease.OutQuad, 0f, Ease.InQuad);
             Teleport(exit, facing);
             RememberDryPlace();
             waitForRelease = true;
             canControl = true;
         }
 
-        private YieldInstruction Crawl(Vector3 to, float scale, Ease ease) => DOTween.Sequence()
-            .Append(transform.DOMove(to, CrawlTime).SetEase(ease))
-            .Join(transform.DOScale(scale, CrawlTime).SetEase(ease))
+        private YieldInstruction Crawl(Vector3 to, Quaternion facing, Ease fall, float pitch, Ease nod) => DOTween.Sequence()
+            .Append(transform.DOMoveX(to.x, CrawlTime).SetEase(Ease.Linear))
+            .Join(transform.DOMoveZ(to.z, CrawlTime).SetEase(Ease.Linear))
+            .Join(transform.DOMoveY(to.y, CrawlTime).SetEase(fall))
+            .Join(transform.DORotateQuaternion(facing, CrawlTurnTime))
+            .Join(DOTween.To(() => body.DivePitch, value => body.DivePitch = value, pitch, CrawlTime).SetEase(nod))
             .SetLink(gameObject).WaitForCompletion();
+
+        private float StackHeight()
+        {
+            float height = 0f;
+            foreach (Carryable item in stack) height += item.StackHeight;
+            return height;
+        }
 
         /// <summary>바다 한가운데에 머리만 내밀고 떠 있게 한다.</summary>
         public void FloatAt(Transform point)
@@ -605,9 +620,7 @@ namespace PAP
 
         private void Hold(Carryable item)
         {
-            float lift = 0f;
-            foreach (Carryable below in stack) lift += below.StackHeight;
-            item.PickUp(holdPoint, island, lift);
+            item.PickUp(holdPoint, island, StackHeight());
             stack.Add(item);
         }
 

@@ -200,7 +200,7 @@ namespace PAP.EditorTools
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            BuildKit.SetFields(yard, ("resetSensor", sensor), ("resetPlate", plate));
+            BuildKit.SetFields(yard, ("resetSensor", sensor), ("resetPlate", plate), ("resetBell", plate.parent.GetComponent<ResetBell>()));
             BuildKit.SetArray(yard, "carts", carts);
             BuildKit.SetArray(yard, "stops", stops);
         }
@@ -232,7 +232,11 @@ namespace PAP.EditorTools
             return track;
         }
 
-        /// <summary>밟으면 퍼즐이 처음으로 돌아가는 발판과 그 옆의 도르래.</summary>
+        // 종이 매달려 도는 축의 높이
+        private const float BellAxis = 1.46f;
+        private static readonly Color Bronze = Hex("A8823C");
+
+        /// <summary>밟으면 퍼즐이 처음으로 돌아가는 발판과 그 뒤의 종.</summary>
         public static Transform ResetPlate(IslandSite site, Transform parent, Vector3 at, out BoxCollider sensor)
         {
             Transform holder = BuildKit.Child(parent, "ResetPlate", at);
@@ -246,15 +250,31 @@ namespace PAP.EditorTools
             var top = plate.gameObject.AddComponent<BoxCollider>();
             (top.center, top.size) = (Vector3.zero, new Vector3(1.6f, 0.2f, 1.6f));
             sensor = site.Trigger(holder, "Sensor", Vector3.up * 0.6f, new Vector3(2f, 1.3f, 2f));
-            // 발판 옆의 도르래. 밟으면 수레가 처음 자리로 끌려온다는 것을 보여 준다
-            GameObject winch = BuildKit.Model(holder, "Winch", site.MeshName("Winch"), new Vector3(0f, 0f, 1.6f), 0f, m =>
+            // 발판 뒤에 매단 종. 밟으면 흔들리며 울려 판이 처음으로 돌아갔다는 것을 알린다
+            GameObject frame = BuildKit.Model(holder, "BellFrame", site.MeshName("ResetBellFrame"), new Vector3(0f, 0f, 1.6f), 0f, m =>
             {
-                for (int s = -1; s <= 1; s += 2) m.Timber(new Vector3(s * 0.55f, -0.1f, 0f), new Vector3(s * 0.55f, 0.95f, 0f), 0.16f, 0.2f, Tie, 3 + s);
-                m.Tube(new Vector3(-0.62f, 0.7f, 0f), new Vector3(0.62f, 0.7f, 0f), 0.07f, 0.07f, 8, Structures.Iron, Structures.Iron);
-                m.Tube(new Vector3(-0.38f, 0.7f, 0f), new Vector3(0.38f, 0.7f, 0f), 0.24f, 0.24f, 12, Hex("B79A68"), Hex("CDB888"));
-                m.Tube(new Vector3(0.7f, 0.7f, 0f), new Vector3(0.7f, 1f, 0.18f), 0.035f, 0.035f, 6, Structures.Iron, Structures.Iron);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    m.Timber(new Vector3(s * 0.8f, -0.1f, 0f), new Vector3(s * 0.74f, 1.66f, 0f), 0.17f, 0.2f, Tie, 3 + s);
+                    m.Timber(new Vector3(s * 0.75f, 1.2f, 0f), new Vector3(s * 0.44f, 1.56f, 0f), 0.1f, 0.12f, Tie, 6 + s);
+                }
+
+                m.Timber(new Vector3(-0.98f, 1.62f, 0f), new Vector3(0.98f, 1.62f, 0f), 0.19f, 0.22f, Shade(Tie, 1.12f), 9);
+                m.Tube(new Vector3(0f, 1.6f, 0f), new Vector3(0f, BellAxis, 0f), 0.05f, 0.05f, 6, Structures.Iron, Structures.Iron);
             });
-            site.Block(winch, Vector3.up * 0.5f, new Vector3(1.4f, 1.1f, 0.5f));
+            Transform bell = BuildKit.Model(frame.transform, "Bell", "ResetBell", Vector3.up * BellAxis, 0f, m =>
+            {
+                m.Tube(Vector3.zero, Vector3.down * 0.12f, 0.055f, 0.07f, 8, Structures.Iron, Bronze);
+                m.Turned(Vector3.zero, Vector3.up, Bronze, 20, new Vector2(0.31f, -0.76f), new Vector2(0.37f, -0.76f), new Vector2(0.355f, -0.68f), new Vector2(0.27f, -0.52f), new Vector2(0.225f, -0.32f), new Vector2(0.2f, -0.2f), new Vector2(0.13f, -0.11f), new Vector2(0f, -0.09f));
+                m.Turned(Vector3.zero, Vector3.up, Shade(Bronze, 1.3f), 20, new Vector2(0.285f, -0.55f), new Vector2(0.3f, -0.53f), new Vector2(0.27f, -0.49f));
+            }).transform;
+            Transform clapper = BuildKit.Model(bell, "Clapper", "ResetBellClapper", Vector3.down * 0.2f, 0f, m =>
+            {
+                m.Tube(Vector3.zero, Vector3.down * 0.56f, 0.025f, 0.03f, 6, Structures.Iron, Structures.Iron);
+                m.Tube(Vector3.down * 0.54f, Vector3.down * 0.68f, 0.08f, 0.06f, 8, Structures.Iron, Structures.Iron);
+            }).transform;
+            BuildKit.SetFields(holder.gameObject.AddComponent<ResetBell>(), ("bell", bell), ("clapper", clapper));
+            site.Block(frame, Vector3.up * 0.8f, new Vector3(1.9f, 1.7f, 0.5f));
             return plate;
         }
 

@@ -21,7 +21,7 @@ namespace PAP.Orbs.EditorTools
         // 판 화면의 가장자리에 남길 여유와, 보상까지 담으려고 넓혀도 되는 한도
         private const float Edge = 0.1f, MostZoom = 1.3f, PrizeHeight = 1f;
         // 되돌리는 장치의 크기와, 판에서 이만큼 안에 있으면 그 판의 것으로 친다
-        private const float ResetHalf = 1.2f, WinchBack = 1.9f, WinchHeight = 1.1f, ResetReach = 6f;
+        private const float ResetHalf = 1.2f, BellBack = 1.9f, BellHeight = 1.8f, ResetReach = 6f;
 
         // 받침과 비탈의 화면은 그 둘레 이만큼 안에서 걷는 자리가 가장 잘 보이는 각도로 정한다
         private const float NearX = 6f, NearZ = 5f, TurnCost = 0.25f;
@@ -48,12 +48,16 @@ namespace PAP.Orbs.EditorTools
                 Vector3[] corners = { At(middle, -zone.x, -zone.y), At(middle, zone.x, -zone.y), At(middle, -zone.x, zone.y), At(middle, zone.x, zone.y) };
                 Vector3 At(Vector2 from, float x, float z) => new Vector3(from.x + x, room.Height, from.y + z);
                 Vector3[] prizes = Sockets.PrizesNear(layout, seam).Select(at => new Vector3(at.x, room.Height + PrizeHeight, at.y)).ToArray();
-                // 되돌리는 발판과 그 뒤의 도르래도 판의 일부다. 화면 밖으로 잘리면 무엇인지 알 수 없다
+                // 되돌리는 발판과 그 뒤의 종도 판의 일부다. 화면 밖으로 잘리면 무엇인지 알 수 없다
                 Rect area = seam.First().Area;
                 IEnumerable<Vector3> resets = root.GetComponentsInChildren<ResetPlate>(true).Select(plate => root.InverseTransformPoint(plate.transform.position))
                     .Where(at => OrbBoards.Distance(area, new Vector2(at.x, at.z)) < ResetReach)
-                    .SelectMany(at => new[] { at + new Vector3(-ResetHalf, 0f, -ResetHalf), at + new Vector3(ResetHalf, 0f, -ResetHalf), at + new Vector3(-ResetHalf, WinchHeight, WinchBack), at + new Vector3(ResetHalf, WinchHeight, WinchBack) });
+                    .SelectMany(at => new[] { at + new Vector3(-ResetHalf, 0f, -ResetHalf), at + new Vector3(ResetHalf, 0f, -ResetHalf), at + new Vector3(-ResetHalf, BellHeight, BellBack), at + new Vector3(ResetHalf, BellHeight, BellBack) });
                 Vector3[] whole = corners.Concat(resets).ToArray();
+                // 발판이 한쪽으로 나가 있으면 화면을 넓히는 대신 그쪽으로 조금 옮긴다. 들어서는 구역은 그대로 둔다
+                Vector2 slide = new Vector2((whole.Min(at => at.x) + whole.Max(at => at.x)) * 0.5f - room.Center.x, 0f);
+                room.Center += slide;
+                room.ZoneOffset -= slide;
                 List<(Vector2 Half, float Lower)> frames = Pitches.Select(pitch => Frame(room, pitch, whole, prizes)).ToList();
                 var hidden = new int[Pitches.Length];
                 int total = 0;

@@ -17,7 +17,7 @@ namespace PAP.Orbs.EditorTools
         // 나무와 덤불은 네모 상자보다 속이 비어 있어서 줄여서 잰다
         private const float LeafFit = 0.72f;
         // 이보다 넓은 것은 장식이 아니라 풍경이라 알리기만 한다
-        private const float MostWide = 6f, CellGap = 2f, PlateRoom = 1.1f, TargetLift = 0.35f;
+        private const float MostWide = 6f, CellGap = 2f, PlateRoom = 1.7f, TargetLift = 0.35f;
         private static readonly string[] Kept = { "Puzzle_", "ResetPlate", "LaunchSpot", "Terrain", "OrbBridge" };
 
         public static void Clear(IslandSite site, IsleLayout layout)
@@ -26,7 +26,9 @@ namespace PAP.Orbs.EditorTools
             List<Vector3> targets = Targets(site, layout);
             Vector3 toEye = Quaternion.Euler(LowPitch, 0f, 0f) * Vector3.back;
             // 되돌리는 발판과 그 뒤의 손잡이 위에 걸친 것도 치운다
-            Vector3[] plates = root.GetComponentsInChildren<ResetPlate>(true).SelectMany(plate => new[] { plate.transform.position, plate.transform.position + Vector3.forward * 1.6f }).ToArray();
+            Vector3[] plates = root.GetComponentsInChildren<ResetPlate>(true).SelectMany(plate => new[] { plate.transform.position, plate.transform.position + Vector3.forward * 1.6f })
+                // 굴의 문 앞을 막고 선 것도 치운다
+                .Concat(layout.Burrows.SelectMany(burrow => burrow.Mouths).SelectMany(mouth => new[] { 2.6f, 4.2f }.Select(front => root.TransformPoint(site.Plan.OnGround(mouth + Vector2.down * front))))).ToArray();
             var gone = new List<string>();
             var wide = new HashSet<string>();
             foreach (GameObject thing in Decor(root))
@@ -36,8 +38,8 @@ namespace PAP.Orbs.EditorTools
                 bool isHiding = looks.Any(look =>
                 {
                     Bounds bounds = look.bounds;
-                    if (isLeafy) bounds.extents *= LeafFit;
                     if (plates.Any(at => new Vector2(Mathf.Max(0f, Mathf.Abs(at.x - bounds.center.x) - bounds.extents.x), Mathf.Max(0f, Mathf.Abs(at.z - bounds.center.z) - bounds.extents.z)).magnitude < PlateRoom)) return true;
+                    if (isLeafy) bounds.extents *= LeafFit;
                     return targets.Any(at => bounds.IntersectRay(new Ray(at, toEye), out float far) && far < LookReach);
                 });
                 if (!isHiding) continue;

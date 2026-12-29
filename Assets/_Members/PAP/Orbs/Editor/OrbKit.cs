@@ -90,6 +90,19 @@ namespace PAP.Orbs.EditorTools
             return gate;
         }
 
+        // 문 안쪽에서 문을 여는 자리. 비탈 위쪽으로 문에서 이만큼 떨어져 있다
+        private static readonly Vector3 LatchPlace = new Vector3(0f, 1.6f, 2.4f), LatchSize = new Vector3(4.4f, 4f, 2.8f);
+
+        /// <summary>문을 안쪽(비탈 위쪽)에서 다가가면 열리게 한다.</summary>
+        public static void Latch(OrbGate gate)
+        {
+            Transform sensor = BuildKit.Child(gate.transform, "Latch", LatchPlace);
+            var box = sensor.gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = LatchSize;
+            BuildKit.SetFields(sensor.gameObject.AddComponent<GateLatch>(), ("gate", gate));
+        }
+
         // 쇠와 돌이 부딪힌 자리를 따라 넓게 깔리는 돌가루. 그늘에서도 보이게 물보라처럼 옅은 빛깔로 둔다
         private static ParticleSystem WideDust(IslandSite site, Transform parent, float width, float depth, float scale)
         {
