@@ -38,15 +38,15 @@ namespace PAP.Orbs
             // 바다: 맑고 멀리만 옅게 바랜다
             new Air(new Vector2(38f, -52f), new Color(1f, 0.92f, 0.80f), 1.8f, new Color(1f, 1f, 1f), new Color(0.50f, 0.62f, 0.70f, 0.22f), new Color(0.20f, 0.15f, 0.08f, 0.14f), new Vector4(60f, 260f, 0f, 0.2f), new Vector3(0.8f, 0.3f, 0.03f)),
             // 평원: 아침 해가 비스듬히 들고 멀리 푸른 안개
-            new Air(new Vector2(36f, -56f), new Color(1f, 0.89f, 0.70f), 2.05f, new Color(0.92f, 1.02f, 1.02f), new Color(0.56f, 0.66f, 0.62f, 0.36f), new Color(0.42f, 0.30f, 0.12f, 0.24f), new Vector4(8f, 44f, 0.2f, 0.5f), new Vector3(0.7f, 0.25f, 0.05f)),
+            new Air(new Vector2(36f, -56f), new Color(1f, 0.89f, 0.70f), 2.05f, new Color(1.12f, 1.16f, 1.12f), new Color(0.56f, 0.66f, 0.62f, 0.44f), new Color(0.42f, 0.30f, 0.12f, 0.20f), new Vector4(6f, 28f, 0.2f, 0.5f), new Vector3(0.7f, 0.25f, 0.05f)),
             // 사막: 낮고 뜨거운 해, 낮게 흐르는 모래 먼지
-            new Air(new Vector2(33f, -44f), new Color(1f, 0.80f, 0.54f), 2.25f, new Color(1.10f, 0.94f, 0.80f), new Color(0.72f, 0.50f, 0.30f, 0.42f), new Color(0.42f, 0.22f, 0.06f, 0.06f), new Vector4(6f, 38f, 0.3f, 0.75f), new Vector3(3.6f, 1.1f, 0.07f)),
+            new Air(new Vector2(33f, -44f), new Color(1f, 0.80f, 0.54f), 2.25f, new Color(1.10f, 0.94f, 0.80f), new Color(0.72f, 0.50f, 0.30f, 0.55f), new Color(0.42f, 0.22f, 0.06f, 0.06f), new Vector4(5f, 24f, 0.3f, 0.75f), new Vector3(3.6f, 1.1f, 0.07f)),
             // 강: 비 갠 숲의 차분한 해와 물 위에 깔린 물안개
-            new Air(new Vector2(42f, -66f), new Color(0.96f, 0.93f, 0.82f), 1.9f, new Color(0.96f, 1.06f, 1.06f), new Color(0.56f, 0.70f, 0.70f, 0.52f), new Color(0.24f, 0.24f, 0.14f, 0.18f), new Vector4(5f, 32f, 0.5f, 0.7f), new Vector3(0.45f, 0.35f, 0.075f)),
+            new Air(new Vector2(42f, -66f), new Color(0.96f, 0.93f, 0.82f), 1.9f, new Color(0.96f, 1.06f, 1.06f), new Color(0.56f, 0.70f, 0.70f, 0.66f), new Color(0.24f, 0.24f, 0.14f, 0.18f), new Vector4(4f, 22f, 0.35f, 0.7f), new Vector3(0.45f, 0.35f, 0.075f)),
             // 얼음: 창백한 겨울 해와 흰 안개
-            new Air(new Vector2(31f, -38f), new Color(1f, 0.96f, 0.92f), 1.85f, new Color(1.10f, 1.08f, 1.10f), new Color(0.80f, 0.86f, 0.92f, 0.64f), new Color(0.16f, 0.14f, 0.10f, 0.06f), new Vector4(4f, 28f, 0.1f, 0.5f), new Vector3(1.5f, 0.6f, 0.055f)),
+            new Air(new Vector2(31f, -38f), new Color(1f, 0.96f, 0.92f), 1.85f, new Color(1.10f, 1.08f, 1.10f), new Color(0.80f, 0.86f, 0.92f, 0.78f), new Color(0.16f, 0.14f, 0.10f, 0.06f), new Vector4(2.5f, 18f, 0.1f, 0.5f), new Vector3(1.5f, 0.6f, 0.055f)),
             // 화산: 연기에 가린 붉은 해와 짙은 재 안개
-            new Air(new Vector2(35f, -60f), new Color(1f, 0.78f, 0.58f), 2.3f, new Color(1.25f, 1.08f, 1.05f), new Color(0.27f, 0.19f, 0.17f, 0.52f), new Color(0.42f, 0.13f, 0.03f, 0.16f), new Vector4(6f, 36f, 0.1f, 0.6f), new Vector3(0.9f, 0.5f, 0.05f))
+            new Air(new Vector2(35f, -60f), new Color(1f, 0.78f, 0.58f), 2.3f, new Color(1.25f, 1.08f, 1.05f), new Color(0.27f, 0.19f, 0.17f, 0.66f), new Color(0.42f, 0.13f, 0.03f, 0.16f), new Vector4(5f, 24f, 0.1f, 0.6f), new Vector3(0.9f, 0.5f, 0.05f))
         };
 
         private static readonly int FogColor = Shader.PropertyToID("_PAPFogColor"), FogGlow = Shader.PropertyToID("_PAPFogGlow"), FogShape = Shader.PropertyToID("_PAPFogShape"),

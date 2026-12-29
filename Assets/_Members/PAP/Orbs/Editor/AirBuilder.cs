@@ -56,16 +56,16 @@ namespace PAP.Orbs.EditorTools
             BuildKit.SetArray(air, "motes", new List<Object>
             {
                 // 볕에 떠다니는 꽃가루
-                Mote(around, "Pollen", 16f, new Vector2(5f, 9f), new Vector2(0.035f, 0.075f), new Color(1f, 0.95f, 0.72f, 0.62f), new Vector3(0.45f, 0.06f, 0.2f), 0.55f, 1.25f, 0.7f, 0f),
+                Mote(around, "Pollen", 24f, new Vector2(5f, 9f), new Vector2(0.05f, 0.11f), new Color(1f, 0.95f, 0.72f, 0.62f), new Vector3(0.45f, 0.06f, 0.2f), 0.55f, 1.25f, 0.7f, 0f),
                 // 낮게 스치는 모래
-                Mote(around, "Sand", 130f, new Vector2(1.4f, 2.6f), new Vector2(0.02f, 0.045f), new Color(0.96f, 0.76f, 0.50f, 0.42f), new Vector3(6.4f, 0.1f, 2f), 0.9f, 1f, 0.8f, 0.05f, 2.4f),
+                Mote(around, "Sand", 200f, new Vector2(1.4f, 2.6f), new Vector2(0.03f, 0.065f), new Color(0.96f, 0.76f, 0.50f, 0.42f), new Vector3(6.4f, 0.1f, 2f), 0.9f, 1f, 0.8f, 0.05f, 2.4f),
                 // 물가에 떠도는 물방울
-                Mote(around, "Mist", 26f, new Vector2(4f, 7f), new Vector2(0.03f, 0.07f), new Color(0.86f, 0.97f, 0.96f, 0.45f), new Vector3(0.3f, 0.16f, 0.2f), 0.4f, 1.1f, 0.8f, 0f, 5f),
+                Mote(around, "Mist", 34f, new Vector2(4f, 7f), new Vector2(0.045f, 0.1f), new Color(0.86f, 0.97f, 0.96f, 0.45f), new Vector3(0.3f, 0.16f, 0.2f), 0.4f, 1.1f, 0.8f, 0f, 5f),
                 // 눈
-                Mote(around, "Snow", 150f, new Vector2(6f, 9f), new Vector2(0.035f, 0.095f), new Color(0.96f, 0.98f, 1f, 0.85f), new Vector3(1.3f, -1.25f, 0.5f), 0.7f, 1f, 0.6f, 0f),
+                Mote(around, "Snow", 240f, new Vector2(6f, 9f), new Vector2(0.06f, 0.16f), new Color(0.96f, 0.98f, 1f, 0.85f), new Vector3(1.3f, -1.25f, 0.5f), 0.7f, 1f, 0.6f, 0f),
                 // 내리는 재와 솟는 불티
-                Mote(around, "Ash", 60f, new Vector2(6f, 9f), new Vector2(0.035f, 0.09f), new Color(0.30f, 0.27f, 0.26f, 0.75f), new Vector3(0.8f, -0.7f, 0.4f), 0.8f, 1f, 0.4f, 0f),
-                Mote(around, "Ember", 16f, new Vector2(2.5f, 5f), new Vector2(0.025f, 0.055f), new Color(1f, 0.42f, 0.12f, 0.95f), new Vector3(0.7f, 1.1f, 0.35f), 1.1f, 4.5f, 0.6f, 0f, 4f)
+                Mote(around, "Ash", 90f, new Vector2(6f, 9f), new Vector2(0.05f, 0.13f), new Color(0.30f, 0.27f, 0.26f, 0.75f), new Vector3(0.8f, -0.7f, 0.4f), 0.8f, 1f, 0.4f, 0f),
+                Mote(around, "Ember", 34f, new Vector2(2.5f, 5f), new Vector2(0.045f, 0.1f), new Color(1f, 0.42f, 0.12f, 0.95f), new Vector3(0.7f, 1.1f, 0.35f), 1.1f, 4.5f, 0.6f, 0f, 4f)
             });
             return air;
         }
