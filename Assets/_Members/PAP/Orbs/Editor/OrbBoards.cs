@@ -26,8 +26,10 @@ namespace PAP.Orbs.EditorTools
         private const float Apron = 1.3f;
         // 되돌리는 장치가 판과 한 화면에 드는 거리
         private const float MostAway = 4f;
-        // 발판이 판의 뒤(북쪽)에 서거나 받침에서 멀어지면 그만큼 멀다고 친다
-        private const float BehindCost = 1.5f, SeatPull = 0.03f;
+        // 발판이 판의 돌 뒤(북쪽)에 가려지거나, 종이 바로 뒤의 칸을 가리거나, 받침에서 멀어지면 그만큼 멀다고 친다
+        private const float BehindCost = 3f, BlockCost = 2.5f, SeatPull = 0.03f;
+        // 발판과 종이 벼랑 바위에서, 그리고 뜯긴 둘레의 바위벽에서 떨어지는 거리. 바위는 비스듬히 기울어 안쪽까지 넘어온다
+        private const float CliffRoom = 3.2f, BellRoom = 2.8f, RimRoom = 2.6f;
 
         private static readonly Color Gold = Hex("D2A24A");
 
@@ -37,6 +39,8 @@ namespace PAP.Orbs.EditorTools
         private readonly Vector2 center;
         private readonly int seed;
         private readonly Dictionary<Board, Vector2> resets = new Dictionary<Board, Vector2>();
+        // 벼랑 바위가 서는 자리와 그 윗면의 높이
+        private readonly List<(Vector2 at, float high)> cliffs = new List<(Vector2, float)>();
         // 섬의 바위 빛이 도는 돌
         private readonly Color stoneTone;
         // 판의 얼음과 판석. 판석에는 이끼가 옅게만 껴서 풀밭과 갈린다
@@ -56,6 +60,7 @@ namespace PAP.Orbs.EditorTools
         {
             (this.site, this.parts, this.layout, this.seed) = (site, parts, layout, seed);
             center = new Vector2(site.Plan.Hole.x, site.Plan.Hole.y);
+            site.Plan.EachCliff(1.35f, (at, high, _, _) => cliffs.Add((at, high)));
             stoneTone = Color.Lerp(Hex("8E8A80"), site.Plan.Colors.RockLight, 0.45f);
             iceSheet = BuildKit.GetMaterial("Orb_IceSheet", "PAP/Ice");
             iceSheet.SetFloat("_Board", 1f);
@@ -268,10 +273,12 @@ namespace PAP.Orbs.EditorTools
                 && resets.All(other => other.Key.Seam == board.Seam || Vector2.Distance(other.Value, at) > 4f) && !plan.Flats.Any(flat => flat.z < 1.9f && Vector2.Distance(at, V(flat.x, flat.y)) < flat.z + 1.2f) && plan.TrailDistance(at) > 1.6f && !plan.InWaterway(at) && plan.BeachWeight(at, out _) < 0.2f;
             // 뒤(북쪽)에 서면 화면에서 판 위에 얹힌 듯 보인다
             bool IsBehind(Vector2 at) => cells.Any(cell => Mathf.Abs(cell.center.x - at.x) < 2.2f && cell.center.y < at.y);
+            bool IsBlocking(Vector2 at) => cells.Any(cell => Mathf.Abs(cell.center.x - at.x) < 2.2f && cell.center.y > at.y && cell.yMin - at.y < 3.2f);
             Rect area = board.Area;
-            // 벼랑 바위의 윗면은 땅 안쪽으로 1m 넘게 걸쳐 있어서 벼랑에서도 뗀다
-            foreach ((float gap, float edge, float most) in new[] { (2.1f, 2.8f, MostAway), (2.1f, 2.3f, MostAway), (1.8f, 1.7f, MostAway), (1.8f, 1.7f, 99f) })
-                foreach (float room in new[] { 1.7f, 1f, -99f })
+            bool IsOffCliff(Vector2 at) => cliffs.All(cliff => cliff.high < height - 0.6f && Vector2.Distance(cliff.at, at) > CliffRoom - 0.6f || Vector2.Distance(cliff.at, at) > CliffRoom && Vector2.Distance(cliff.at, at + V(0f, 1.6f)) > BellRoom);
+            // 조금 멀어지더라도 바위에 박히지 않는 자리가 먼저다
+            foreach ((float gap, float edge, float most) in new[] { (2.1f, 2.8f, MostAway), (2.1f, 2.3f, MostAway), (1.8f, 1.7f, MostAway), (1.8f, 1.7f, 6f), (1.8f, 1.7f, 99f) })
+                foreach (float room in new[] { 1.7f, 1f, -RimRoom })
                 {
                     Vector2? best = null;
                     float bestCost = float.MaxValue;
@@ -281,8 +288,8 @@ namespace PAP.Orbs.EditorTools
                             Vector2 at = V(x, y);
                             float away = Away(at);
                             if (away < gap || away > most) continue;
-                            float cost = away + (IsBehind(at) ? BehindCost : 0f) + Vector2.Distance(at, layout.Seat) * SeatPull;
-                            if (cost >= bestCost || plan.SocketInside(at) <= room || !IsFree(at, edge)) continue;
+                            float cost = away + (IsBehind(at) ? BehindCost : 0f) + (IsBlocking(at) ? BlockCost : 0f) + Vector2.Distance(at, layout.Seat) * SeatPull;
+                            if (cost >= bestCost || (room > 0f ? plan.SocketInside(at) <= room : plan.SocketInside(at) >= room) || !IsFree(at, edge) || !IsOffCliff(at)) continue;
                             (best, bestCost) = (at, cost);
                         }
 
