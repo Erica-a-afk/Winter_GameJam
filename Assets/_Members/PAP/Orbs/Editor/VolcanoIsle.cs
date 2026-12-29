@@ -70,7 +70,7 @@ namespace PAP.Orbs.EditorTools
             {
                 // 화산 구슬을 벼리던 옛 대장간
                 Put(site, "Forge", treasure.x - 6f, treasure.y + 6f, -14f, new Vector3(5f, 3f, 4f), Structures.Forge);
-                Put(site, "FireAltar", treasure.x + 1f, treasure.y + 8f, 40f, new Vector3(2.4f, 2f, 2.4f), Landmarks.FireAltar);
+                Put(site, "FireAltar", treasure.x + 1f, treasure.y + 8f, 40f, new Vector3(4.8f, 1f, 4.8f), Landmarks.FireAltar);
                 Ring(site, "Pillar", treasure, 5f, 8, new Vector3(1.4f, 3f, 1.4f), (m, i) => Structures.Pillar(m, i % 3 == 1 ? 2f : 4.4f, 0.56f, Stone, i % 3 == 1, 80 + i));
             }
 

@@ -181,7 +181,7 @@ namespace PAP.Orbs.EditorTools
             yield return new Vector3(Seat.x, Seat.y - SeatFront, 2.6f);
             yield return new Vector3(Heart.x, Heart.y, 4.2f);
             if (Treasure is { } treasure) yield return new Vector3(treasure.x, treasure.y, 3.2f);
-            foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.2f);
+            foreach (Vector2 shard in Shards) yield return new Vector3(shard.x, shard.y, 2.9f);
         }
 
         /// <summary>돌받침이 실제로 덮는 자리(x, z, 반지름). 바닥돌을 겹쳐 깔면 같은 높이의 면끼리 지글거린다</summary>
