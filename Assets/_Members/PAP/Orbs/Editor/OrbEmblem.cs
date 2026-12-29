@@ -15,7 +15,7 @@ namespace PAP.Orbs.EditorTools
         private const int Cells = 130;
         // 돌판의 높이와, 거기서 파낸 바닥, 새긴 깊이. 문양은 땅에 박혀 있어 가장 높은 곳도 돌판 위로 나오지 않는다
         private const float Top = 0.1f, Floor = Top - 0.055f, Depth = 0.5f;
-        private const float WaterLine = -0.08f, Bow = 0.12f;
+        private const float WaterLine = -0.08f, Bow = 0.12f, Glass = 0.93f, GlassHalf = 0.065f;
         // 깊이 팬 곳일수록 그늘이 져 어둡다
         private const float Hollow = 0.58f, Raised = 1.12f, FullHeight = 0.09f;
 
@@ -89,6 +89,11 @@ namespace PAP.Orbs.EditorTools
         // 구슬 안의 한 점이 바탕에서 솟은 높이. 바깥 둘레가 반지름 1이다
         private static float Height(Vector2 p)
         {
+            // 유리의 둥근 테두리. 안쪽의 바다와 하늘은 테두리에 닿기 전에 한 줄 패여 끊긴다
+            float reach = p.magnitude;
+            if (reach > Glass - GlassHalf) return 0.115f * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow((reach - Glass) / GlassHalf, 2f)));
+            if (reach > Glass - GlassHalf - 0.035f) return 0f;
+
             // 둥근 유리에 담긴 물이라 수면과 물결이 아래로 휘어 보인다
             float below = WaterLine - Bow * (1f - p.x * p.x) - p.y;
             if (below + Mathf.Sin(p.x * 14f) * 0.012f > 0f)
@@ -102,14 +107,14 @@ namespace PAP.Orbs.EditorTools
 
             // 유리에 맺힌 빛. 왼쪽 위에 길게 하나, 그 끝에 작게 하나
             float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg, wide = 0.055f * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow((angle - 132f) / 24f, 2f)));
-            bool isGlint = Mathf.Abs(p.magnitude - 0.78f) < wide || (p - new Vector2(Mathf.Cos(166f * Mathf.Deg2Rad), Mathf.Sin(166f * Mathf.Deg2Rad)) * 0.78f).magnitude < 0.045f;
+            bool isGlint = Mathf.Abs(reach - 0.7f) < wide || (p - new Vector2(Mathf.Cos(166f * Mathf.Deg2Rad), Mathf.Sin(166f * Mathf.Deg2Rad)) * 0.7f).magnitude < 0.045f;
             return isGlint ? 0.07f : 0f;
         }
 
         // 산 하나가 곧 섬이다. 기슭으로 갈수록 완만하고, 굽은 등성이에서 양쪽으로 비탈진다
         private static float Mountain(Vector2 p)
         {
-            const float top = 0.5f, foot = WaterLine - Bow;
+            const float top = 0.46f, foot = WaterLine - Bow;
             float down = Mathf.InverseLerp(top, foot, p.y);
             if (p.y > top) return 0f;
             float left = Mathf.Lerp(0.03f, 0.72f, Mathf.Pow(down, 1.35f)), right = Mathf.Lerp(0.03f, 0.66f, Mathf.Pow(down, 1.15f));
