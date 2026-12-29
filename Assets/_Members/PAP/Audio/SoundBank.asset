@@ -337,3 +337,37 @@ MonoBehaviour:
     group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
     clips:
     - {fileID: 8300000, guid: b41cd322b82434849b7687cc3a5052d2, type: 3}
+  - name: Gust
+    group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 1468065604d854dce904513ed3d9d33b, type: 3}
+    - {fileID: 8300000, guid: c9526ddea7e5ccf748f4ebfdfb33e647, type: 3}
+    - {fileID: 8300000, guid: 25bbab97eee4f1be93a66a1d09704bbd, type: 3}
+  - name: SandGust
+    group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 1c1014e376229b535885477db08b0e3a, type: 3}
+    - {fileID: 8300000, guid: fe5eed25095f59f61fe1abb0b063bce2, type: 3}
+    - {fileID: 8300000, guid: 5801c67986303ab89c4b9b1688323e60, type: 3}
+  - name: FishJump
+    group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 88503cee43eb9b634e011090d0d9fc2b, type: 3}
+    - {fileID: 8300000, guid: aafc0b2d152cf0a7c53e946d8d8c4038, type: 3}
+  - name: Frost
+    group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 2935209304024b3be71e71533b96d7a1, type: 3}
+    - {fileID: 8300000, guid: 1e40e747885527ac071445d994b496a3, type: 3}
+    - {fileID: 8300000, guid: e6634f3c88086e6c443aad0ebe63da94, type: 3}
+  - name: LavaPop
+    group: {fileID: 6569767808639999598, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: 4a2a9c5f57a2f4807b66b0b2dc223e47, type: 3}
+    - {fileID: 8300000, guid: 55e730fbb5a996027f854636c90b0666, type: 3}
+    - {fileID: 8300000, guid: 327da623e5861b83432a71f97ec8329b, type: 3}
+  - name: Bell
+    group: {fileID: 4623492474141217533, guid: ff21a2d6947cfbf4182fa9294a9a52ff, type: 2}
+    clips:
+    - {fileID: 8300000, guid: b13fd58fca5903dd4c340f6d6d177a8c, type: 3}
+    - {fileID: 8300000, guid: 9157c3bcc2c2820843b77b90f0fdbae6, type: 3}
