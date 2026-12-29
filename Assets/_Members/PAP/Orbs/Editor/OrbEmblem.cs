@@ -5,17 +5,17 @@ using static PAP.EditorTools.LowPolyMesh;
 namespace PAP.Orbs.EditorTools
 {
     /// <summary>
-    /// 던지는 자리 한가운데에 돌로 새긴 작은 구슬. 바다와 봉우리와 나무가 있는 섬이 안에 돋을새김되어 있어 구슬을 던지는 곳임을 글자 없이 알린다.
+    /// 던지는 자리 한가운데에 돌로 새긴 작은 구슬. 나무와 돌고리와 바위가 놓인 낮은 섬과 바다가 안에 돋을새김되어 있어 구슬을 던지는 곳임을 글자 없이 알린다.
     /// 색은 칠하지 않는다. 둘레의 돌판과 같은 돌이고, 깊이로만 읽힌다. 화면에서 늘 바로 서 보이도록 북쪽을 위로 둔다.
     /// </summary>
     public static class OrbEmblem
     {
         // 돌테 바깥과 안쪽의 반지름, 안을 나누는 칸 수
         private const float Radius = 1.02f, Inner = 0.88f;
-        private const int Cells = 100;
+        private const int Cells = 130;
         // 돌판 위로 솟는 높이. 가운데가 볼록해 구슬처럼 빛을 받는다
         private const float Floor = 0.07f, Dome = 0.1f;
-        private const float WaterLine = -0.2f, IslandHalf = 0.7f;
+        private const float WaterLine = -0.2f, IslandHalf = 0.76f, Larger = 1.16f;
         // 깊이 팬 곳일수록 그늘이 져 어둡다
         private const float Hollow = 0.52f, Raised = 1.14f, FullHeight = 0.1f;
 
@@ -85,30 +85,73 @@ namespace PAP.Orbs.EditorTools
                 return line < 0.1f ? 0.03f + 0.045f * Mathf.Sin(line / 0.1f * Mathf.PI) : 0.018f;
             }
 
-            // 나무는 봉우리 앞에 선다
-            float crown = Mathf.Max(Leaf(0.42f, 0.34f, 0.12f), Mathf.Max(Leaf(0.31f, 0.24f, 0.11f), Leaf(0.54f, 0.23f, 0.11f)));
-            if (crown > 0f) return 0.08f + 0.06f * Mathf.Sqrt(crown);
-            if (Mathf.Abs(p.x - 0.42f) < 0.035f && p.y > -0.02f && p.y < 0.28f) return 0.12f;
-            float Leaf(float x, float y, float size) => 1f - (p - new Vector2(x, y)).magnitude / size;
-
-            float round = 1f - p.x * p.x / (IslandHalf * IslandHalf), land = round < 0f ? -1f : WaterLine + 0.25f * Mathf.Sqrt(round);
-            if (p.y < land) return p.y < WaterLine + 0.07f ? 0.06f : 0.1f;
-
-            float peak = Mathf.Max(Peak(p, new Vector2(-0.22f, 0.68f), 0.6f), Peak(p, new Vector2(0.1f, 0.38f), 0.62f));
-            if (peak > 0f) return peak;
+            // 섬 위의 것들은 물가를 기준으로 조금 키워 얹는다
+            Vector2 at = p;
+            p = new Vector2(p.x, p.y - WaterLine) / Larger + Vector2.up * WaterLine;
+            float land = LandAt(p.x), thing = Mathf.Max(Pine(p), Mathf.Max(Ring(p), Palm(p)));
+            thing = Mathf.Max(thing, Mathf.Max(Boulder(p, -0.29f, 0.06f), Mathf.Max(Boulder(p, 0.66f, 0.075f), Boulder(p, 0.24f, 0.05f))));
+            if (thing > 0f) return thing;
+            if (p.y < land) return p.y < WaterLine + 0.05f ? 0.045f : 0.07f;
 
             // 유리에 맺힌 빛
-            float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
-            return Mathf.Abs(p.magnitude - 0.83f) < 0.05f && angle > 118f && angle < 156f ? 0.06f : 0f;
+            float angle = Mathf.Atan2(at.y, at.x) * Mathf.Rad2Deg;
+            return Mathf.Abs(at.magnitude - 0.86f) < 0.04f && angle > 112f && angle < 148f ? 0.06f : 0f;
         }
 
-        // 등성이에서 양쪽으로 비탈진 봉우리. 눈이 덮인 꼭대기는 한 턱 높다
-        private static float Peak(Vector2 p, Vector2 top, float slope)
+        // 낮고 길게 누운 섬의 등
+        private static float LandAt(float x) => WaterLine + 0.18f * Mathf.Sqrt(Mathf.Clamp01(1f - x * x / (IslandHalf * IslandHalf)));
+
+        // 세 층으로 처진 소나무
+        private static float Pine(Vector2 p)
         {
-            float down = top.y - p.y, side = Mathf.Abs(p.x - top.x - Mathf.Sin(down * 15f) * 0.02f);
-            if (down < 0f || side > down * slope) return 0f;
-            bool isSnow = down < 0.2f + Mathf.Abs(Mathf.Repeat(side * 8f, 1f) - 0.5f) * 0.1f;
-            return 0.1f - 0.055f * side / (down * slope) + (isSnow ? 0.03f : 0f);
+            const float x = -0.47f, foot = -0.06f;
+            float side = Mathf.Abs(p.x - x), best = 0f;
+            for (int i = 0; i < 3; i++)
+            {
+                float down = foot + 0.48f - i * 0.12f - p.y, half = 0.09f + i * 0.04f;
+                if (down < 0f || down > 0.2f || side > half * down / 0.2f) continue;
+                best = Mathf.Max(best, 0.135f - i * 0.012f - 0.25f * side - (0.2f - down) * 0.12f);
+            }
+
+            return best > 0f ? best : side < 0.025f && p.y > foot - 0.05f && p.y < foot + 0.2f ? 0.1f : 0f;
+        }
+
+        // 섬마다 서 있는 돌고리. 돌과 돌 사이는 가늘게 팬다
+        private static float Ring(Vector2 p)
+        {
+            Vector2 from = p - new Vector2(-0.02f, 0.17f);
+            float reach = Mathf.Abs(from.magnitude - 0.2f), angle = Mathf.Repeat(Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg, 360f);
+            if (reach > 0.043f || p.y < LandAt(p.x) - 0.01f) return 0f;
+            return Mathf.Repeat(angle + 3f, 40f) < 6f ? 0.1f : 0.135f;
+        }
+
+        // 휘어 자란 야자수. 잎은 꼭대기에서 사방으로 늘어진다
+        private static float Palm(Vector2 p)
+        {
+            var top = new Vector2(0.49f, 0.33f);
+            float rise = Mathf.InverseLerp(-0.1f, top.y, p.y), middle = Mathf.Lerp(0.38f, top.x, rise * rise);
+            float best = p.y > -0.1f && p.y < top.y && Mathf.Abs(p.x - middle) < 0.032f - rise * 0.01f ? 0.11f - (Mathf.Repeat(p.y, 0.07f) < 0.018f ? 0.03f : 0f) : 0f;
+            const int steps = 14;
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = (-8f + i * 49f) * Mathf.Deg2Rad;
+                for (int k = 0; k <= steps; k++)
+                {
+                    float t = k / (float)steps;
+                    Vector2 at = top + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.75f) * (0.23f * t) + Vector2.down * (0.13f * t * t);
+                    float wide = Mathf.Lerp(0.03f, 0.016f, t);
+                    if ((p - at).magnitude < wide) best = Mathf.Max(best, 0.14f - t * 0.02f - (p - at).magnitude * 0.5f);
+                }
+            }
+
+            return best;
+        }
+
+        private static float Boulder(Vector2 p, float x, float size)
+        {
+            Vector2 from = p - new Vector2(x, LandAt(x) + size * 0.3f);
+            float near = 1f - new Vector2(from.x * 0.8f, from.y).magnitude / size;
+            return near > 0f ? 0.07f + 0.05f * Mathf.Sqrt(near) : 0f;
         }
     }
 }
