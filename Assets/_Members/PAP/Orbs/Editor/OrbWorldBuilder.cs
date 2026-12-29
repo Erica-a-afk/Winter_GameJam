@@ -97,7 +97,9 @@ namespace PAP.Orbs.EditorTools
             plainOrb.transform.position = from.position;
 
             var game = new GameObject("OrbGame").AddComponent<OrbGame>();
-            BuildKit.SetFields(game, ("islandCamera", CreateCamera(center, distance)), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
+            IslandCamera islandCamera = CreateCamera(center, distance);
+            TitleScreen title = TitleBuilder.Build(center, islandCamera);
+            BuildKit.SetFields(game, ("title", title), ("islandCamera", islandCamera), ("turtle", turtle.GetComponent<Turtle>()), ("hubPoint", hub), ("firstOrb", plainOrb), ("driftFrom", from), ("driftTo", to));
             BuildKit.SetArray(game, "islands", isles.Select(isle => (Object)isle.Island).ToList());
             BuildKit.SetArray(game, "seaWalls", isles.Select(isle => (Object)isle.Island.transform.Find(SeaWall).GetComponent<Collider>()).ToList());
             var mood = game.gameObject.AddComponent<OrbMood>();
@@ -111,6 +113,7 @@ namespace PAP.Orbs.EditorTools
             OrbSounds.Build(isles.Select(isle => isle.Island).ToArray(), isles.Select(isle => isle.Site.Root.GetComponentInChildren<MergeSite>()).ToArray(), game, turtle.transform, view);
             KeepLeaves();
             WorldBuilder.CreateLighting("PAP_Orb_PostProcess");
+            TitleBuilder.TakePortrait(title, plainOrb.gameObject);
             SettingsMenuBuilder.Build(GameObject.Find("Sun").GetComponent<Light>(), SoundBuilder.Mixer);
             ScenePacker.Pack(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);

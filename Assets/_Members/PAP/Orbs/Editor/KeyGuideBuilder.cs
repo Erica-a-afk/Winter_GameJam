@@ -27,7 +27,6 @@ namespace PAP.Orbs.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            var font = AssetDatabase.LoadAssetAtPath<Font>(SettingsMenuBuilder.FontPath);
             Sprite square = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCap.png", 1f), wide = TextureFactory.KeyCap(BuildKit.Root + "/Textures/KeyCapWide.png", SpaceWidth / SpaceHeight);
 
             CanvasGroup walk = Group("Walk", holder.transform);
@@ -36,10 +35,10 @@ namespace PAP.Orbs.EditorTools
             bottom.anchoredPosition = new Vector2(0f, Bottom);
             const float step = KeySize + KeyGap;
             Vector2 size = Vector2.one * KeySize;
-            var keys = new Object[] { Key("W", bottom, new Vector2(0f, step), size, square, font, LetterSize), Key("A", bottom, new Vector2(-step, 0f), size, square, font, LetterSize), Key("S", bottom, Vector2.zero, size, square, font, LetterSize), Key("D", bottom, new Vector2(step, 0f), size, square, font, LetterSize) };
+            var keys = new Object[] { Key("W", bottom, new Vector2(0f, step), size, square, LetterSize), Key("A", bottom, new Vector2(-step, 0f), size, square, LetterSize), Key("S", bottom, Vector2.zero, size, square, LetterSize), Key("D", bottom, new Vector2(step, 0f), size, square, LetterSize) };
 
             CanvasGroup grab = Group("Grab", holder.transform);
-            RectTransform space = Key("Space", grab.transform, Vector2.zero, new Vector2(SpaceWidth, SpaceHeight), wide, font, SpaceLetterSize);
+            RectTransform space = Key("Space", grab.transform, Vector2.zero, new Vector2(SpaceWidth, SpaceHeight), wide, SpaceLetterSize);
 
             var guide = holder.AddComponent<KeyGuide>();
             BuildKit.SetFields(guide, ("turtle", turtle), ("orb", orb), ("view", view), ("walk", walk), ("grab", grab), ("grabKey", space));
@@ -57,14 +56,13 @@ namespace PAP.Orbs.EditorTools
             return group;
         }
 
-        private static RectTransform Key(string word, Transform parent, Vector2 at, Vector2 size, Sprite cap, Font font, int letter)
+        private static RectTransform Key(string word, Transform parent, Vector2 at, Vector2 size, Sprite cap, int letter)
         {
             Image key = SettingsMenuBuilder.Picture(parent, "Key_" + word, Color.white);
             key.sprite = cap;
             key.rectTransform.anchoredPosition = at;
             key.rectTransform.sizeDelta = size;
-            Text text = SettingsMenuBuilder.Words(key.rectTransform, "Letter", word, font, TextAnchor.MiddleCenter);
-            text.fontSize = letter;
+            Text text = SettingsMenuBuilder.Words(key.rectTransform, "Letter", word, TextAnchor.MiddleCenter, letter);
             text.color = Color.white;
             text.rectTransform.anchoredPosition = Vector2.up * LetterLift;
             return key.rectTransform;
